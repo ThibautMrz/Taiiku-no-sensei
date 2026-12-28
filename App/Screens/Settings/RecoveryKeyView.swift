@@ -85,7 +85,7 @@ struct RecoveryKeyView: View {
         .font(.system(.title2, design: .monospaced).weight(.semibold))
         .lineLimit(2)
         .minimumScaleFactor(0.4)
-        .frame(maxWidth: .infinity, minHeight: 72)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .accessibilityLabel(Text(key.text).speechSpellsOutCharacters())
         .accessibilityIdentifier("recovery-key")
     }
@@ -204,6 +204,8 @@ private struct KeyError: View {
     var body: some View {
         Label(text, systemImage: "exclamationmark.triangle.fill")
             .foregroundStyle(Color.red)
+            // One element: otherwise the icon has this identifier too.
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("key-error")
             .onAppear { AccessibilityNotification.Announcement(text).post() }
     }
