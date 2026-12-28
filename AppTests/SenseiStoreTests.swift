@@ -74,6 +74,55 @@ struct SenseiStoreTests {
         #expect(store.rows(for: sequence).map(\.fullName) == ["Élève B"])
     }
 
+    @Test func studentRemovedFromAGroupStaysListedWhenTheyHaveARecord() throws {
+        let group = database.group("Groupe badminton", students: [eleveA, eleveB])
+        let sequence = try database.sequence("Volley", owner: .group(group), dates: [database.day(9, 8)])
+        let session = try #require(sequence.sessionsByDate.first)
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: session)
+
+        group.students = []
+        try context.save()
+
+        // Élève B has no record there.
+        #expect(store.rows(for: sequence).map(\.fullName) == ["Élève A"])
+        #expect(store.mark(for: eleveA, in: session)?.status == .absent)
+    }
+
+    @Test func studentMovedToAnotherClassStaysListedWhenTheyHaveARecord() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: session1)
+
+        let other = database.schoolClass("2de 5")
+        eleveA.schoolClass = other
+        eleveB.schoolClass = other
+        try context.save()
+
+        #expect(store.rows(for: classSequence).map(\.fullName) == ["Élève A"])
+    }
+
+    @Test func memberWithSeveralRecordsIsListedOnce() throws {
+        try store.validate(session1)
+        try store.validate(session2)
+
+        #expect(store.rows(for: classSequence).map(\.fullName) == ["Élève A", "Élève B"])
+    }
+
+    @Test func validateDoesNotRecordARemovedStudentListedForAnOldRecord() throws {
+        let group = database.group("Groupe badminton", students: [eleveA, eleveB])
+        let sequence = try database.sequence(
+            "Volley", owner: .group(group), dates: [database.day(9, 8), database.day(9, 15)])
+        let first = try #require(sequence.sessionsByDate.first)
+        let second = try #require(sequence.sessionsByDate.last)
+        try store.validate(first)
+
+        group.students = [eleveB]
+        try context.save()
+        try store.validate(second)
+
+        #expect(store.rows(for: sequence).map(\.fullName) == ["Élève A", "Élève B"])
+        #expect(store.mark(for: eleveA, in: second) == nil)
+        #expect(second.attendances?.compactMap { $0.student?.fullName } == ["Élève B"])
+    }
+
     // MARK: Marks
 
     @Test func openSessionShowsTheDefaultMark() throws {

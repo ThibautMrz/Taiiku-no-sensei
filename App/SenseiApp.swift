@@ -1,3 +1,4 @@
+import OSLog
 import SwiftData
 import SwiftUI
 
@@ -7,7 +8,13 @@ struct SenseiApp: App {
     private let container: ModelContainer?
 
     init() {
-        container = try? Self.openDatabase()
+        do {
+            container = try Self.openDatabase()
+        } catch {
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sensei", category: "database")
+                .error("Cannot open the database: \(String(describing: error), privacy: .public)")
+            container = nil
+        }
     }
 
     var body: some Scene {

@@ -39,7 +39,7 @@ enum StoreError: Error, Equatable {
 
 /// Reads and writes the data. Every change is saved before the method returns.
 @MainActor final class SenseiStore {
-    private let context: ModelContext
+    let context: ModelContext
     private let calendar: Calendar
 
     init(context: ModelContext, calendar: Calendar = .current) {
@@ -60,14 +60,15 @@ enum StoreError: Error, Equatable {
         return students
     }
 
-    /// The students to list for a sequence: the active ones of its class or group,
-    /// and the archived ones who have a record in it.
+    /// The students to list for a sequence: the active ones of its class or group
+    /// today, and anyone with a record in it, even archived, moved to another
+    /// class or removed from the group since.
     func rows(for sequence: TeachingSequence) -> [Student] {
-        (sequence.owner?.students ?? [])
-            .filter { student in
-                !student.isArchived
-                    || (student.attendances ?? []).contains { $0.session?.sequence?.id == sequence.id }
-            }
+        let members = (sequence.owner?.students ?? []).filter { !$0.isArchived }
+        let recorded = (sequence.sessions ?? []).flatMap { $0.attendances ?? [] }.compactMap(\.student)
+        let byID = Dictionary(
+            (members + recorded).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return byID.values
             .sorted { first, second in
                 switch first.fullName.localizedStandardCompare(second.fullName) {
                 case .orderedAscending: true
@@ -200,9 +201,10 @@ enum StoreError: Error, Equatable {
         try save()
     }
 
-    // MARK: Private
+    // MARK: Saving
 
-    private func save() throws {
+    /// Saves, or undoes the pending changes and throws.
+    func save() throws {
         do {
             try context.save()
         } catch {
@@ -210,6 +212,8 @@ enum StoreError: Error, Equatable {
             throw error
         }
     }
+
+    // MARK: Private
 
     private func record(for student: Student, in session: ClassSession) -> Attendance? {
         (session.attendances ?? []).first { $0.student?.id == student.id }
