@@ -1,4 +1,7 @@
 #if DEBUG
+import Foundation
+import SwiftData
+
 /// Fictitious data for tests and screenshots. Never part of a release build.
 enum DemoData {
     enum Mode: Equatable {
@@ -15,7 +18,12 @@ enum DemoData {
         return .off
     }
 
-    /// Fills a freshly reset test database. Empty until the database exists.
-    static func load() {}
+    @MainActor
+    static func container(_ mode: Mode, in directory: URL) throws -> ModelContainer {
+        try SenseiDatabase.inMemory()
+    }
+
+    @MainActor
+    static func load(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws {}
 }
 #endif

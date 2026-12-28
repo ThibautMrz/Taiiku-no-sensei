@@ -1,0 +1,71 @@
+import Foundation
+import SenseiCore
+import SwiftData
+import Testing
+
+@testable import Sensei
+
+@MainActor
+struct DemoDataTests {
+    @Test func demoDataFillsTheScreens() throws {
+        let database = try TestDatabase()
+        let context = database.context
+        let today = try database.day(12, 28, hour: 10)
+
+        try DemoData.load(into: context, calendar: database.calendar, today: today)
+
+        let classes = try context.fetch(FetchDescriptor<SchoolClass>())
+        #expect(Set(classes.map(\.name)) == ["2de 4", "Tle 6"])
+        #expect(classes.allSatisfy { $0.schoolYear == "2026-2027" })
+        let seconde = try #require(classes.first { $0.name == "2de 4" })
+        let names = (seconde.students ?? []).map(\.fullName)
+        #expect(names.count == 28)
+        #expect(Set(names).isSuperset(of: ["Élève A", "Élève Z", "Élève AA", "Élève AB"]))
+
+        let group = try #require(try context.fetch(FetchDescriptor<StudentGroup>()).first)
+        #expect(group.name == "Groupe badminton")
+        #expect(Set((group.students ?? []).compactMap { $0.schoolClass?.name }) == ["2de 4", "Tle 6"])
+
+        let sequence = try #require(seconde.sequences?.first)
+        let sessions = sequence.sessionsByDate
+        #expect(sessions.count == 6)
+        let startOfToday = database.calendar.startOfDay(for: today)
+        #expect(sessions.filter { $0.date < startOfToday }.count == 3)
+        #expect(sessions.filter { database.store.needsValidation($0, today: today) }.count == 1)
+
+        let totals = (seconde.students ?? []).map { database.store.totals(for: $0, in: sequence) }
+        #expect(totals.contains { $0.absences > 0 })
+        #expect(totals.contains { $0.forgottenKits > 0 })
+        let eleveD = try #require(seconde.students?.first { $0.fullName == "Élève D" })
+        let exempted = sessions.filter { database.store.mark(for: eleveD, in: $0)?.status == .exempt }
+        #expect(exempted.count > 1)
+    }
+
+    @Test func demoResetsItsOwnStoreAndDemoKeepReopensIt() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        func classNames(_ container: ModelContainer) throws -> [String] {
+            try container.mainContext.fetch(FetchDescriptor<SchoolClass>()).map(\.name).sorted()
+        }
+        func addClass(_ name: String, to container: ModelContainer) throws {
+            container.mainContext.insert(
+                SchoolClass(name: name, level: .seconde, track: .gt, schoolYear: "2026-2027"))
+            try container.mainContext.save()
+        }
+        let real = try SenseiDatabase.container(at: directory.appending(path: "Sensei.store"))
+        try addClass("1re 1", to: real)
+
+        do {
+            let demo = try DemoData.container(.reset, in: directory)
+            #expect(try classNames(demo) == ["2de 4", "Tle 6"])
+            try addClass("2de 9", to: demo)
+        }
+        do {
+            let kept = try DemoData.container(.keep, in: directory)
+            #expect(try classNames(kept) == ["2de 4", "2de 9", "Tle 6"])
+        }
+        let reset = try DemoData.container(.reset, in: directory)
+        #expect(try classNames(reset) == ["2de 4", "Tle 6"])
+        #expect(try classNames(real) == ["1re 1"])
+    }
+}

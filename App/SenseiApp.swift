@@ -2,14 +2,6 @@ import SwiftUI
 
 @main
 struct SenseiApp: App {
-    init() {
-        #if DEBUG
-        if DemoData.mode(for: ProcessInfo.processInfo.arguments) == .reset {
-            DemoData.load()
-        }
-        #endif
-    }
-
     var body: some Scene {
         WindowGroup {
             HomeView()
