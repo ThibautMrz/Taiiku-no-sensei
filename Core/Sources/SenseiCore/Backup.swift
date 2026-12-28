@@ -186,7 +186,8 @@ public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Da
     return try encoder.encode(file)
 }
 
-/// Returns only content that is safe to restore: known values, unique ids and no broken link.
+/// Returns only content that is safe to restore: known values, unique ids, no broken link
+/// and no exemption ending before it starts.
 public func decodeBackup(_ data: Data) throws -> BackupContent {
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
@@ -248,7 +249,7 @@ extension BackupContent {
             }
             && sessions.allSatisfy { sequenceIDs.contains($0.sequenceID) }
             && attendances.allSatisfy { studentIDs.contains($0.studentID) && sessionIDs.contains($0.sessionID) }
-            && exemptions.allSatisfy { studentIDs.contains($0.studentID) }
+            && exemptions.allSatisfy { studentIDs.contains($0.studentID) && $0.endDate >= $0.startDate }
     }
 }
 

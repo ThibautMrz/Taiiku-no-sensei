@@ -178,6 +178,13 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
 }
 
+@Test func reversedExemptionIsCorrupt() throws {
+  var content = sample
+  content.exemptions[0].endDate = day("2026-11-30")
+  let file = try encoded(content)
+  #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
+}
+
 private func due(last: Date?, now: Date, hasData: Bool = true) -> Bool {
   backupIsDue(last: last, now: now, hasData: hasData, calendar: paris)
 }
