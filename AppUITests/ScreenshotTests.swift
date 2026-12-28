@@ -22,9 +22,26 @@ final class ScreenshotTests: XCTestCase {
 
     /// Adds a screenshot to the test result. CI extracts it under this name.
     func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let attachment = XCTAttachment(image: upright(XCUIScreen.main.screenshot().image))
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// In landscape the screen is captured sideways: the pixels stay in
+    /// portrait and the PNG loses the orientation. Draws the picture as seen.
+    private func upright(_ image: UIImage) -> UIImage {
+        var source = image
+        if XCUIDevice.shared.orientation == .landscapeLeft,
+            source.size.height > source.size.width,
+            let pixels = source.cgImage
+        {
+            source = UIImage(cgImage: pixels, scale: source.scale, orientation: .left)
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = source.scale
+        return UIGraphicsImageRenderer(size: source.size, format: format).image { _ in
+            source.draw(at: .zero)
+        }
     }
 }

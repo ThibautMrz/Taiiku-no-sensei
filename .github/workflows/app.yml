@@ -37,7 +37,7 @@ jobs:
       - name: Show tool versions
         run: |
           mkdir -p "$WORK/report"
-          { sw_vers -productVersion; xcodebuild -version; } | tee "$WORK/versions.txt"
+          { echo "macOS $(sw_vers -productVersion)"; xcodebuild -version; } | tee "$WORK/versions.txt"
 
       - name: Install XcodeGen
         env:
