@@ -45,3 +45,15 @@ public func dayRange(covering dates: [Date], calendar: Calendar) -> DayRange? {
     guard let first = dates.min(), let last = dates.max() else { return nil }
     return DayRange(start: calendar.startOfDay(for: first), end: calendar.startOfDay(for: last))
 }
+
+/// The days from `start` to `end`, whatever the hours. Nil when the day of `end`
+/// comes before the day of `start`.
+public func wholeDays(from start: Date, to end: Date, calendar: Calendar) -> DayRange? {
+    DayRange(start: calendar.startOfDay(for: start), end: calendar.startOfDay(for: end))
+}
+
+/// The exemption to propose on `date`: until the same day two weeks later.
+public func proposedExemption(from date: Date, calendar: Calendar) -> DayRange? {
+    calendar.date(byAdding: .day, value: 14, to: date)
+        .flatMap { wholeDays(from: date, to: $0, calendar: calendar) }
+}

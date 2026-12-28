@@ -71,3 +71,26 @@ struct DayRangeCoveringTests {
         #expect(dayRange(covering: [], calendar: paris) == nil)
     }
 }
+
+struct WholeDaysTests {
+    @Test func hoursDoNotMatter() {
+        let morning = day("2026-12-28").addingTimeInterval(8 * 3600)
+        let evening = day("2026-12-28").addingTimeInterval(20 * 3600)
+        let oneDay = DayRange(start: day("2026-12-28"), end: day("2026-12-28"))
+        #expect(oneDay != nil)
+        // The same day, even with the end earlier in the day.
+        #expect(wholeDays(from: evening, to: morning, calendar: paris) == oneDay)
+    }
+
+    @Test func anEndBeforeTheStartIsRefused() {
+        #expect(wholeDays(from: day("2026-12-28"), to: day("2026-12-27"), calendar: paris) == nil)
+    }
+
+    @Test func twoWeeksAreProposedAcrossTheClockChange() {
+        // The clocks change on 28 March 2027.
+        let range = proposedExemption(
+            from: day("2027-03-20").addingTimeInterval(10 * 3600), calendar: paris)
+        #expect(range == DayRange(start: day("2027-03-20"), end: day("2027-04-03")))
+        #expect(range != nil)
+    }
+}
