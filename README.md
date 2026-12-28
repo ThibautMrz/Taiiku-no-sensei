@@ -1,0 +1,31 @@
+# Taiiku no Sensei
+
+Appli iPad et iPhone de suivi des séances d'EPS.
+
+- Conception : `docs/superpowers/specs/`
+- Plan : `docs/superpowers/plans/`
+- Règles de calcul : `Core/`, testées sur Linux avec `swift test --package-path Core`
+- Appli : `App/`, projet Xcode généré par XcodeGen à partir de `project.yml`
+
+## Compiler en ligne
+
+Il n'y a pas de Mac : l'appli est compilée et testée par GitHub Actions.
+
+- `core.yml` teste `Core/` à chaque envoi.
+- `app.yml` compile et teste l'appli sur un iPad puis un iPhone. Il tourne à la demande : `git push -f origin HEAD:ci/app`.
+
+Les captures et le résumé des échecs sont sur la branche `ci-captures`, remplacée à chaque exécution :
+
+```sh
+git fetch origin +ci-captures:refs/remotes/origin/ci-captures
+git show origin/ci-captures:captures/summary.txt
+mkdir -p /tmp/captures && git archive origin/ci-captures captures | tar -x -C /tmp/captures
+```
+
+## Minutes de Mac
+
+Budget : environ 190 minutes par mois. Chaque exécution est comptée à la minute supérieure.
+
+| Date | Étape | Exécutions | Minutes |
+| --- | --- | --- | --- |
+| 28 déc. 2026 | Tâche 1 : socle et compilation en ligne | 3 (4 min 29, 3 min 59, 3 min 45) | 13 |
