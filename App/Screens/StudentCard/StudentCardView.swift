@@ -165,33 +165,31 @@ struct StudentCardView: View {
                 empty(noEventText, id: "no-event")
             }
             ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                // Side by side, or one under the other with very large text.
-                let layout =
-                    typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                    : AnyLayout(HStackLayout(spacing: 12))
-                layout {
-                    HStack(spacing: 12) {
-                        Image(systemName: "circle.fill")
-                            .imageScale(.small)
-                            .foregroundStyle(event.isAbsence ? Color.red : Color.orange)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(event.text)
-                                .fontWeight(.medium)
-                            Text(event.activity)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
+                HStack(spacing: 12) {
+                    Image(systemName: "circle.fill")
+                        .imageScale(.small)
+                        .foregroundStyle(event.isAbsence ? Color.red : Color.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(event.text)
+                            .fontWeight(.medium)
+                        Text(event.activity)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        // Very large, it no longer fits on the right.
+                        if typeSize.isAccessibilitySize { dayText(of: event) }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(event.day)
-                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if !typeSize.isAccessibilitySize { dayText(of: event) }
                 }
                 .spoken("\(event.text), \(event.activity), \(event.spokenDay)", id: "event-\(index + 1)")
             }
         } header: {
             header("Absences et oublis")
         }
+    }
+
+    private func dayText(of event: StudentCardSnapshot.Event) -> some View {
+        Text(event.day).foregroundStyle(.secondary)
     }
 
     private func exemptions(_ exemptions: [StudentCardSnapshot.ExemptionPeriod]) -> some View {
