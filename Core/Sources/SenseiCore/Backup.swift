@@ -175,10 +175,14 @@ public enum BackupError: Error, Equatable {
     case newerVersion(Int)
 }
 
-private let currentFormatVersion = 1
+/// Of the content, written in clear in the first files and sealed in the envelope
+/// of those made since.
+private let contentFormatVersion = 1
 
-private struct BackupHeader: Decodable {
-    let formatVersion: Int
+/// A backup read and checked: all that a restore needs.
+public struct BackupFileContent: Equatable, Sendable {
+    public let createdAt: Date
+    public let content: BackupContent
 }
 
 private struct BackupFile: Codable {
@@ -198,32 +202,25 @@ public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Da
         var container = encoder.singleValueContainer()
         try container.encode(Date(timeIntervalSinceReferenceDate: seconds).ISO8601Format())
     }
-    let file = BackupFile(formatVersion: currentFormatVersion, createdAt: createdAt, content: content.sortedByID())
+    let file = BackupFile(formatVersion: contentFormatVersion, createdAt: createdAt, content: content.sortedByID())
     return try encoder.encode(file)
 }
 
 /// Returns only content that is safe to restore: known values, unique ids, no broken link
 /// and no exemption ending before it starts.
 public func decodeBackup(_ data: Data) throws -> BackupContent {
-    try decodeFile(data).content
+    try decodeBackupFile(data).content
 }
 
-/// The day and time a backup was made. Throws for a file that `decodeBackup` refuses.
-public func backupDate(of data: Data) throws -> Date {
-    try decodeFile(data).createdAt
-}
-
-private func decodeFile(_ data: Data) throws -> BackupFile {
+/// The same with the day and time the backup was made. An encrypted file has to be
+/// opened first, and is refused here.
+public func decodeBackupFile(_ data: Data) throws -> BackupFileContent {
+    guard try backupFormatVersion(of: data) == contentFormatVersion else { throw BackupError.corrupt }
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
-    // The version is read alone first: a newer file may have a content of another shape.
-    guard let header = try? decoder.decode(BackupHeader.self, from: data) else { throw BackupError.corrupt }
-    if header.formatVersion > currentFormatVersion { throw BackupError.newerVersion(header.formatVersion) }
-    guard header.formatVersion == currentFormatVersion,
-        let file = try? decoder.decode(BackupFile.self, from: data),
-        file.content.isConsistent
+    guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent
     else { throw BackupError.corrupt }
-    return file
+    return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
 
 /// True when there is data and no backup made in the last 6 calendar days.
@@ -239,10 +236,40 @@ public func backupIsDue(last: Date?, now: Date, hasData: Bool, calendar: Calenda
 /// The line that reminds to make a backup, or nil when none is due.
 public func backupReminderText(last: Date?, now: Date, hasData: Bool, calendar: Calendar) -> String? {
     guard backupIsDue(last: last, now: now, hasData: hasData, calendar: calendar) else { return nil }
-    return last == nil ? noBackupText : "Dernière sauvegarde : il y a plus de 7 jours"
+    return last == nil ? noBackupText : "Dernière sauvegarde : il y a 7 jours ou plus"
 }
 
 public let noBackupText = "Aucune sauvegarde pour le moment"
+
+/// The last copy. It is verified only when the written file was read again.
+public func backupCopyText(_ date: Date, isVerified: Bool, calendar: Calendar) -> String {
+    "Copie du \(fullDayText(date, calendar: calendar)) · \(isVerified ? "Vérifiée" : "Non vérifiée")"
+}
+
+/// How much a backup or a device holds, to compare them before a restore.
+/// What is archived counts too, as it is replaced like the rest.
+public struct BackupCounts: Equatable, Sendable {
+    public var schoolClasses: Int
+    public var groups: Int
+    public var students: Int
+    public var sequences: Int
+    public var sessions: Int
+
+    public init(schoolClasses: Int, groups: Int, students: Int, sequences: Int, sessions: Int) {
+        self.schoolClasses = schoolClasses
+        self.groups = groups
+        self.students = students
+        self.sequences = sequences
+        self.sessions = sessions
+    }
+
+    public init(_ content: BackupContent) {
+        self.init(
+            schoolClasses: content.schoolClasses.count, groups: content.groups.count,
+            students: content.students.count, sequences: content.sequences.count,
+            sessions: content.sessions.count)
+    }
+}
 
 /// The name to propose for a file, such as "Taiiku no Sensei 2026-12-28.senseibackup".
 /// It never names a class or a student.

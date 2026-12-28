@@ -208,7 +208,7 @@ struct BackupView: View {
                 let contents: Result<PendingRestore, any Error>
                 do {
                     let data = try await readBackupFile(at: url)
-                    contents = .success(PendingRestore(data: data, date: try backupDate(of: data)))
+                    contents = .success(PendingRestore(data: data, date: try decodeBackupFile(data).createdAt))
                 } catch {
                     contents = .failure(error)
                 }

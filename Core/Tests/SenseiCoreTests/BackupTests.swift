@@ -126,11 +126,11 @@ func unreadableFileIsCorrupt(_ text: String) {
 }
 
 @Test(arguments: [
-  #"{"formatVersion":2}"#,
-  #"{"formatVersion":2,"createdAt":12,"content":{"videos":"new shape"}}"#,
+  #"{"formatVersion":3}"#,
+  #"{"formatVersion":3,"createdAt":12,"content":{"videos":"new shape"}}"#,
 ])
 func newerFileIsReportedWhateverItsShape(_ text: String) {
-  #expect(throws: BackupError.newerVersion(2)) { try decodeBackup(Data(text.utf8)) }
+  #expect(throws: BackupError.newerVersion(3)) { try decodeBackup(Data(text.utf8)) }
 }
 
 @Test(arguments: [
@@ -203,14 +203,14 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
 }
 
 @Test func backupDateIsThatOfItsCreation() throws {
-  #expect(try backupDate(of: encoded(sample)) == createdAt)
+  #expect(try decodeBackupFile(encoded(sample)).createdAt == createdAt)
 }
 
 /// A date is only given for a file that can be restored.
 @Test func aFileThatCannotBeRestoredHasNoDate() throws {
   let damaged = try sampleFile(replacing: #""level":"seconde""#, with: #""level":"sixieme""#)
-  #expect(throws: BackupError.corrupt) { try backupDate(of: damaged) }
-  #expect(throws: BackupError.newerVersion(2)) { try backupDate(of: Data(#"{"formatVersion":2}"#.utf8)) }
+  #expect(throws: BackupError.corrupt) { try decodeBackupFile(damaged) }
+  #expect(throws: BackupError.newerVersion(3)) { try decodeBackupFile(Data(#"{"formatVersion":3}"#.utf8)) }
 }
 
 private func due(last: Date?, now: Date, hasData: Bool = true) -> Bool {
@@ -246,7 +246,9 @@ private func reminder(last: Date?, now: Date, hasData: Bool = true) -> String? {
 
 @Test func reminderTellsAnOldBackupFromNone() {
   let now = day("2026-12-28")
-  #expect(reminder(last: day("2026-12-20"), now: now) == "Dernière sauvegarde : il y a plus de 7 jours")
+  let old = "Dernière sauvegarde : il y a 7 jours ou plus"
+  #expect(reminder(last: day("2026-12-20"), now: now) == old)
+  #expect(reminder(last: day("2026-12-21"), now: now) == old)
   #expect(reminder(last: nil, now: now) == "Aucune sauvegarde pour le moment")
   #expect(reminder(last: day("2026-12-22"), now: now) == nil)
   #expect(reminder(last: nil, now: now, hasData: false) == nil)

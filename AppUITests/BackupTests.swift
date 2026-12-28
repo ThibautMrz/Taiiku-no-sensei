@@ -160,7 +160,7 @@ final class BackupTests: UITestCase {
 
     func testReminderAfterSevenDaysInDarkMode() {
         var app = launch("-demo", "-old-backup")
-        let text = "Dernière sauvegarde : il y a plus de 7 jours"
+        let text = "Dernière sauvegarde : il y a 7 jours ou plus"
         XCTAssertTrue(app.buttons["backup-reminder"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["backup-reminder"].label.contains(text))
         capture("suivi-rappel")
