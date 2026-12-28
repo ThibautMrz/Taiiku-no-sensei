@@ -14,7 +14,8 @@ struct HomeBanner: View {
                     .font(.title.bold())
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("home-title")
-                Text("Classes • Suivi • Sauvegarde")
+                // On two lines, none starts with a dot.
+                Text("Classes\u{00A0}• Suivi\u{00A0}• Sauvegarde")
                     .font(.subheadline.weight(.medium))
             }
             .foregroundStyle(.white)

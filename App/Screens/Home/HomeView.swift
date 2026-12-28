@@ -123,6 +123,7 @@ struct HomeView: View {
                 if shown.sessions.isEmpty {
                     Text(shown.emptyText)
                         .foregroundStyle(Theme.quietText.color)
+                        .padding(.vertical, 8)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
                         .padding(.horizontal, Theme.margin)
                         .background(card)
@@ -212,7 +213,7 @@ struct HomeView: View {
                     Text(title)
                         .font(.headline)
                         .foregroundStyle(Color.primary)
-                    Text(session.place)
+                    Text(session.place.replacingOccurrences(of: "Séance ", with: "Séance\u{00A0}"))
                         .font(.subheadline)
                         .foregroundStyle(Theme.quietText.color)
                     if session.isLate { LateBadge().font(.footnote) }

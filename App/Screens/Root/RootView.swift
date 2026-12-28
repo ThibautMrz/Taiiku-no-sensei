@@ -1,0 +1,157 @@
+import Combine
+import SenseiCore
+import SwiftData
+import SwiftUI
+
+/// The whole window: tabs when it is narrow, a sidebar when it is wide. What must
+/// survive the passage from one to the other is kept here, above both: what is
+/// selected, the open sheet, and the memory of the marks.
+struct RootView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var selection: AppSelection
+    @State private var columns: NavigationSplitViewVisibility
+    @State private var isLandscape = true
+    @State private var sheet: RosterSheet?
+    /// What a second tap on "Absent" gives back. Kept above the boards: they are
+    /// made again each time another class, sequence or section is shown.
+    @State private var markMemory = MarkMemory()
+    /// Changes when a backup is restored. The restored objects have the ids of
+    /// those before: without it, the screens would keep what they held of them.
+    @State private var restoreCount = 0
+    /// Read again when the app comes back and when the day changes.
+    @State private var today = Date.now
+
+    init() {
+        let section = AppSection.first(for: ProcessInfo.processInfo.arguments)
+        _selection = State(initialValue: AppSelection(section: section))
+        _columns = State(initialValue: Self.columns(for: section))
+    }
+
+    var body: some View {
+        // A real container, not a Group: the sheet stays open when what is below
+        // goes from tabs to sidebar.
+        ZStack {
+            if sizeClass == .regular {
+                wide
+            } else {
+                tabs
+            }
+        }
+        .sheet(item: $sheet) { sheetContent($0) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { today = .now }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            today = .now
+        }
+    }
+
+    // MARK: Narrow
+
+    private var tabs: some View {
+        TabView(selection: $selection.section) {
+            ForEach(AppSection.allCases, id: \.self) { section in
+                NavigationStack { content(of: section) }
+                    .tabItem { Label(section.title, systemImage: section.systemImage) }
+                    .tag(section)
+            }
+        }
+    }
+
+    // MARK: Wide
+
+    private var wide: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            SidebarView(selection: selection, today: today)
+                .id(restoreCount)
+                .navigationSplitViewColumnWidth(280)
+        } detail: {
+            NavigationStack { content(of: selection.section) }
+        }
+        .background {
+            GeometryReader { geometry in
+                Color.clear.onChange(of: geometry.size.width > geometry.size.height, initial: true) {
+                    isLandscape = $1
+                }
+            }
+            .ignoresSafeArea()
+        }
+        // From tabs, this is the first time that there are columns.
+        .onAppear { columns = Self.columns(for: selection.section) }
+        .onChange(of: selection.section) { _, section in
+            if section == .classes { columns = .detailOnly }
+        }
+        // In portrait the sidebar covers the screen that was just chosen.
+        .onChange(of: selection.sidebarItem) {
+            if !isLandscape { columns = .detailOnly }
+        }
+    }
+
+    /// The board needs the whole width: the classes open without the sidebar,
+    /// and the button of the system brings it back.
+    private static func columns(for section: AppSection) -> NavigationSplitViewVisibility {
+        section == .classes ? .detailOnly : .automatic
+    }
+
+    // MARK: Sections
+
+    @ViewBuilder
+    private func content(of section: AppSection) -> some View {
+        switch section {
+        case .home:
+            HomeView(selection: selection, today: today) { sheet = $0 }
+                .id(restoreCount)
+                .navigationTitle(section.title)
+                .navigationBarTitleDisplayMode(.inline)
+        case .classes:
+            ClassTabsView(
+                selection: selection, today: today, restoreCount: restoreCount, markMemory: $markMemory
+            ) { sheet = $0 }
+        case .more:
+            MoreView { sheet = $0 }
+                .navigationTitle(section.title)
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    // MARK: Sheets
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: RosterSheet) -> some View {
+        switch sheet {
+        case .newClass: ClassEditorView(schoolClass: nil) { showNew($0) }
+        case .editClass(let schoolClass): ClassEditorView(schoolClass: schoolClass)
+        case .newGroup: GroupEditorView(group: nil) { showNew($0) }
+        case .editGroup(let group): GroupEditorView(group: group)
+        case .addStudent(let schoolClass): StudentEditorView(mode: .add(schoolClass))
+        case .renameStudent(let student): StudentEditorView(mode: .rename(student))
+        case .studentCard(let student): StudentCardView(student: student)
+        case .importStudents(let schoolClass): StudentImportView(schoolClass: schoolClass)
+        case .newSequence(let owner):
+            SequenceEditorView(mode: .create(owner)) {
+                selection.pickSequence($0, shown: nil, today: today)
+            }
+        case .editSequence(let sequence): SequenceEditorView(mode: .edit(sequence))
+        case .archives: ArchivesView()
+        case .backup: BackupView(onRestore: forgetReplacedData)
+        case .lock: LockView()
+        }
+    }
+
+    /// A class made at home opens too: its students are added there.
+    private func showNew(_ ownerID: UUID) {
+        selection.selectOwner(ownerID)
+        selection.section = .classes
+    }
+
+    /// The class shown stays the same one when it is in the backup, by its id.
+    private func forgetReplacedData() {
+        markMemory = MarkMemory()
+        selection.forgetChoices()
+        restoreCount += 1
+    }
+}

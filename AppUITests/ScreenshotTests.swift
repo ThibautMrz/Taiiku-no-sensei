@@ -1,26 +1,26 @@
 import XCTest
 
 final class ScreenshotTests: UITestCase {
-    func testHome() {
+    func testClasses() {
         let app = launch("-demo")
 
         XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
         XCTAssertTrue(student("Élève A", in: app).exists)
-        capture("accueil")
+        capture("classes")
     }
 
-    func testHomeInDarkMode() {
+    func testClassesInDarkMode() {
         let app = launch("-demo", "-dark")
 
         XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
-        capture("accueil-sombre")
+        capture("classes-sombre")
     }
 
-    func testHomeWithLargeText() {
+    func testClassesWithLargeText() {
         let app = launch(
             "-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL")
 
         XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
-        capture("accueil-grand-texte")
+        capture("classes-grand-texte")
     }
 }

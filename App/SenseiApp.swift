@@ -22,7 +22,7 @@ struct SenseiApp: App {
     var body: some Scene {
         WindowGroup {
             if let container {
-                ClassTabsView()
+                RootView()
                     .modelContainer(container)
                     .environment(lock)
                     .covered(by: lock, colorScheme: forcedColorScheme)

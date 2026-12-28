@@ -10,25 +10,13 @@ struct SequenceHeaderView: View {
     let shown: TeachingSequence?
     /// Called with the sequence picked by hand.
     let pick: (UUID) -> Void
+    let open: (RosterSheet) -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var sheet: Sheet?
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
-
-    private enum Sheet: Identifiable {
-        case create
-        case edit(TeachingSequence)
-
-        var id: String {
-            switch self {
-            case .create: "create"
-            case .edit(let sequence): "edit-\(sequence.id)"
-            }
-        }
-    }
 
     /// The name is copied, as the model cannot be read once deleted.
     private struct Deletion {
@@ -53,7 +41,7 @@ struct SequenceHeaderView: View {
                     .accessibilityIdentifier("no-sequence")
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
-                    sheet = .create
+                    open(.newSequence(owner))
                 } label: {
                     Label("Nouvelle séquence", systemImage: "plus")
                         .frame(minHeight: 30)
@@ -67,7 +55,6 @@ struct SequenceHeaderView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
-        .sheet(item: $sheet) { sheetContent($0) }
         .alert(
             "Supprimer la séquence et son suivi ?", isPresented: $isConfirmingDeletion,
             presenting: deletion
@@ -119,11 +106,11 @@ struct SequenceHeaderView: View {
                 }
             }
             Section {
-                Button("Nouvelle séquence", systemImage: "plus") { sheet = .create }
+                Button("Nouvelle séquence", systemImage: "plus") { open(.newSequence(owner)) }
                 Button("Modifier la séquence", systemImage: "pencil") {
                     // Kept on screen, even if new dates make another one current.
                     pick(shown.id)
-                    sheet = .edit(shown)
+                    open(.editSequence(shown))
                 }
                 Button("Supprimer la séquence", systemImage: "trash", role: .destructive) {
                     deletion = Deletion(sequence: shown, name: shown.activity)
@@ -137,13 +124,5 @@ struct SequenceHeaderView: View {
         .buttonStyle(.bordered)
         .controlSize(.large)
         .accessibilityIdentifier("sequence-menu")
-    }
-
-    @ViewBuilder
-    private func sheetContent(_ sheet: Sheet) -> some View {
-        switch sheet {
-        case .create: SequenceEditorView(mode: .create(owner)) { pick($0) }
-        case .edit(let sequence): SequenceEditorView(mode: .edit(sequence))
-        }
     }
 }

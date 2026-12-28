@@ -3,12 +3,13 @@ import XCTest
 /// Launching and capturing, shared by the UI tests.
 @MainActor
 class UITestCase: XCTestCase {
-    /// Launches the app, in landscape on iPad.
-    func launch(_ arguments: String...) -> XCUIApplication {
+    /// Launches the app, in landscape on iPad. It opens on the classes, or at home
+    /// as for the teacher when `atHome` is true.
+    func launch(_ arguments: String..., atHome: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         let app = XCUIApplication()
-        app.launchArguments = arguments
+        app.launchArguments = arguments + (atHome ? [] : ["-open-classes"])
         app.launch()
         return app
     }

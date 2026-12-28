@@ -5,7 +5,7 @@ final class RosterTests: UITestCase {
         let app = launch("-demo-empty")
 
         XCTAssertTrue(app.staticTexts["Taiiku no Sensei"].waitForExistence(timeout: 10))
-        capture("accueil-vide")
+        capture("classes-vide")
 
         tap(app.buttons["create-first-class"])
         tap(app.textFields["class-name"])

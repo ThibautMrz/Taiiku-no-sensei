@@ -57,8 +57,8 @@ struct BackupReminderLine: View {
             Text("Sauvegarder").foregroundStyle(Theme.link.text.color)
         }
         .padding(.horizontal)
-        .padding(.vertical, isCard ? 8 : 0)
-        .frame(minHeight: 44)
+        .padding(.vertical, isCard ? 12 : 0)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
     }
 }

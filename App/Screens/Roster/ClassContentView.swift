@@ -1,4 +1,3 @@
-import Combine
 import SenseiCore
 import SwiftData
 import SwiftUI
@@ -10,21 +9,21 @@ import SwiftUI
 struct ClassContentView: View {
     let owner: SequenceOwner
     @Bindable var selection: AppSelection
+    /// Given again when the day changes.
+    let today: Date
     @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
 
     // A query, so that the screen follows the sequences created and deleted.
     @Query private var allSequences: [TeachingSequence]
-    @Environment(\.scenePhase) private var scenePhase
-    /// Read again when the app comes back and when the day changes.
-    @State private var today = Date.now
 
     init(
-        owner: SequenceOwner, selection: AppSelection, markMemory: Binding<MarkMemory>,
-        open: @escaping (RosterSheet) -> Void
+        owner: SequenceOwner, selection: AppSelection, today: Date,
+        markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void
     ) {
         self.owner = owner
         self.selection = selection
+        self.today = today
         _markMemory = markMemory
         self.open = open
     }
@@ -40,9 +39,9 @@ struct ClassContentView: View {
             listed.first { $0.id == pickedID }
             ?? listed.current(on: today, calendar: .current)
         VStack(spacing: 0) {
-            SequenceHeaderView(owner: owner, sequences: listed, shown: shown) {
-                selection.pickSequence($0, shown: shown?.id, today: today)
-            }
+            SequenceHeaderView(
+                owner: owner, sequences: listed, shown: shown,
+                pick: { selection.pickSequence($0, shown: shown?.id, today: today) }, open: open)
             Divider()
             Group {
                 if let shown {
@@ -56,15 +55,6 @@ struct ClassContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { today = .now }
-        }
-        .onReceive(
-            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
-                .receive(on: DispatchQueue.main)
-        ) { _ in
-            today = .now
         }
     }
 }

@@ -32,7 +32,7 @@ struct MoreView: View {
                     colors: Theme.present, id: "more-lock"
                 ) { open(.lock) }
             } header: {
-                Text("Données").textCase(nil)
+                Text("Données").textCase(nil).foregroundStyle(Theme.quietText.color)
             }
         }
     }

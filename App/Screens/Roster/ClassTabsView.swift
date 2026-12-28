@@ -2,7 +2,7 @@ import SenseiCore
 import SwiftData
 import SwiftUI
 
-/// The sheets opened from the home screen.
+/// The sheets of the app. `RootView` shows them, one at a time, above every section.
 enum RosterSheet: Identifiable {
     case newClass
     case editClass(SchoolClass)
@@ -12,6 +12,8 @@ enum RosterSheet: Identifiable {
     case renameStudent(Student)
     case studentCard(Student)
     case importStudents(SchoolClass)
+    case newSequence(SequenceOwner)
+    case editSequence(TeachingSequence)
     case archives
     case backup
     case lock
@@ -26,6 +28,8 @@ enum RosterSheet: Identifiable {
         case .renameStudent(let student): "renameStudent-\(student.id)"
         case .studentCard(let student): "studentCard-\(student.id)"
         case .importStudents(let schoolClass): "importStudents-\(schoolClass.id)"
+        case .newSequence(let owner): "newSequence-\(owner.id)"
+        case .editSequence(let sequence): "editSequence-\(sequence.id)"
         case .archives: "archives"
         case .backup: "backup"
         case .lock: "lock"
@@ -33,23 +37,25 @@ enum RosterSheet: Identifiable {
     }
 }
 
-/// Home screen: one tab per class, then one per group, above the selected one.
+/// The section "Classes": one tab per class, then one per group, above the
+/// selected one.
 struct ClassTabsView: View {
+    let selection: AppSelection
+    /// Given again when the day changes.
+    let today: Date
+    /// Changes when a backup is restored. The restored objects have the ids of
+    /// those before: without it, the screens would keep what they held of them.
+    let restoreCount: Int
+    @Binding var markMemory: MarkMemory
+    let open: (RosterSheet) -> Void
+
     @Environment(\.modelContext) private var context
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
 
-    @State private var selection = AppSelection(section: .classes)
-    @State private var sheet: RosterSheet?
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
-    /// What a second tap on "Absent" gives back. Kept here, above the boards:
-    /// they are made again each time another class or sequence is shown.
-    @State private var markMemory = MarkMemory()
-    /// Changes when a backup is restored. The restored objects have the ids of
-    /// those before: without it, the screens would keep what they held of them.
-    @State private var restoreCount = 0
 
     /// What makes the screen under the tabs a new one.
     private struct ContentID: Hashable {
@@ -67,9 +73,19 @@ struct ClassTabsView: View {
     private let appName =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
+    init(
+        selection: AppSelection, today: Date, restoreCount: Int, markMemory: Binding<MarkMemory>,
+        open: @escaping (RosterSheet) -> Void
+    ) {
+        self.selection = selection
+        self.today = today
+        self.restoreCount = restoreCount
+        _markMemory = markMemory
+        self.open = open
+    }
+
     private var tabs: [SequenceOwner] {
-        classes.filter { !$0.isGone && !$0.isArchived }.map(SequenceOwner.schoolClass).sortedByName()
-            + groups.filter { !$0.isGone && !$0.isArchived }.map(SequenceOwner.group).sortedByName()
+        activeOwners(classes: classes, groups: groups)
     }
 
     private var selected: SequenceOwner? {
@@ -77,33 +93,32 @@ struct ClassTabsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(selected?.name ?? "")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { addMenu }
-                    ToolbarItem(placement: .topBarTrailing) { moreMenu }
-                }
-        }
-        // The class or group shown is always remembered. Otherwise a new name or a
-        // restored class could put another one first, and on screen.
-        .onChange(of: tabs.map(\.id), initial: true) { _, ids in
-            // Without any tab the choice is kept: a restore can pass through this state.
-            if let first = ids.first, !ids.contains(where: { $0 == selection.ownerID }) {
-                selection.selectOwner(first)
+        VStack(spacing: 0) { content }
+            .navigationTitle(selected?.name ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { addMenu }
+                ToolbarItem(placement: .topBarTrailing) { moreMenu }
             }
-        }
-        .sheet(item: $sheet) { sheetContent($0) }
-        // An alert, not a confirmation dialog: on iPad the latter has no cancel button.
-        .alert(deletionQuestion, isPresented: $isConfirmingDeletion, presenting: deletion) { deletion in
-            Button("Archiver plutôt") { archive(deletion.owner, fromAlert: true) }
-            Button("Supprimer", role: .destructive) { delete(deletion.owner) }
-            Button("Annuler", role: .cancel) {}
-        } message: { deletion in
-            Text(deletion.name)
-        }
-        .storeErrorAlert(isPresented: $saveFailed)
+            // The class or group shown is always remembered. Otherwise a new name or a
+            // restored class could put another one first, and on screen.
+            .onChange(of: tabs.map(\.id), initial: true) { _, ids in
+                // Without any tab the choice is kept: a restore can pass through this state.
+                if let first = ids.first, !ids.contains(where: { $0 == selection.ownerID }) {
+                    selection.selectOwner(first)
+                }
+            }
+            // The alert was about an object that the restore replaced.
+            .onChange(of: restoreCount) { deletion = nil }
+            // An alert, not a confirmation dialog: on iPad the latter has no cancel button.
+            .alert(deletionQuestion, isPresented: $isConfirmingDeletion, presenting: deletion) { deletion in
+                Button("Archiver plutôt") { archive(deletion.owner, fromAlert: true) }
+                Button("Supprimer", role: .destructive) { delete(deletion.owner) }
+                Button("Annuler", role: .cancel) {}
+            } message: { deletion in
+                Text(deletion.name)
+            }
+            .storeErrorAlert(isPresented: $saveFailed)
     }
 
     @ViewBuilder
@@ -112,7 +127,10 @@ struct ClassTabsView: View {
             VStack(spacing: 0) {
                 tabBar
                 Divider()
-                ClassContentView(owner: selected, selection: selection, markMemory: $markMemory) { sheet = $0 }
+                ClassContentView(
+                    owner: selected, selection: selection, today: today, markMemory: $markMemory,
+                    open: open
+                )
                     .id(ContentID(ownerID: selected.id, restoreCount: restoreCount))
             }
         } else {
@@ -124,7 +142,7 @@ struct ClassTabsView: View {
                         ? "Crée ta première classe pour commencer."
                         : "Tes classes sont dans les archives.")
             } actions: {
-                Button("Créer une classe") { sheet = .newClass }
+                Button("Créer une classe") { open(.newClass) }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .accessibilityIdentifier("create-first-class")
@@ -143,7 +161,8 @@ struct ClassTabsView: View {
                 .padding(.horizontal)
                 .padding(.vertical, 8)
             }
-            .onChange(of: selected?.id) { _, id in
+            // At first too: this view is made again each time the section opens.
+            .onChange(of: selected?.id, initial: true) { _, id in
                 if let id { proxy.scrollTo(id) }
             }
         }
@@ -178,16 +197,16 @@ struct ClassTabsView: View {
             if case .schoolClass(let schoolClass)? = selected {
                 Section(schoolClass.name) {
                     Button("Ajouter un élève", systemImage: "person.badge.plus") {
-                        sheet = .addStudent(schoolClass)
+                        open(.addStudent(schoolClass))
                     }
                     Button("Coller une liste", systemImage: "list.clipboard") {
-                        sheet = .importStudents(schoolClass)
+                        open(.importStudents(schoolClass))
                     }
                 }
             }
             Section {
-                Button("Nouvelle classe", systemImage: "rectangle.stack.badge.plus") { sheet = .newClass }
-                Button("Nouveau groupe", systemImage: "person.2.badge.plus") { sheet = .newGroup }
+                Button("Nouvelle classe", systemImage: "rectangle.stack.badge.plus") { open(.newClass) }
+                Button("Nouveau groupe", systemImage: "person.2.badge.plus") { open(.newGroup) }
             }
         } label: {
             Label("Ajouter", systemImage: "plus")
@@ -200,7 +219,7 @@ struct ClassTabsView: View {
             switch selected {
             case .schoolClass(let schoolClass)?:
                 Section(schoolClass.name) {
-                    Button("Modifier la classe", systemImage: "pencil") { sheet = .editClass(schoolClass) }
+                    Button("Modifier la classe", systemImage: "pencil") { open(.editClass(schoolClass)) }
                     Button("Archiver la classe", systemImage: "archivebox") {
                         archive(.schoolClass(schoolClass))
                     }
@@ -210,7 +229,7 @@ struct ClassTabsView: View {
                 }
             case .group(let group)?:
                 Section(group.name) {
-                    Button("Modifier le groupe", systemImage: "pencil") { sheet = .editGroup(group) }
+                    Button("Modifier le groupe", systemImage: "pencil") { open(.editGroup(group)) }
                     Button("Archiver le groupe", systemImage: "archivebox") { archive(.group(group)) }
                     Button("Supprimer le groupe", systemImage: "trash", role: .destructive) {
                         confirmDeletion(of: .group(group))
@@ -220,39 +239,14 @@ struct ClassTabsView: View {
                 EmptyView()
             }
             Section {
-                Button("Archives", systemImage: "tray.full") { sheet = .archives }
-                Button("Sauvegarde", systemImage: "externaldrive") { sheet = .backup }
-                Button("Verrouillage", systemImage: "lock") { sheet = .lock }
+                Button("Archives", systemImage: "tray.full") { open(.archives) }
+                Button("Sauvegarde", systemImage: "externaldrive") { open(.backup) }
+                Button("Verrouillage", systemImage: "lock") { open(.lock) }
             }
         } label: {
             Label("Plus", systemImage: "ellipsis.circle")
         }
         .accessibilityIdentifier("more-menu")
-    }
-
-    @ViewBuilder
-    private func sheetContent(_ sheet: RosterSheet) -> some View {
-        switch sheet {
-        case .newClass: ClassEditorView(schoolClass: nil) { selection.selectOwner($0) }
-        case .editClass(let schoolClass): ClassEditorView(schoolClass: schoolClass)
-        case .newGroup: GroupEditorView(group: nil) { selection.selectOwner($0) }
-        case .editGroup(let group): GroupEditorView(group: group)
-        case .addStudent(let schoolClass): StudentEditorView(mode: .add(schoolClass))
-        case .renameStudent(let student): StudentEditorView(mode: .rename(student))
-        case .studentCard(let student): StudentCardView(student: student)
-        case .importStudents(let schoolClass): StudentImportView(schoolClass: schoolClass)
-        case .archives: ArchivesView()
-        case .backup: BackupView(onRestore: forgetReplacedData)
-        case .lock: LockView()
-        }
-    }
-
-    /// The class shown stays the same one when it is in the backup, by its id.
-    private func forgetReplacedData() {
-        markMemory = MarkMemory()
-        deletion = nil
-        selection.forgetChoices()
-        restoreCount += 1
     }
 
     private var deletionQuestion: String {

@@ -25,6 +25,20 @@ struct BoardMetricsTests {
         #expect(!BoardMetrics(scale: 1.4, width: 820, sessionCount: 6).fits)
     }
 
+    /// Why the classes open without the sidebar, 280 points wide.
+    @Test func theSidebarTakesTheRoomOfTheBoard() {
+        let alone = BoardMetrics(scale: 1, width: 1194, sessionCount: 6)
+        let beside = BoardMetrics(scale: 1, width: 1194 - 280, sessionCount: 6)
+
+        #expect(alone.fits && alone.sessionsWidth == alone.contentWidth)
+        // The dates have to be scrolled.
+        #expect(beside.fits && beside.sessionsWidth < beside.contentWidth)
+        // A smaller iPad, then larger text.
+        #expect(!BoardMetrics(scale: 1, width: 1024 - 280, sessionCount: 6).fits)
+        #expect(!BoardMetrics(scale: 1.25, width: 1194 - 280, sessionCount: 6).fits)
+        #expect(BoardMetrics(scale: 1.25, width: 1194, sessionCount: 6).fits)
+    }
+
     @Test func columnsStartWhereTheOneBeforeEnds() {
         let metrics = BoardMetrics(scale: 1, width: 1180, sessionCount: 30)
 
