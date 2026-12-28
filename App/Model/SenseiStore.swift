@@ -31,16 +31,19 @@ extension TeachingSequence {
 }
 
 enum StoreError: Error, Equatable {
-    /// The class or group already follows the sequence `title`, which ends on `end`.
+    /// The class or group already follows the sequence `title` (its activity
+    /// when it has no title), which ends on `end`.
     case overlap(title: String, end: Date)
     /// A sequence needs at least one session.
     case noSessions
+    /// The sequence already has a session on this day.
+    case duplicateDay(Date)
 }
 
 /// Reads and writes the data. Every change is saved before the method returns.
 @MainActor final class SenseiStore {
     let context: ModelContext
-    private let calendar: Calendar
+    let calendar: Calendar
     private let commit: @MainActor (ModelContext) throws -> Void
 
     #if DEBUG
@@ -80,44 +83,6 @@ enum StoreError: Error, Equatable {
         let byID = Dictionary(
             (members + recorded).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return byID.values.sortedByName()
-    }
-
-    // MARK: Sequences
-
-    /// Creates a sequence of weekly sessions, the first one on the day of `start`.
-    func createSequence(
-        title: String, activity: String, objective: String, start: Date, sessionCount: Int,
-        owner: SequenceOwner
-    ) throws -> TeachingSequence {
-        let firstDay = calendar.startOfDay(for: start)
-        let dates = weeklyDates(from: firstDay, count: sessionCount, calendar: calendar)
-            .map { calendar.startOfDay(for: $0) }
-        guard let range = dayRange(covering: dates) else { throw StoreError.noSessions }
-
-        let others = owner.sequences.sorted { $0.startDate < $1.startDate }.compactMap { other in
-            dayRange(covering: (other.sessions ?? []).map(\.date)).map { (title: other.title, range: $0) }
-        }
-        if let index = firstOverlap(of: range, in: others.map(\.range), calendar: calendar) {
-            throw StoreError.overlap(title: others[index].title, end: others[index].range.end)
-        }
-
-        let sequence = TeachingSequence(
-            title: title, activity: activity, objective: objective, startDate: firstDay)
-        context.insert(sequence)
-        switch owner {
-        case .schoolClass(let schoolClass): sequence.schoolClass = schoolClass
-        case .group(let group): sequence.group = group
-        }
-        for date in dates {
-            let session = ClassSession(date: date)
-            context.insert(session)
-            session.sequence = sequence
-        }
-        try save {
-            sequence.schoolClass = nil
-            sequence.group = nil
-        }
-        return sequence
     }
 
     // MARK: Attendance
@@ -269,9 +234,4 @@ enum StoreError: Error, Equatable {
         return SenseiCore.defaultMark(on: session.date, exemptions: exemptions, calendar: calendar)
     }
 
-    /// From the first to the last of these dates, in whole days.
-    private func dayRange(covering dates: [Date]) -> DayRange? {
-        guard let first = dates.min(), let last = dates.max() else { return nil }
-        return DayRange(start: calendar.startOfDay(for: first), end: calendar.startOfDay(for: last))
-    }
 }

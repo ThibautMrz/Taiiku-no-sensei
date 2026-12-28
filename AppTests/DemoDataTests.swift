@@ -26,7 +26,9 @@ struct DemoDataTests {
         #expect(group.name == "Groupe badminton")
         #expect(Set((group.students ?? []).compactMap { $0.schoolClass?.name }) == ["2de 4", "Tle 6"])
 
-        let sequence = try #require(seconde.sequences?.first)
+        let sequences = (seconde.sequences ?? []).sortedByStart()
+        #expect(sequences.map(\.activity) == ["Badminton", "Volley-ball"])
+        let sequence = try #require(sequences.first)
         let sessions = sequence.sessionsByDate
         #expect(sessions.count == 6)
         let startOfToday = database.calendar.startOfDay(for: today)

@@ -43,8 +43,9 @@ enum DemoData {
         return container
     }
 
-    /// Fills an empty database. Dates follow `today`: the sequence has three
-    /// past sessions, the last of which still has to be validated.
+    /// Fills an empty database. Dates follow `today`: the current sequence has
+    /// three past sessions, the last of which still has to be validated, and
+    /// another one comes after it.
     @MainActor
     static func load(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws {
         let store = SenseiStore(context: context, calendar: calendar)
@@ -79,6 +80,11 @@ enum DemoData {
         if let range = DayRange(start: sessions[1].date, end: sessions[3].date) {
             try store.addExemption(range, to: secondes[3])
         }
+        // The next sequence, a week after the last session above.
+        let next = calendar.date(byAdding: .day, value: 42, to: start) ?? start
+        _ = try store.createSequence(
+            title: "", activity: "Volley-ball", objective: "", start: next, sessionCount: 4,
+            owner: .schoolClass(seconde))
         try context.save()
     }
 
