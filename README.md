@@ -30,3 +30,4 @@ Budget : environ 190 minutes par mois. Chaque exécution est comptée à la minu
 | Date | Étape | Exécutions | Minutes |
 | --- | --- | --- | --- |
 | 28 déc. 2026 | Tâche 1 : socle et compilation en ligne | 3 (4 min 29, 3 min 59, 3 min 45) | 13 |
+| 28 déc. 2026 | Tâche 6 : séquences simples (`ci/only-SequenceTests`) | 2 (12 min 13, 10 min 55) | 24 |
