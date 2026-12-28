@@ -74,4 +74,66 @@ struct LockCoverTests {
         #expect(field.text == "Élève A")
         #expect(appWindow.rootViewController?.presentedViewController != nil)
     }
+
+    /// Counts how many times it is asked if it has the focus.
+    private final class CountingView: UIView {
+        static var visits = 0
+        override var isFirstResponder: Bool {
+            Self.visits += 1
+            return super.isFirstResponder
+        }
+    }
+
+    /// SwiftUI nests dozens of views. A search that doubles its work at each level
+    /// freezes the app.
+    @Test func aDeepFieldIsFoundInOneVisitOfEachView() async throws {
+        let depth = 30
+        let root = CountingView()
+        var deepest: UIView = root
+        for _ in 1..<depth {
+            let view = CountingView()
+            deepest.addSubview(view)
+            deepest = view
+        }
+        deepest.addSubview(field)
+        appWindow.rootViewController = UIViewController()
+        appWindow.rootViewController?.view.addSubview(root)
+        appWindow.makeKeyAndVisible()
+        defer { appWindow.isHidden = true }
+        try await wait { field.becomeFirstResponder() }
+
+        CountingView.visits = 0
+        #expect(appWindow.focusedField === field)
+        #expect(CountingView.visits == depth)
+    }
+
+    @Test func aWindowThatAppearsUnderTheCoverIsSilencedToo() async throws {
+        showSheet()
+        defer { appWindow.isHidden = true }
+        let cover = LockCover(lock: lock, over: appWindow, in: scene)
+        defer { cover.window.isHidden = true }
+        cover.change(to: .active)
+        try await wait { cover.window.isHidden }
+        cover.change(to: .inactive)
+
+        let late = UIWindow(windowScene: scene)
+        defer { late.isHidden = true }
+        late.isHidden = false
+        #expect(late.accessibilityElementsHidden)
+        #expect(!cover.window.accessibilityElementsHidden)
+        cover.change(to: .active)
+        #expect(!late.accessibilityElementsHidden)
+    }
+
+    @Test func aRemovedCoverStaysAway() async throws {
+        showSheet()
+        defer { appWindow.isHidden = true }
+        let cover = LockCover(lock: lock, over: appWindow, in: scene)
+        #expect(!cover.window.isHidden)
+        cover.remove()
+        #expect(cover.window.isHidden)
+        #expect(!appWindow.accessibilityElementsHidden)
+        cover.change(to: .background)
+        #expect(cover.window.isHidden)
+    }
 }

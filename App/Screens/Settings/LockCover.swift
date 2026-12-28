@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -38,7 +39,18 @@ private struct LockCoverInstaller: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard cover == nil, let window, let scene = window.windowScene else { return }
+            guard let window else { return }
+            // Without a scene of its own the window is in the only one of the app.
+            let scenes = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }
+            guard let scene = window.windowScene ?? scenes.first else {
+                Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sensei", category: "lock")
+                    .error("No scene for the cover: the app cannot be hidden")
+                return
+            }
+            if let cover {
+                guard cover.scene !== scene else { return }
+                cover.remove()
+            }
             cover = LockCover(lock: lock, over: window, in: scene, colorScheme: colorScheme)
         }
     }
@@ -51,9 +63,11 @@ private struct LockCoverInstaller: UIViewRepresentable {
     let window: UIWindow
     private let lock: AppLock
     private weak var appWindow: UIWindow?
-    private weak var scene: UIWindowScene?
+    private(set) weak var scene: UIWindowScene?
     /// Hidden from VoiceOver while the cover shows.
     private var silencedWindows: [UIWindow] = []
+    private var shown = AppLock.Cover.none
+    private var isRemoved = false
     private weak var field: (UIView & UITextInput)?
     private var selection: UITextRange?
 
@@ -72,6 +86,8 @@ private struct LockCoverInstaller: UIViewRepresentable {
 
         // These come before the picture made for the app switcher. A change of
         // `scenePhase` reaches the views later, at a time that is not documented.
+        // They are about the whole app, which has one window on screen. With several,
+        // each would need its own phase, and this design would have to change.
         let center = NotificationCenter.default
         center.addObserver(
             self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification,
@@ -82,6 +98,9 @@ private struct LockCoverInstaller: UIViewRepresentable {
         center.addObserver(
             self, selector: #selector(appEnteredBackground),
             name: UIApplication.didEnterBackgroundNotification, object: nil)
+        center.addObserver(
+            self, selector: #selector(windowAppeared(_:)), name: UIWindow.didBecomeVisibleNotification,
+            object: nil)
         switch UIApplication.shared.applicationState {
         case .active: appBecameActive()
         case .background: appEnteredBackground()
@@ -93,6 +112,19 @@ private struct LockCoverInstaller: UIViewRepresentable {
     @objc private func appBecameActive() { change(to: .active) }
     @objc private func appWillResignActive() { change(to: .inactive) }
     @objc private func appEnteredBackground() { change(to: .background) }
+
+    /// A window can appear while the app is covered: it is hidden from VoiceOver too.
+    @objc private func windowAppeared(_ notification: Notification) {
+        guard !window.isHidden, let other = notification.object as? UIWindow else { return }
+        silence([other])
+    }
+
+    /// Before another cover takes its place.
+    func remove() {
+        NotificationCenter.default.removeObserver(self)
+        isRemoved = true
+        if !window.isHidden { uncover() }
+    }
 
     func change(to phase: AppLock.Phase) {
         lock.phaseChanged(to: phase)
@@ -112,27 +144,44 @@ private struct LockCoverInstaller: UIViewRepresentable {
     }
 
     private func update() {
-        if lock.cover == .none {
+        guard !isRemoved else { return }
+        let old = shown
+        shown = lock.cover
+        if shown == .none {
             if !window.isHidden { uncover() }
         } else if window.isHidden {
             cover()
-        } else if !window.isKeyWindow {
+        } else {
             // When the app opens, its own window takes this role after the cover.
-            window.makeKey()
+            if !window.isKeyWindow { window.makeKey() }
+            // A button or a message came: VoiceOver has to find it.
+            if shown != old && shown != .plain {
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            }
         }
     }
 
     private func cover() {
         let others = scene?.windows.filter { $0 !== window } ?? []
-        silencedWindows = others.filter { !$0.accessibilityElementsHidden }
-        silencedWindows.forEach { $0.accessibilityElementsHidden = true }
+        silence(others)
         // No window can be above the keyboard, and it suggests names.
-        field = others.lazy.compactMap { $0.focusedField }.first
+        field = nil
+        for other in others {
+            field = other.focusedField
+            if field != nil { break }
+        }
         selection = field?.selectedTextRange
         UIView.performWithoutAnimation { _ = field?.resignFirstResponder() }
         // Being the key window keeps a hardware keyboard away from the app.
         window.makeKeyAndVisible()
         UIAccessibility.post(notification: .screenChanged, argument: nil)
+    }
+
+    private func silence(_ windows: [UIWindow]) {
+        for other in windows where other !== window && !other.accessibilityElementsHidden {
+            other.accessibilityElementsHidden = true
+            silencedWindows.append(other)
+        }
     }
 
     private func uncover() {
@@ -150,10 +199,14 @@ private struct LockCoverInstaller: UIViewRepresentable {
 }
 
 extension UIView {
-    /// The text field being typed in, in this view.
-    fileprivate var focusedField: (UIView & UITextInput)? {
+    /// The text field being typed in, in this view. Each view is visited once: a
+    /// lazy `compactMap` followed by `first` would double the work at each level.
+    var focusedField: (UIView & UITextInput)? {
         if isFirstResponder, let field = self as? (UIView & UITextInput) { return field }
-        return subviews.lazy.compactMap { $0.focusedField }.first
+        for view in subviews {
+            if let field = view.focusedField { return field }
+        }
+        return nil
     }
 }
 
