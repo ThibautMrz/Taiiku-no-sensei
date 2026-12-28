@@ -17,13 +17,13 @@ public func fullDayText(_ date: Date, calendar: Calendar) -> String {
 }
 
 /// Whatever the calendar of the device, dates are written in the Gregorian one.
-private func gregorianCalendar(in timeZone: TimeZone) -> Calendar {
+func gregorianCalendar(in timeZone: TimeZone) -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
     return calendar
 }
 
-private func frenchStyle(_ calendar: Calendar) -> Date.FormatStyle {
+func frenchStyle(_ calendar: Calendar) -> Date.FormatStyle {
     Date.FormatStyle(locale: Locale(identifier: "fr_FR"), calendar: calendar, timeZone: calendar.timeZone)
 }
 

@@ -186,3 +186,10 @@ extension Sequence<TeachingSequence> {
         return index.map { dated[$0].sequence }
     }
 }
+
+extension SequenceOwner {
+    /// Of the sequence that the board shows first. Nil without one.
+    func currentActivity(on today: Date, calendar: Calendar) -> String? {
+        sequences.current(on: today, calendar: calendar)?.activity
+    }
+}

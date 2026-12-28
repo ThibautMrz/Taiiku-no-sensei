@@ -121,6 +121,13 @@ extension Sequence<Student> {
     }
 }
 
+/// The classes then the groups to show, by name, without the archived ones.
+@MainActor
+func activeOwners(classes: [SchoolClass], groups: [StudentGroup]) -> [SequenceOwner] {
+    classes.filter { !$0.isGone && !$0.isArchived }.map(SequenceOwner.schoolClass).sortedByName()
+        + groups.filter { !$0.isGone && !$0.isArchived }.map(SequenceOwner.group).sortedByName()
+}
+
 extension SequenceOwner {
     var id: UUID {
         switch self {
