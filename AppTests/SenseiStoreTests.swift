@@ -439,4 +439,30 @@ struct SenseiStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<Student>()) == 2)
     }
+
+    @Test func failedExemptionChangesLeaveEverythingAsItWas() throws {
+        let first = try #require(DayRange(start: session1.date, end: session1.date))
+        let second = try #require(DayRange(start: session2.date, end: session2.date))
+        try store.addExemption(first, to: eleveA)
+        let exemption = try #require(eleveA.exemptions?.first)
+
+        #expect(throws: SaveFailure.self) { try failingStore.delete(exemption) }
+        #expect(!context.hasChanges)
+        #expect(exemption.student?.id == eleveA.id)
+        #expect(eleveA.exemptions?.map(\.id) == [exemption.id])
+        #expect(store.mark(for: eleveA, in: session1)?.status == .exempt)
+        #expect(try context.fetchCount(FetchDescriptor<Exemption>()) == 1)
+
+        #expect(throws: SaveFailure.self) { try failingStore.updateExemption(exemption, to: second) }
+        #expect(throws: SaveFailure.self) { try failingStore.addExemption(second, to: eleveA) }
+        #expect(!context.hasChanges)
+        #expect(eleveA.exemptions?.count == 1)
+        #expect(store.mark(for: eleveA, in: session1)?.status == .exempt)
+        #expect(store.mark(for: eleveA, in: session2) == AttendanceMark())
+
+        // The same deletion then works.
+        try store.delete(exemption)
+        #expect(try context.fetchCount(FetchDescriptor<Exemption>()) == 0)
+        #expect(store.mark(for: eleveA, in: session1) == AttendanceMark())
+    }
 }

@@ -94,6 +94,11 @@ enum StoreError: Error, Equatable {
         try context.fetch(FetchDescriptor(predicate: #Predicate<ClassSession> { $0.id == id })).first
     }
 
+    /// Nil when it was deleted.
+    func exemption(_ id: UUID) throws -> Exemption? {
+        try context.fetch(FetchDescriptor(predicate: #Predicate<Exemption> { $0.id == id })).first
+    }
+
     // MARK: Attendance
 
     /// The mark to show, or nil when the session was validated without this student.
