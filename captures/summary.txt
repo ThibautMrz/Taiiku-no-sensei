@@ -1,0 +1,19 @@
+status: success
+commit: e0b46b9972ea02d18ca7be04bde66d992380586f (ci/ipad-BackupTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52387578236
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+tests: unit tests and UI test class BackupTests only, on the iPad only
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Shutdown) 
+    iPad Pro 13-inch (M5) (841ABD24-B6C9-421B-A1DA-AF75DFD7C874) (Shutdown) 
+
+Compiler and build errors:
+none
+
+== iPad ==
+result: Passed (219 passed, 0 failed, 0 skipped)
+17 capture(s) from iPad
+
+== iPhone ==
+not run
