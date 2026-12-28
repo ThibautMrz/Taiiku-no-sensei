@@ -26,7 +26,7 @@ final class RosterTests: UITestCase {
         tap(app.buttons["import-confirm"])
 
         XCTAssertTrue(app.buttons["tab-2de 9"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["student-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève B", in: app).waitForExistence(timeout: 10))
         capture("classe-liste")
     }
 
@@ -46,12 +46,12 @@ final class RosterTests: UITestCase {
         tap(app.buttons["Supprimer la classe"])
         tap(app.alerts.buttons["Supprimer"])
         // "Élève AC" is the first of the other class, shown once this one is gone.
-        XCTAssertTrue(app.staticTexts["student-Élève AC"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève AC", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["tab-2de 4"].exists)
         // The group keeps the students of the other class only.
         tap(app.buttons["tab-Groupe badminton"])
-        XCTAssertTrue(app.staticTexts["student-Élève AC"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["student-Élève W"].exists)
+        XCTAssertTrue(student("Élève AC", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(student("Élève W", in: app).exists)
     }
 
     func testRenamingTheClassShownKeepsItOnScreen() {
@@ -71,7 +71,7 @@ final class RosterTests: UITestCase {
         // "Tle 9" now sorts after "Tle 6".
         XCTAssertTrue(app.buttons["tab-Tle 9"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["tab-Tle 9"].isSelected)
-        XCTAssertTrue(app.staticTexts["student-Élève A"].exists)
+        XCTAssertTrue(student("Élève A", in: app).exists)
     }
 
     func testDeleteGroupKeepsItsStudents() {
@@ -87,10 +87,10 @@ final class RosterTests: UITestCase {
         tap(app.alerts.buttons["Supprimer"])
 
         // "Élève AA" and "Élève AC" were members.
-        XCTAssertTrue(app.staticTexts["student-Élève AA"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève AA", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["tab-Groupe badminton"].exists)
         tap(app.buttons["tab-Tle 6"])
-        XCTAssertTrue(app.staticTexts["student-Élève AC"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève AC", in: app).waitForExistence(timeout: 10))
     }
 
     func testFailedSaveIsToldAndKeepsTheClassShown() {
@@ -119,10 +119,10 @@ final class RosterTests: UITestCase {
         let app = launch("-demo")
 
         tap(app.buttons["tab-Groupe badminton"])
-        XCTAssertTrue(app.staticTexts["student-Élève AA"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève AA", in: app).waitForExistence(timeout: 10))
         // On iPhone "Élève W", the ninth row, is below the screen.
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts["student-Élève W"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève W", in: app).waitForExistence(timeout: 10))
         capture("groupe-deux-classes")
 
         // The members are already ticked when the group is edited.
@@ -143,8 +143,8 @@ final class RosterTests: UITestCase {
         tap(app.buttons["save-group"])
 
         XCTAssertTrue(app.buttons["tab-Escalade"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["student-Élève B"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["student-Élève C"].exists)
+        XCTAssertTrue(student("Élève B", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(student("Élève C", in: app).exists)
         capture("groupe-liste")
     }
 
@@ -162,7 +162,7 @@ final class RosterTests: UITestCase {
         XCTAssertTrue(app.textFields["student-name"].waitForNonExistence(timeout: 10))
         // The new student is the ninth row, below the screen on iPhone.
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts["student-Élève AK"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève AK", in: app).waitForExistence(timeout: 10))
 
         tap(app.buttons["student-menu-Élève AK"])
         tap(app.buttons["Renommer"])
@@ -172,8 +172,8 @@ final class RosterTests: UITestCase {
         // The field has the focus, with the cursor after the name.
         field.typeText("L")
         tap(app.buttons["save-student"])
-        XCTAssertTrue(app.staticTexts["student-Élève AKL"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["student-Élève AK"].exists)
+        XCTAssertTrue(student("Élève AKL", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(student("Élève AK", in: app).exists)
     }
 
     func testArchiveAndRestore() {
@@ -186,7 +186,7 @@ final class RosterTests: UITestCase {
         tap(app.buttons["student-menu-Élève A"])
         tap(app.buttons["Archiver"])
         // Still on the board, for the records of the past sessions.
-        XCTAssertTrue(app.staticTexts["archived-Élève A"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève A", "archivé", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["tab-Tle 6"].exists)
 
         tap(app.buttons["more-menu"])
@@ -197,8 +197,8 @@ final class RosterTests: UITestCase {
         tap(app.buttons["restore-Tle 6"])
         tap(app.buttons["close-archives"])
 
-        XCTAssertTrue(app.staticTexts["archived-Élève A"].waitForNonExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["student-Élève A"].exists)
+        XCTAssertTrue(student("Élève A", "archivé", in: app).waitForNonExistence(timeout: 10))
+        XCTAssertTrue(student("Élève A", in: app).exists)
         XCTAssertTrue(app.buttons["tab-Tle 6"].exists)
     }
 }

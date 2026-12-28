@@ -14,26 +14,49 @@ struct StudentNameCell: View, Equatable {
 
     var body: some View {
         HStack(spacing: 4) {
-            StudentNameText(row: row, cell: cell)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            StudentNameText(row: row, cell: cell, open: actions.openCard)
             if canEdit { StudentMenu(row: row, actions: actions) }
         }
     }
 }
 
 /// The name of a student, and what to know about them for the selected session.
-/// It has no action yet: opening the card of the student will go here.
+/// A tap opens their card.
 struct StudentNameText: View {
     let row: BoardSnapshot.Row
     let cell: BoardSnapshot.Cell
+    /// In a tight row, the name keeps the height of its text: the rest of the 44
+    /// points is taken above and below it, where nothing else can be tapped.
+    var isTight = false
+    let open: @MainActor (_ studentID: UUID) -> Void
 
     var body: some View {
+        let above: CGFloat = isTight ? 6 : 0
+        let below: CGFloat = isTight ? 16 : 0
+        Button {
+            open(row.id)
+        } label: {
+            texts
+                .frame(maxWidth: .infinity, minHeight: isTight ? nil : 44, alignment: .leading)
+                .padding(.top, above)
+                .padding(.bottom, below)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(words)
+        .accessibilityHint("Ouvrir la fiche")
+        .accessibilityIdentifier("student-\(row.name)")
+        .padding(.top, -above)
+        .padding(.bottom, -below)
+    }
+
+    private var texts: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(row.name)
                 .font(.body.weight(.medium))
                 .lineLimit(hasNotes ? 1 : 2)
                 .minimumScaleFactor(0.8)
-                .accessibilityIdentifier("student-\(row.name)")
+                .multilineTextAlignment(.leading)
             if hasNotes { notes }
         }
         // Smaller letters for a long name only, never for lack of height.
@@ -44,6 +67,14 @@ struct StudentNameText: View {
         cell.mark == nil || cell.isExempt || row.isArchived || row.className != nil
     }
 
+    /// "Élève A, dispensé, archivé, 2de 4"
+    private var words: String {
+        [
+            row.name, cell.isExempt ? "dispensé" : nil, cell.mark == nil ? "non inscrit" : nil,
+            row.isArchived ? "archivé" : nil, row.className,
+        ].compactMap { $0 }.joined(separator: ", ")
+    }
+
     private var notes: some View {
         HStack(spacing: 6) {
             if cell.isExempt {
@@ -52,15 +83,12 @@ struct StudentNameText: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(Color.indigo.opacity(0.3), in: Capsule())
-                    .accessibilityIdentifier("exempt-\(row.name)")
             }
             if cell.mark == nil {
                 Text("Non inscrit").foregroundStyle(.secondary)
             }
             if row.isArchived {
-                Text("Archivé")
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("archived-\(row.name)")
+                Text("Archivé").foregroundStyle(.secondary)
             }
             if let className = row.className {
                 Text(className).foregroundStyle(.secondary)

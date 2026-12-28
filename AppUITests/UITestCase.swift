@@ -6,7 +6,6 @@ class UITestCase: XCTestCase {
     /// Launches the app, in landscape on iPad.
     func launch(_ arguments: String...) -> XCUIApplication {
         continueAfterFailure = false
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         let app = XCUIApplication()
         app.launchArguments = arguments
@@ -18,6 +17,27 @@ class UITestCase: XCTestCase {
     func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) is missing", file: file, line: line)
         element.tap()
+    }
+
+    var isPad: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    /// Any element with this identifier.
+    func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    /// The name of a student, on the board or in a list. It opens their card.
+    func student(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons["student-\(name)"]
+    }
+
+    /// The same, once its label tells this state: "dispensé" or "archivé".
+    func student(_ name: String, _ state: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "student-\(name)", state)
+        ).firstMatch
     }
 
     /// The first time, a new simulator covers the keyboard with a tip in English.

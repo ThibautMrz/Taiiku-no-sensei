@@ -9,6 +9,7 @@ enum RosterSheet: Identifiable {
     case editGroup(StudentGroup)
     case addStudent(SchoolClass)
     case renameStudent(Student)
+    case studentCard(Student)
     case importStudents(SchoolClass)
     case archives
 
@@ -20,6 +21,7 @@ enum RosterSheet: Identifiable {
         case .editGroup(let group): "editGroup-\(group.id)"
         case .addStudent(let schoolClass): "addStudent-\(schoolClass.id)"
         case .renameStudent(let student): "renameStudent-\(student.id)"
+        case .studentCard(let student): "studentCard-\(student.id)"
         case .importStudents(let schoolClass): "importStudents-\(schoolClass.id)"
         case .archives: "archives"
         }
@@ -217,6 +219,7 @@ struct ClassTabsView: View {
         case .editGroup(let group): GroupEditorView(group: group)
         case .addStudent(let schoolClass): StudentEditorView(mode: .add(schoolClass))
         case .renameStudent(let student): StudentEditorView(mode: .rename(student))
+        case .studentCard(let student): StudentCardView(student: student)
         case .importStudents(let schoolClass): StudentImportView(schoolClass: schoolClass)
         case .archives: ArchivesView()
         }

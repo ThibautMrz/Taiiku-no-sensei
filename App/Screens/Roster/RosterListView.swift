@@ -96,9 +96,17 @@ struct RosterListView: View {
 
     private func row(_ student: Student) -> some View {
         HStack {
-            Text(student.fullName)
-                .accessibilityIdentifier("student-\(student.fullName)")
-            Spacer()
+            Button {
+                open(.studentCard(student))
+            } label: {
+                Text(student.fullName)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            // Only the name takes these taps, not the whole row.
+            .buttonStyle(.plain)
+            .accessibilityHint("Ouvrir la fiche")
+            .accessibilityIdentifier("student-\(student.fullName)")
             if case .group = owner {
                 Text(student.schoolClass?.name ?? "")
                     .foregroundStyle(.secondary)

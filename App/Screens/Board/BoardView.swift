@@ -12,9 +12,11 @@ struct BoardView: View {
     let open: (RosterSheet) -> Void
 
     @Environment(\.modelContext) private var context
-    // Queries, so that the board follows the students and sessions added elsewhere.
+    // Queries, so that the board follows the students and sessions added elsewhere,
+    // and the exemptions changed in the card shown above it.
     @Query private var allStudents: [Student]
     @Query private var allSessions: [ClassSession]
+    @Query private var allExemptions: [Exemption]
     /// Changes when the snapshot has to be made again.
     @State private var revision = 0
 
@@ -29,7 +31,7 @@ struct BoardView: View {
     }
 
     var body: some View {
-        let _ = (revision, allStudents.count, allSessions.count)
+        let _ = (revision, allStudents.count, allSessions.count, exemptionDays)
         Group {
             if sequence.isGone {
                 Color.clear
@@ -41,6 +43,11 @@ struct BoardView: View {
             }
         }
     }
+
+    /// Reading the dates makes the board follow an exemption that changes.
+    private var exemptionDays: [Date] {
+        allExemptions.filter { !$0.isGone }.flatMap { [$0.startDate, $0.endDate] }
+    }
 }
 
 /// What the cells of the board can ask, with the ids of the student and session.
@@ -49,6 +56,7 @@ struct BoardActions {
     let toggleAbsence: @MainActor (_ studentID: UUID, _ sessionID: UUID) -> Void
     let toggleKit: @MainActor (_ studentID: UUID, _ sessionID: UUID) -> Void
     let setStatus: @MainActor (AttendanceStatus, _ studentID: UUID, _ sessionID: UUID) -> Void
+    let openCard: @MainActor (_ studentID: UUID) -> Void
     let rename: @MainActor (_ studentID: UUID) -> Void
     let setArchived: @MainActor (Bool, _ studentID: UUID) -> Void
 }
@@ -275,6 +283,11 @@ private struct BoardContentView: View {
                     try store.setMark(mark.withStatus(status), for: student, in: session)
                     // Chosen by hand: a tap on "Absent" no longer has anything to give back.
                     memory.forget(studentID, in: sessionID)
+                }
+            },
+            openCard: { studentID in
+                attempt($saveFailed) {
+                    if let student = try store.student(studentID) { open(.studentCard(student)) }
                 }
             },
             rename: { studentID in

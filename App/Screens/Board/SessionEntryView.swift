@@ -178,9 +178,13 @@ private struct SessionEntryRow: View, Equatable {
             } else {
                 HStack(spacing: 4) {
                     VStack(alignment: .leading, spacing: 3) {
-                        StudentNameText(row: row, cell: cell)
-                        history
-                        total
+                        StudentNameText(row: row, cell: cell, isTight: true, open: actions.openCard)
+                        // To read only: the taps on them go to the name just above.
+                        Group {
+                            history
+                            total
+                        }
+                        .allowsHitTesting(false)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if canEdit { StudentMenu(row: row, actions: actions) }

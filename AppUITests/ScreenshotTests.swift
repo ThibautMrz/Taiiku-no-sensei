@@ -5,7 +5,7 @@ final class ScreenshotTests: UITestCase {
         let app = launch("-demo")
 
         XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["student-Élève A"].exists)
+        XCTAssertTrue(student("Élève A", in: app).exists)
         capture("accueil")
     }
 

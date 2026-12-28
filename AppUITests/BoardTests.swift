@@ -92,19 +92,19 @@ final class BoardTests: UITestCase {
         let absent = app.buttons["absent-Élève D"]
 
         XCTAssertTrue(absent.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["exempt-Élève D"].exists)
+        XCTAssertTrue(student("Élève D", "dispensé", in: app).exists)
         tap(absent)
-        XCTAssertTrue(app.staticTexts["exempt-Élève D"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(student("Élève D", "dispensé", in: app).waitForNonExistence(timeout: 10))
         // Back to exempt, not to present.
         tap(absent)
-        XCTAssertTrue(app.staticTexts["exempt-Élève D"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève D", "dispensé", in: app).waitForExistence(timeout: 10))
 
         app.buttons["absent-Élève B"].press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Dispensé"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Présent"].exists)
         capture("suivi-appui-long")
         tap(app.buttons["Dispensé"])
-        XCTAssertTrue(app.staticTexts["exempt-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève B", "dispensé", in: app).waitForExistence(timeout: 10))
         tap(app.buttons["student-menu-Élève B"])
         XCTAssertTrue(app.buttons["Renommer"].waitForExistence(timeout: 10))
         capture("suivi-menu-eleve")
@@ -156,7 +156,7 @@ final class BoardTests: UITestCase {
         tap(app.buttons["more-menu"])
         tap(app.buttons["Supprimer la classe"])
         tap(app.alerts.buttons["Supprimer"])
-        XCTAssertTrue(app.staticTexts["student-Élève AC"].waitForExistence(timeout: 10))
+        XCTAssertTrue(student("Élève AC", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["tab-2de 4"].exists)
     }
 
@@ -209,14 +209,6 @@ final class BoardTests: UITestCase {
     }
 
     // MARK: Steps
-
-    private var isPad: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad
-    }
-
-    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)[id].firstMatch
-    }
 
     /// The header of the selected column, or the session shown on iPhone.
     private func selectedSession(in app: XCUIApplication) -> XCUIElement {
