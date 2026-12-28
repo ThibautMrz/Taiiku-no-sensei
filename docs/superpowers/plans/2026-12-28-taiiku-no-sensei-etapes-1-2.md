@@ -19,7 +19,7 @@ Tes actions :
 
 1. Fait : le dépôt privé `ThibautMrz/Taiiku-no-sensei` existe.
 2. Avant la tâche 10 : crée le compte développeur Apple. Fais-le seulement si les captures te conviennent.
-3. Avant d’entrer de vrais élèves : ta femme demande l’avis du lycée sur la protection des données.
+3. Avant d’entrer de vrais élèves : la professeure demande l’avis du lycée sur la protection des données.
 
 Le reste du document s’adresse au constructeur.
 
