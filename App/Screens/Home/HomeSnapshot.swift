@@ -58,16 +58,30 @@ struct HomeSnapshot: Equatable, Sendable {
         hasData = classes.contains { !$0.isGone } || groups.contains { !$0.isGone }
 
         // In the order of the classes and groups, kept within each day.
-        let dated = owners.flatMap { owner in
+        let all = owners.flatMap { owner in
             owner.sequences.filter { !$0.isGone }.sortedByStart().flatMap { sequence in
-                Self.sessions(of: sequence, owner: owner, store: store, today: today)
+                let sessions = (sequence.sessions ?? []).filter { !$0.isGone }.sorted { $0.date < $1.date }
+                return sessions.enumerated().map { index, session in
+                    Place(
+                        owner: owner, sequence: sequence, session: session, number: index + 1,
+                        count: sessions.count)
+                }
             }
         }
-        late = dated.enumerated().filter { $0.element.session.isLate }
-            .sorted { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }
-            .map(\.element.session)
-        days = schoolWeek(of: today, sessions: dated.map(\.date), calendar: calendar).map { day in
-            let sessions = dated.filter { calendar.isDate($0.date, inSameDayAs: day) }.map(\.session)
+        // The texts are written only for what is shown, not for the whole year.
+        func shown(_ place: Place) -> Session {
+            Session(
+                place, isLate: store.needsValidation(place.session, today: today), today: today,
+                calendar: calendar)
+        }
+
+        late = all.enumerated()
+            .filter { store.needsValidation($0.element.session, today: today) }
+            .sorted { ($0.element.session.date, $0.offset) < ($1.element.session.date, $1.offset) }
+            .map { shown($0.element) }
+        let byDay = Dictionary(grouping: all) { calendar.startOfDay(for: $0.session.date) }
+        days = schoolWeek(of: today, sessions: Array(byDay.keys), calendar: calendar).map { day in
+            let sessions = (byDay[day] ?? []).map(shown)
             let isToday = calendar.isDate(day, inSameDayAs: today)
             let count = sessions.isEmpty ? "aucune séance" : sessionCountText(sessions.count)
             return Day(
@@ -81,28 +95,35 @@ struct HomeSnapshot: Equatable, Sendable {
         }
     }
 
-    @MainActor
-    private static func sessions(
-        of sequence: TeachingSequence, owner: SequenceOwner, store: SenseiStore, today: Date
-    ) -> [(date: Date, session: Session)] {
-        let calendar = store.calendar
-        let isGroup = if case .group = owner { true } else { false }
-        let ordered = (sequence.sessions ?? []).filter { !$0.isGone }.sorted { $0.date < $1.date }
-        return ordered.enumerated().map { index, session in
-            let shown = Session(
-                id: session.id, sequenceID: sequence.id, ownerID: owner.id, ownerName: owner.name,
-                isGroup: isGroup, number: index + 1,
-                place: sessionPlaceText(
-                    activity: sequence.activity, number: index + 1, count: ordered.count),
-                day: shortDayText(session.date, today: today, calendar: calendar),
-                spokenDay: spokenDayText(session.date, calendar: calendar),
-                isValidated: session.isValidated, isLate: store.needsValidation(session, today: today))
-            return (date: session.date, session: shown)
-        }
-    }
-
     /// The day picked in the week, or today.
     func day(picked: Date?) -> Day? {
         days.first { $0.id == picked } ?? days.first { $0.isToday }
+    }
+}
+
+/// A session in its sequence, before its texts are written.
+private struct Place {
+    let owner: SequenceOwner
+    let sequence: TeachingSequence
+    let session: ClassSession
+    /// From 1.
+    let number: Int
+    let count: Int
+}
+
+extension HomeSnapshot.Session {
+    fileprivate init(_ place: Place, isLate: Bool, today: Date, calendar: Calendar) {
+        id = place.session.id
+        sequenceID = place.sequence.id
+        ownerID = place.owner.id
+        ownerName = place.owner.name
+        isGroup = if case .group = place.owner { true } else { false }
+        number = place.number
+        self.place = sessionPlaceText(
+            activity: place.sequence.activity, number: place.number, count: place.count)
+        day = shortDayText(place.session.date, today: today, calendar: calendar)
+        spokenDay = spokenDayText(place.session.date, calendar: calendar)
+        isValidated = place.session.isValidated
+        self.isLate = isLate
     }
 }
