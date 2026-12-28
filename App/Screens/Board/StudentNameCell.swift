@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The name of a student, what to know about them for the selected session, and
-/// the menu to rename or archive them. The name itself has no action: opening
-/// the card of the student will go there.
+/// The name of a student and the menu to rename or archive them.
 struct StudentNameCell: View, Equatable {
     let row: BoardSnapshot.Row
     /// The selected session.
@@ -16,17 +14,30 @@ struct StudentNameCell: View, Equatable {
 
     var body: some View {
         HStack(spacing: 4) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.name)
-                    .font(.body.weight(.medium))
-                    .lineLimit(hasNotes ? 1 : 2)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityIdentifier("student-\(row.name)")
-                if hasNotes { notes }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if canEdit { menu }
+            StudentNameText(row: row, cell: cell)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if canEdit { StudentMenu(row: row, actions: actions) }
         }
+    }
+}
+
+/// The name of a student, and what to know about them for the selected session.
+/// It has no action yet: opening the card of the student will go here.
+struct StudentNameText: View {
+    let row: BoardSnapshot.Row
+    let cell: BoardSnapshot.Cell
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.name)
+                .font(.body.weight(.medium))
+                .lineLimit(hasNotes ? 1 : 2)
+                .minimumScaleFactor(0.8)
+                .accessibilityIdentifier("student-\(row.name)")
+            if hasNotes { notes }
+        }
+        // Smaller letters for a long name only, never for lack of height.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var hasNotes: Bool {
@@ -58,8 +69,14 @@ struct StudentNameCell: View, Equatable {
         .font(.footnote)
         .lineLimit(1)
     }
+}
 
-    private var menu: some View {
+/// Renames or archives a student.
+struct StudentMenu: View {
+    let row: BoardSnapshot.Row
+    let actions: BoardActions
+
+    var body: some View {
         Menu {
             Button("Renommer", systemImage: "pencil") { actions.rename(row.id) }
             if row.isArchived {

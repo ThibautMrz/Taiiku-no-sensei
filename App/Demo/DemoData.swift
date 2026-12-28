@@ -104,7 +104,7 @@ enum DemoData {
             schoolYear: defaultSchoolYear(on: today, calendar: calendar))
         context.insert(schoolClass)
         let names = (0..<35).map { index in
-            index % 6 == 5 ? "Nom-Composé \(studentName(index))" : studentName(index)
+            index % 6 == 5 ? "\(studentName(index)) Prénom-Composé" : studentName(index)
         }
         let students = try store.addStudents(names, to: schoolClass)
         let start = calendar.date(byAdding: .day, value: -7 * 19, to: today) ?? today

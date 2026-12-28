@@ -106,7 +106,7 @@ struct MarkButtons: View {
                 .background(isOn ? fill : Color(uiColor: .tertiarySystemFill), in: shape)
                 .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MarkButtonStyle())
         .accessibilityLabel("\(title), \(name)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
@@ -121,6 +121,28 @@ struct MarkButtons: View {
                 Text(title)
             }
         }
+    }
+}
+
+/// Shows the new state at once: the standard styles fade to it, which is slow
+/// when marking one student after the other.
+private struct MarkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .transaction { $0.animation = nil }
+    }
+}
+
+/// In the header of a past session that is not validated.
+struct LateBadge: View {
+    var body: some View {
+        Text("À valider")
+            .fontWeight(.semibold)
+            .foregroundStyle(.black)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(.orange, in: Capsule())
     }
 }
 

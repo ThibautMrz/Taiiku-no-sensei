@@ -168,6 +168,7 @@ final class BoardTests: UITestCase {
 
         tap(app.buttons["absent-Élève B"])
         tap(app.buttons["kit-Élève AA"])
+        XCTAssertTrue(app.buttons["kit-Élève AA"].isSelected)
         capture("suivi-sombre")
     }
 
@@ -176,13 +177,17 @@ final class BoardTests: UITestCase {
             "-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL")
 
         tap(app.buttons["absent-Élève A"])
+        XCTAssertTrue(app.buttons["absent-Élève A"].isSelected)
         capture("suivi-grand-texte")
+        app.swipeUp()
+        capture("suivi-grand-texte-defile")
     }
 
     func testBoardWithLargerText() {
         let app = launch("-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXL")
 
         tap(app.buttons["absent-Élève A"])
+        XCTAssertTrue(app.buttons["absent-Élève A"].isSelected)
         capture("suivi-texte-moyen")
     }
 

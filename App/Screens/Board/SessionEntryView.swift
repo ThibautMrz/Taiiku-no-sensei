@@ -8,21 +8,21 @@ struct SessionEntryView: View {
     let canEditStudents: Bool
     let actions: BoardActions
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The sessions whose marks are shown beside each student.
+    private var previous: [BoardSnapshot.Session] {
+        Array(snapshot.sessions[snapshot.previousIndices(before: selectedIndex)])
+    }
+
     var body: some View {
-        let previous = Array(snapshot.sessions[snapshot.previousIndices(before: selectedIndex)])
+        let previous = self.previous
         VStack(spacing: 0) {
-            sessionPicker
-            if !previous.isEmpty {
-                Text("Cases : \(previous.map(\.day).joined(separator: " · "))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 6)
-                    .padding(.horizontal)
-                    .accessibilityHidden(true)
-            }
-            Divider()
+            if !typeSize.isAccessibilitySize { header }
             ScrollView {
                 VStack(spacing: 0) {
+                    // Very large, it would leave no room for the students.
+                    if typeSize.isAccessibilitySize { header }
                     ForEach(snapshot.rows) { row in
                         SessionEntryRow(
                             row: row, previous: previous, session: snapshot.sessions[selectedIndex],
@@ -33,6 +33,22 @@ struct SessionEntryView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            sessionPicker
+            if !previous.isEmpty {
+                Text("Séances précédentes : \(previous.map(\.day).joined(separator: " · "))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 6)
+                    .padding(.horizontal)
+                    .accessibilityHidden(true)
+            }
+            Divider()
         }
     }
 
@@ -83,16 +99,10 @@ struct SessionEntryView: View {
                     Text(session.fullDay).font(.title3.weight(.semibold))
                     Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
                 }
-                HStack(spacing: 6) {
-                    Text("Séance \(session.number) sur \(snapshot.sessions.count)")
-                        .foregroundStyle(Color.secondary)
-                    if session.isLate {
-                        Text("À valider")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color.primary)
-                            .padding(.horizontal, 6)
-                            .background(Color.orange.opacity(0.3), in: Capsule())
-                    }
+                // One under the other when large text needs it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { place(of: session) }
+                    VStack(spacing: 2) { place(of: session) }
                 }
                 .font(.footnote)
             }
@@ -104,6 +114,13 @@ struct SessionEntryView: View {
                 + (state(of: session).map { ", \($0)" } ?? ""))
         .accessibilityHint("Choisir une autre séance")
         .accessibilityIdentifier("session-menu")
+    }
+
+    @ViewBuilder
+    private func place(of session: BoardSnapshot.Session) -> some View {
+        Text("Séance \(session.number) sur \(snapshot.sessions.count)")
+            .foregroundStyle(Color.secondary)
+        if session.isLate { LateBadge() }
     }
 
     private func state(of session: BoardSnapshot.Session) -> String? {
@@ -122,7 +139,6 @@ private struct SessionEntryRow: View, Equatable {
     let actions: BoardActions
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric private var buttonsWidth: CGFloat = 160
 
     init(
         row: BoardSnapshot.Row, previous: [BoardSnapshot.Session], session: BoardSnapshot.Session,
@@ -149,14 +165,26 @@ private struct SessionEntryRow: View, Equatable {
                     total
                     buttons
                 }
-            } else {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        name
+            } else if typeSize >= .xLarge {
+                // The buttons no longer fit beside the marks.
+                VStack(alignment: .leading, spacing: 4) {
+                    name
+                    HStack(spacing: 12) {
                         history
                         total
                     }
-                    buttons.frame(width: buttonsWidth)
+                    buttons
+                }
+            } else {
+                HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        StudentNameText(row: row, cell: cell)
+                        history
+                        total
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if canEdit { StudentMenu(row: row, actions: actions) }
+                    buttons.frame(width: 160)
                 }
             }
         }

@@ -155,13 +155,7 @@ private struct BoardHeaderStrip: View {
             VStack(spacing: 2) {
                 Text(session.day)
                     .font(isSelected ? .title2.bold() : .title3.weight(.medium))
-                if session.isLate {
-                    Text("À valider")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.orange.opacity(0.3), in: Capsule())
-                }
+                if session.isLate { LateBadge().font(.caption) }
             }
             .lineLimit(1)
             .foregroundStyle(Color.primary)
@@ -224,6 +218,9 @@ extension View {
         width: CGFloat, height: CGFloat, alignment: Alignment = .center
     ) -> some View {
         frame(width: width, height: height, alignment: alignment)
-            .overlay(alignment: .bottom) { Divider() }
+            // Not a divider, which is vertical inside a row.
+            .overlay(alignment: .bottom) {
+                Color(uiColor: .separator).frame(height: 0.5)
+            }
     }
 }
