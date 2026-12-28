@@ -11,6 +11,10 @@ struct LaunchModeTests {
         #expect(DemoData.mode(for: ["Sensei", "-demo-keep"]) == .keep)
     }
 
+    @Test func demoEmptyArgumentResetsTheTestDatabaseWithoutFillingIt() {
+        #expect(DemoData.mode(for: ["Sensei", "-demo-empty"]) == .empty)
+    }
+
     @Test func noDemoArgumentMeansRealData() {
         #expect(DemoData.mode(for: ["Sensei"]) == .off)
     }

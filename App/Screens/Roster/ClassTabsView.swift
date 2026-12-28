@@ -1,0 +1,243 @@
+import SwiftData
+import SwiftUI
+
+/// The sheets opened from the home screen.
+enum RosterSheet: Identifiable {
+    case newClass
+    case editClass(SchoolClass)
+    case newGroup
+    case editGroup(StudentGroup)
+    case addStudent(SchoolClass)
+    case renameStudent(Student)
+    case importStudents(SchoolClass)
+    case archives
+
+    var id: String {
+        switch self {
+        case .newClass: "newClass"
+        case .editClass(let schoolClass): "editClass-\(schoolClass.id)"
+        case .newGroup: "newGroup"
+        case .editGroup(let group): "editGroup-\(group.id)"
+        case .addStudent(let schoolClass): "addStudent-\(schoolClass.id)"
+        case .renameStudent(let student): "renameStudent-\(student.id)"
+        case .importStudents(let schoolClass): "importStudents-\(schoolClass.id)"
+        case .archives: "archives"
+        }
+    }
+}
+
+/// Home screen: one tab per class, then one per group, above the selected one.
+struct ClassTabsView: View {
+    @Environment(\.modelContext) private var context
+    @Query private var classes: [SchoolClass]
+    @Query private var groups: [StudentGroup]
+
+    @State private var selectedID: UUID?
+    @State private var sheet: RosterSheet?
+    @State private var deletion: SequenceOwner?
+    @State private var isConfirmingDeletion = false
+    @State private var saveFailed = false
+
+    // Read from the bundle so the name stays defined in project.yml only.
+    private let appName =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
+
+    private var tabs: [SequenceOwner] {
+        classes.filter { !$0.isArchived }.map(SequenceOwner.schoolClass).sortedByName()
+            + groups.filter { !$0.isArchived }.map(SequenceOwner.group).sortedByName()
+    }
+
+    private var selected: SequenceOwner? {
+        tabs.first { $0.id == selectedID } ?? tabs.first
+    }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle(selected?.name ?? "")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { addMenu }
+                    ToolbarItem(placement: .topBarTrailing) { moreMenu }
+                }
+        }
+        .sheet(item: $sheet) { sheetContent($0) }
+        // An alert, not a confirmation dialog: on iPad the latter has no cancel button.
+        .alert(deletionQuestion, isPresented: $isConfirmingDeletion, presenting: deletion) { owner in
+            Button("Archiver plutôt") { archive(owner) }
+            Button("Supprimer", role: .destructive) { delete(owner) }
+            Button("Annuler", role: .cancel) {}
+        }
+        .storeErrorAlert(isPresented: $saveFailed)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let selected {
+            VStack(spacing: 0) {
+                tabBar
+                Divider()
+                RosterListView(owner: selected) { sheet = $0 }
+                    .id(selected.id)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            ContentUnavailableView {
+                Label(appName, systemImage: "figure.run")
+            } description: {
+                Text("Crée ta première classe pour commencer.")
+            } actions: {
+                Button("Créer une classe") { sheet = .newClass }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("create-first-class")
+            }
+        }
+    }
+
+    private var tabBar: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(tabs, id: \.id) { tab in
+                        tabButton(tab).id(tab.id)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+            }
+            .onChange(of: selected?.id) { _, id in
+                if let id { proxy.scrollTo(id) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tabButton(_ tab: SequenceOwner) -> some View {
+        let isSelected = tab.id == selected?.id
+        let button = Button {
+            selectedID = tab.id
+        } label: {
+            HStack(spacing: 6) {
+                if case .group = tab {
+                    Image(systemName: "person.2").accessibilityHidden(true)
+                }
+                Text(tab.name)
+            }
+            .frame(minHeight: 30)
+        }
+        .controlSize(.large)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("tab-\(tab.name)")
+
+        if isSelected {
+            button.buttonStyle(.borderedProminent)
+        } else {
+            button.buttonStyle(.bordered)
+        }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            if case .schoolClass(let schoolClass)? = selected {
+                Section(schoolClass.name) {
+                    Button("Ajouter un élève", systemImage: "person.badge.plus") {
+                        sheet = .addStudent(schoolClass)
+                    }
+                    Button("Coller une liste", systemImage: "list.clipboard") {
+                        sheet = .importStudents(schoolClass)
+                    }
+                }
+            }
+            Section {
+                Button("Nouvelle classe", systemImage: "rectangle.stack.badge.plus") { sheet = .newClass }
+                Button("Nouveau groupe", systemImage: "person.2.badge.plus") { sheet = .newGroup }
+            }
+        } label: {
+            Label("Ajouter", systemImage: "plus")
+        }
+        .accessibilityIdentifier("add-menu")
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            switch selected {
+            case .schoolClass(let schoolClass)?:
+                Section(schoolClass.name) {
+                    Button("Modifier la classe", systemImage: "pencil") { sheet = .editClass(schoolClass) }
+                    Button("Archiver la classe", systemImage: "archivebox") {
+                        archive(.schoolClass(schoolClass))
+                    }
+                    Button("Supprimer la classe", systemImage: "trash", role: .destructive) {
+                        confirmDeletion(of: .schoolClass(schoolClass))
+                    }
+                }
+            case .group(let group)?:
+                Section(group.name) {
+                    Button("Modifier le groupe", systemImage: "pencil") { sheet = .editGroup(group) }
+                    Button("Archiver le groupe", systemImage: "archivebox") { archive(.group(group)) }
+                    Button("Supprimer le groupe", systemImage: "trash", role: .destructive) {
+                        confirmDeletion(of: .group(group))
+                    }
+                }
+            case nil:
+                EmptyView()
+            }
+            Section {
+                Button("Archives", systemImage: "tray.full") { sheet = .archives }
+            }
+        } label: {
+            Label("Plus", systemImage: "ellipsis.circle")
+        }
+        .accessibilityIdentifier("more-menu")
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: RosterSheet) -> some View {
+        switch sheet {
+        case .newClass: ClassEditorView(schoolClass: nil) { selectedID = $0 }
+        case .editClass(let schoolClass): ClassEditorView(schoolClass: schoolClass)
+        case .newGroup: GroupEditorView(group: nil) { selectedID = $0 }
+        case .editGroup(let group): GroupEditorView(group: group)
+        case .addStudent(let schoolClass): StudentEditorView(mode: .add(schoolClass))
+        case .renameStudent(let student): StudentEditorView(mode: .rename(student))
+        case .importStudents(let schoolClass): StudentImportView(schoolClass: schoolClass)
+        case .archives: ArchivesView()
+        }
+    }
+
+    private var deletionQuestion: String {
+        if case .group? = deletion {
+            "Supprimer le groupe, ses séquences et son suivi ?"
+        } else {
+            "Supprimer la classe et toutes les données de ses élèves ?"
+        }
+    }
+
+    private func confirmDeletion(of owner: SequenceOwner) {
+        deletion = owner
+        isConfirmingDeletion = true
+    }
+
+    private func archive(_ owner: SequenceOwner) {
+        selectedID = nil
+        let store = SenseiStore(context: context)
+        attempt($saveFailed) {
+            switch owner {
+            case .schoolClass(let schoolClass): try store.setArchived(true, for: schoolClass)
+            case .group(let group): try store.setArchived(true, for: group)
+            }
+        }
+    }
+
+    private func delete(_ owner: SequenceOwner) {
+        selectedID = nil
+        let store = SenseiStore(context: context)
+        attempt($saveFailed) {
+            switch owner {
+            case .schoolClass(let schoolClass): try store.delete(schoolClass)
+            case .group(let group): try store.delete(group)
+            }
+        }
+    }
+}

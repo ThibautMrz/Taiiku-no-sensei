@@ -8,13 +8,16 @@ enum DemoData {
     enum Mode: Equatable {
         case off
         case reset
+        case empty
         case keep
     }
 
-    /// `-demo` resets the separate test database and fills it, `-demo-keep`
-    /// reopens it. `-demo-keep` wins, so that nothing is erased by mistake.
+    /// `-demo` resets the separate test database and fills it, `-demo-empty`
+    /// only resets it, `-demo-keep` reopens it. `-demo-keep` wins, so that
+    /// nothing is erased by mistake.
     static func mode(for arguments: [String]) -> Mode {
         if arguments.contains("-demo-keep") { return .keep }
+        if arguments.contains("-demo-empty") { return .empty }
         if arguments.contains("-demo") { return .reset }
         return .off
     }
@@ -24,7 +27,7 @@ enum DemoData {
     @MainActor
     static func container(_ mode: Mode, in directory: URL) throws -> ModelContainer {
         let url = directory.appending(path: "SenseiDemo.store")
-        if mode == .reset {
+        if mode != .keep {
             // SQLite keeps two more files next to the database.
             for suffix in ["", "-shm", "-wal"] {
                 let file = directory.appending(path: url.lastPathComponent + suffix)
@@ -45,10 +48,7 @@ enum DemoData {
     @MainActor
     static func load(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws {
         let store = SenseiStore(context: context, calendar: calendar)
-        let year = calendar.component(.year, from: today)
-        // A school year starts in September.
-        let firstYear = calendar.component(.month, from: today) >= 9 ? year : year - 1
-        let schoolYear = "\(firstYear)-\(firstYear + 1)"
+        let schoolYear = defaultSchoolYear(on: today, calendar: calendar)
 
         let seconde = SchoolClass(name: "2de 4", level: .seconde, track: .gt, schoolYear: schoolYear)
         let terminale = SchoolClass(name: "Tle 6", level: .terminale, track: .gt, schoolYear: schoolYear)
