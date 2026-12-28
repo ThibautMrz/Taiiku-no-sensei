@@ -35,3 +35,4 @@ Budget : environ 190 minutes par mois. Chaque exécution est comptée à la minu
 | 28 déc. 2026 | Tâche 7 : tableau de suivi (`ci/only-BoardTests`) | 2 (11 min 21, 10 min 56) | 23 |
 | 28 déc. 2026 | Tâche 7, correction (`ci/ipad-BoardTests`) | 2 (6 min 53, 7 min 49) | 15 |
 | 28 déc. 2026 | Tâche 8 : fiche de l'élève et dispenses (`ci/ipad-StudentCardTests`) | 1 (6 min 33) | 7 |
+| 28 déc. 2026 | Tâche 9 : sauvegarde et restauration (`ci/ipad-BackupTests`) | 1 (7 min 49) | 8 |
