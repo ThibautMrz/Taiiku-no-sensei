@@ -119,6 +119,9 @@ final class RosterTests: UITestCase {
         let app = launch("-demo")
 
         tap(app.buttons["tab-Groupe badminton"])
+        XCTAssertTrue(app.staticTexts["student-Élève AA"].waitForExistence(timeout: 10))
+        // On iPhone "Élève W", the ninth row, is below the screen.
+        app.swipeUp()
         XCTAssertTrue(app.staticTexts["student-Élève W"].waitForExistence(timeout: 10))
         capture("groupe-deux-classes")
 
@@ -156,6 +159,9 @@ final class RosterTests: UITestCase {
         closeKeyboardTip(app)
         capture("eleve-ajout")
         tap(app.buttons["save-student"])
+        XCTAssertTrue(app.textFields["student-name"].waitForNonExistence(timeout: 10))
+        // The new student is the ninth row, below the screen on iPhone.
+        app.swipeUp()
         XCTAssertTrue(app.staticTexts["student-Élève AK"].waitForExistence(timeout: 10))
 
         tap(app.buttons["student-menu-Élève AK"])
