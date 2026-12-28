@@ -1,0 +1,116 @@
+# Builds and tests the app on a Mac. Mac minutes are scarce, so this runs on
+# demand only: push to a ci/* branch (git push -f origin HEAD:ci/app), open a
+# pull request, or start it by hand once the file is on the default branch.
+# The captures and a failure summary end up in the "captures" artifact and on
+# the ci-captures branch, which each run overwrites.
+name: app
+
+on:
+  push:
+    branches: ["ci/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # to publish the ci-captures branch
+    env:
+      WORK: ${{ github.workspace }}/build
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Show tool versions
+        run: |
+          mkdir -p "$WORK/report"
+          { sw_vers -productVersion; xcodebuild -version; } | tee "$WORK/versions.txt"
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew install xcodegen
+
+      - name: Generate the project
+        run: xcodegen generate 2>&1 | tee "$WORK/generate.log"
+
+      - name: Pick the simulators
+        run: |
+          ipad="$(scripts/pick-simulator.sh iPad)"
+          iphone="$(scripts/pick-simulator.sh iPhone)"
+          echo "IPAD=$ipad" >> "$GITHUB_ENV"
+          echo "IPHONE=$iphone" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep -E "$ipad|$iphone" | tee -a "$WORK/versions.txt"
+
+      - name: Build
+        id: build
+        run: |
+          xcodebuild build-for-testing -project Sensei.xcodeproj -scheme Sensei \
+            -destination "id=$IPAD" -derivedDataPath "$WORK/derived" \
+            2>&1 | tee "$WORK/build.log" | grep -E '(error|warning):|\*\* ' || { tail -n 60 "$WORK/build.log"; exit 1; }
+          grep -q '\*\* TEST BUILD SUCCEEDED \*\*' "$WORK/build.log"
+
+      - name: Test on iPad
+        run: |
+          xcodebuild test-without-building -project Sensei.xcodeproj -scheme Sensei \
+            -destination "id=$IPAD" -derivedDataPath "$WORK/derived" \
+            -parallel-testing-enabled NO -resultBundlePath "$WORK/iPad.xcresult" \
+            2>&1 | tee "$WORK/iPad.log"
+
+      - name: Test on iPhone
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          xcodebuild test-without-building -project Sensei.xcodeproj -scheme Sensei \
+            -destination "id=$IPHONE" -derivedDataPath "$WORK/derived" \
+            -parallel-testing-enabled NO -resultBundlePath "$WORK/iPhone.xcresult" \
+            2>&1 | tee "$WORK/iPhone.log"
+
+      - name: Gather captures and failures
+        if: ${{ !cancelled() }}
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          scripts/ci-report.sh "$WORK" "$WORK/report"
+          {
+            echo "status: $JOB_STATUS"
+            echo "commit: $GITHUB_SHA ($GITHUB_REF_NAME)"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            cat "$WORK/versions.txt"
+            echo
+            cat "$WORK/report/summary.txt"
+          } > "$WORK/summary.txt"
+          mv "$WORK/summary.txt" "$WORK/report/summary.txt"
+
+      - name: Upload the captures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: captures
+          path: ${{ env.WORK }}/report
+          retention-days: 14
+
+      - name: Publish to the ci-captures branch
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publish="$(mktemp -d)"
+          cp -R "$WORK/report" "$publish/captures"
+          cd "$publish"
+          git init -q
+          git checkout -q --orphan ci-captures
+          git add captures
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "captures of run $GITHUB_RUN_ID ($GITHUB_SHA)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" ci-captures
