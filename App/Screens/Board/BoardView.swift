@@ -133,6 +133,7 @@ private struct BoardContentView: View {
             scale: textSize / 100, width: width, sessionCount: snapshot.sessions.count)
         let showsGrid = metrics.fits && !typeSize.isAccessibilitySize && verticalSizeClass != .compact
         VStack(spacing: 0) {
+            BackupReminderLine(today: today) { open(.backup) }
             if snapshot.lateCount > 0 {
                 lateLine(selectedID: session.id)
                 Divider()

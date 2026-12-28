@@ -19,11 +19,7 @@ func attempt(_ failed: Binding<Bool>, _ change: @MainActor () throws -> Void) ->
         try change()
         return true
     } catch {
-        // Domain and code only: the description of an error can quote the data,
-        // and so the names of students.
-        let details = error as NSError
-        Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sensei", category: "store")
-            .error("Save failed: \(details.domain, privacy: .public) \(details.code)")
+        logFailure("Save", error)
         failed.wrappedValue = true
         return false
     }
@@ -34,8 +30,23 @@ func attempt(_ failed: Binding<Bool>, _ change: @MainActor () throws -> Void) ->
 @MainActor
 func attemptFromAlert(_ failed: Binding<Bool>, _ change: @MainActor () throws -> Void) {
     if attempt(.constant(false), change) { return }
+    afterDismissal { failed.wrappedValue = true }
+}
+
+/// Runs `work` once the alert or the file picker on screen is closed. What it
+/// presents would not show before.
+@MainActor
+func afterDismissal(_ work: @escaping @MainActor () -> Void) {
     Task {
         try? await Task.sleep(for: .milliseconds(600))
-        failed.wrappedValue = true
+        work()
     }
+}
+
+/// Domain and code only: the description of an error can quote the data, and so
+/// the names of students, or the name of a file.
+func logFailure(_ action: String, _ error: any Error) {
+    let details = error as NSError
+    Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sensei", category: "store")
+        .error("\(action, privacy: .public) failed: \(details.domain, privacy: .public) \(details.code)")
 }

@@ -1,0 +1,220 @@
+import XCTest
+
+/// `-backup-file` stands in for the file pickers of the system: one file, written
+/// and read at once. The demo data comes with a backup made today, `-old-backup`
+/// makes it 8 days old and `-no-backup` removes it.
+final class BackupTests: UITestCase {
+    private let exportWarning =
+        "Ce fichier contient des données d’élèves et n’a pas de mot de passe. Choisis un lieu protégé."
+    private let restoreWarning = "La restauration remplace toutes les données actuelles."
+    private let noBackup = "Aucune sauvegarde pour le moment"
+
+    func testFirstBackupClearsTheReminder() {
+        var app = launch("-demo", "-no-backup", "-backup-file")
+        let reminder = app.buttons["backup-reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 10))
+        XCTAssertTrue(reminder.label.contains(noBackup))
+        XCTAssertGreaterThanOrEqual(reminder.frame.height, 44)
+        capture("suivi-rappel-premiere")
+
+        tap(reminder)
+        let last = app.staticTexts["last-backup"]
+        XCTAssertTrue(last.waitForExistence(timeout: 10))
+        XCTAssertEqual(last.label, noBackup)
+        XCTAssertGreaterThanOrEqual(app.buttons["create-backup"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["restore-backup"].frame.height, 44)
+        // The warning comes first, and "Annuler" writes nothing.
+        tap(app.buttons["create-backup"])
+        XCTAssertTrue(app.alerts.staticTexts[exportWarning].waitForExistence(timeout: 10))
+        capture("sauvegarde-avertissement")
+        tap(app.alerts.buttons["Annuler"])
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(last.label, noBackup)
+
+        createBackup(in: app)
+        XCTAssertTrue(last.label.hasPrefix("Dernière sauvegarde : "))
+        capture("sauvegarde")
+        closeBackup(in: app)
+        XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertFalse(reminder.exists)
+
+        app.terminate()
+        app = launch("-demo-keep")
+        XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["backup-reminder"].exists)
+    }
+
+    func testRestoreWhileABoardIsBehind() {
+        var app = launch("-demo", "-backup-file")
+        let absentA = app.buttons["absent-Élève A"]
+        let absentB = app.buttons["absent-Élève B"]
+        // "Absent" replaces a forgotten kit, which a second tap would give back.
+        tap(app.buttons["kit-Élève B"])
+        tap(absentB)
+        openBackup(in: app)
+        createBackup(in: app)
+        closeBackup(in: app)
+
+        // After the backup, on the same board, then on another session.
+        tap(absentA)
+        XCTAssertTrue(absentA.isSelected)
+        tap(isPad ? app.buttons["board-session-4"] : app.buttons["next-session"])
+        XCTAssertFalse(absentB.isSelected)
+        openBackup(in: app)
+        tap(app.buttons["restore-backup"])
+        XCTAssertTrue(app.alerts.staticTexts[restoreWarning].waitForExistence(timeout: 10))
+        capture("sauvegarde-confirmation")
+        tap(app.alerts.buttons["Remplacer les données"])
+        let success = element("backup-success", in: app)
+        XCTAssertTrue(success.waitForExistence(timeout: 10))
+        XCTAssertTrue(success.label.contains("Sauvegarde restaurée."))
+        capture("sauvegarde-restauree")
+        closeBackup(in: app)
+
+        // Back on the session of the day, with the marks of the file.
+        XCTAssertTrue(app.buttons["tab-2de 4"].isSelected)
+        XCTAssertTrue(absentB.waitForExistence(timeout: 10))
+        XCTAssertTrue(absentB.isSelected)
+        XCTAssertFalse(absentA.isSelected)
+        // The mark replaced before the restore is forgotten.
+        tap(absentB)
+        XCTAssertFalse(absentB.isSelected)
+        XCTAssertFalse(app.buttons["kit-Élève B"].isSelected)
+        tap(app.buttons["kit-Élève B"])
+        tap(app.buttons["validate-session"])
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+        tap(student("Élève B", in: app))
+        XCTAssertEqual(element("year-kits", in: app).label, "Oublis de matériel : 1")
+        tap(app.buttons["close-card"])
+        XCTAssertTrue(app.buttons["close-card"].waitForNonExistence(timeout: 10))
+        tap(app.buttons["tab-Tle 6"])
+        XCTAssertTrue(student("Élève AC", in: app).waitForExistence(timeout: 10))
+
+        app.terminate()
+        app = launch("-demo-keep")
+        XCTAssertTrue(app.buttons["kit-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["kit-Élève B"].isSelected)
+        XCTAssertFalse(app.buttons["absent-Élève A"].isSelected)
+    }
+
+    func testDamagedFileIsRefused() {
+        let app = launch("-demo", "-backup-file-damaged")
+
+        openBackup(in: app)
+        tap(app.buttons["restore-backup"])
+        let message = app.alerts.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS 'abîmé' AND label ENDSWITH 'sont conservées.'"))
+        XCTAssertTrue(message.firstMatch.waitForExistence(timeout: 10))
+        capture("sauvegarde-fichier-abime")
+        tap(app.alerts.buttons["OK"])
+        closeBackup(in: app)
+        XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 2 absences")
+    }
+
+    func testFailedRestoreKeepsTheBoard() {
+        let app = launch("-demo", "-backup-file", "-fail-saves")
+
+        openBackup(in: app)
+        createBackup(in: app)
+        tap(app.buttons["restore-backup"])
+        tap(app.alerts.buttons["Remplacer les données"])
+        XCTAssertTrue(app.alerts.staticTexts["Restauration impossible"].waitForExistence(timeout: 10))
+        tap(app.alerts.buttons["OK"])
+        XCTAssertFalse(element("backup-success", in: app).exists)
+        closeBackup(in: app)
+        XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 2 absences")
+        XCTAssertTrue(app.buttons["tab-2de 4"].isSelected)
+    }
+
+    func testFailedExportIsNotABackup() {
+        let app = launch("-demo", "-no-backup", "-backup-file-unreachable")
+
+        tap(app.buttons["backup-reminder"])
+        tap(app.buttons["create-backup"])
+        tap(app.alerts.buttons["Choisir un lieu"])
+        XCTAssertTrue(app.alerts.staticTexts["Sauvegarde impossible"].waitForExistence(timeout: 10))
+        tap(app.alerts.buttons["OK"])
+        XCTAssertEqual(app.staticTexts["last-backup"].label, noBackup)
+    }
+
+    /// The pickers of the system open. They belong to the system, so the test
+    /// goes no further: a file prepared but not written is not a backup.
+    func testSystemPickersOpen() {
+        var app = launch("-demo", "-no-backup")
+        tap(app.buttons["backup-reminder"])
+        tap(app.buttons["create-backup"])
+        tap(app.alerts.buttons["Choisir un lieu"])
+        waitUntilCovered(app.buttons["create-backup"])
+        capture("sauvegarde-choix-du-lieu")
+
+        app.terminate()
+        app = launch("-demo-keep")
+        let reminder = app.buttons["backup-reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 10))
+        XCTAssertTrue(reminder.label.contains(noBackup))
+        tap(reminder)
+        tap(app.buttons["restore-backup"])
+        waitUntilCovered(app.buttons["restore-backup"])
+        capture("sauvegarde-choix-du-fichier")
+    }
+
+    func testReminderAfterSevenDaysInDarkMode() {
+        var app = launch("-demo", "-old-backup")
+        let text = "Dernière sauvegarde : il y a plus de 7 jours"
+        XCTAssertTrue(app.buttons["backup-reminder"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["backup-reminder"].label.contains(text))
+        capture("suivi-rappel")
+
+        app.terminate()
+        app = launch("-demo", "-old-backup", "-dark")
+        XCTAssertTrue(app.buttons["backup-reminder"].waitForExistence(timeout: 10))
+        capture("suivi-rappel-sombre")
+        tap(app.buttons["backup-reminder"])
+        XCTAssertTrue(app.buttons["create-backup"].waitForExistence(timeout: 10))
+        capture("sauvegarde-sombre")
+    }
+
+    func testBackupWithLargeText() {
+        let app = launch(
+            "-demo", "-old-backup", "-backup-file", "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityL")
+
+        XCTAssertTrue(app.buttons["backup-reminder"].waitForExistence(timeout: 10))
+        capture("suivi-rappel-grand-texte")
+        tap(app.buttons["backup-reminder"])
+        XCTAssertTrue(app.buttons["create-backup"].waitForExistence(timeout: 10))
+        capture("sauvegarde-grand-texte")
+    }
+
+    // MARK: Steps
+
+    private func openBackup(in app: XCUIApplication) {
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Sauvegarde"])
+        XCTAssertTrue(app.buttons["create-backup"].waitForExistence(timeout: 10))
+    }
+
+    private func createBackup(in app: XCUIApplication) {
+        tap(app.buttons["create-backup"])
+        XCTAssertTrue(app.alerts.staticTexts[exportWarning].waitForExistence(timeout: 10))
+        tap(app.alerts.buttons["Choisir un lieu"])
+        let success = element("backup-success", in: app)
+        XCTAssertTrue(success.waitForExistence(timeout: 10))
+        XCTAssertTrue(success.label.contains("Sauvegarde enregistrée."))
+    }
+
+    private func closeBackup(in app: XCUIApplication) {
+        tap(app.buttons["close-backup"])
+        XCTAssertTrue(app.buttons["close-backup"].waitForNonExistence(timeout: 10))
+    }
+
+    /// Waits until something else is above this button.
+    private func waitUntilCovered(_ button: XCUIElement) {
+        for _ in 0..<15 where button.exists && button.isHittable {
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertFalse(button.exists && button.isHittable)
+        // Then the picker loads its files.
+        Thread.sleep(forTimeInterval: 3)
+    }
+}

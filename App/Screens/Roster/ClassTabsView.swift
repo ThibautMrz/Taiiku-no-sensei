@@ -13,6 +13,7 @@ enum RosterSheet: Identifiable {
     case studentCard(Student)
     case importStudents(SchoolClass)
     case archives
+    case backup
 
     var id: String {
         switch self {
@@ -25,6 +26,7 @@ enum RosterSheet: Identifiable {
         case .studentCard(let student): "studentCard-\(student.id)"
         case .importStudents(let schoolClass): "importStudents-\(schoolClass.id)"
         case .archives: "archives"
+        case .backup: "backup"
         }
     }
 }
@@ -43,6 +45,15 @@ struct ClassTabsView: View {
     /// What a second tap on "Absent" gives back. Kept here, above the boards:
     /// they are made again each time another class or sequence is shown.
     @State private var markMemory = MarkMemory()
+    /// Changes when a backup is restored. The restored objects have the ids of
+    /// those before: without it, the screens would keep what they held of them.
+    @State private var restoreCount = 0
+
+    /// What makes the screen under the tabs a new one.
+    private struct ContentID: Hashable {
+        let ownerID: UUID
+        let restoreCount: Int
+    }
 
     /// The name is copied, as the model cannot be read once deleted.
     private struct Deletion {
@@ -55,8 +66,8 @@ struct ClassTabsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
     private var tabs: [SequenceOwner] {
-        classes.filter { !$0.isArchived }.map(SequenceOwner.schoolClass).sortedByName()
-            + groups.filter { !$0.isArchived }.map(SequenceOwner.group).sortedByName()
+        classes.filter { !$0.isGone && !$0.isArchived }.map(SequenceOwner.schoolClass).sortedByName()
+            + groups.filter { !$0.isGone && !$0.isArchived }.map(SequenceOwner.group).sortedByName()
     }
 
     private var selected: SequenceOwner? {
@@ -76,8 +87,9 @@ struct ClassTabsView: View {
         // The class or group shown is always remembered. Otherwise a new name or a
         // restored class could put another one first, and on screen.
         .onChange(of: tabs.map(\.id), initial: true) { _, ids in
-            if !ids.contains(where: { $0 == selectedID }) {
-                selectedID = ids.first
+            // Without any tab the choice is kept: a restore can pass through this state.
+            if let first = ids.first, !ids.contains(where: { $0 == selectedID }) {
+                selectedID = first
             }
         }
         .sheet(item: $sheet) { sheetContent($0) }
@@ -99,7 +111,7 @@ struct ClassTabsView: View {
                 tabBar
                 Divider()
                 ClassContentView(owner: selected, markMemory: $markMemory) { sheet = $0 }
-                    .id(selected.id)
+                    .id(ContentID(ownerID: selected.id, restoreCount: restoreCount))
             }
         } else {
             ContentUnavailableView {
@@ -207,6 +219,7 @@ struct ClassTabsView: View {
             }
             Section {
                 Button("Archives", systemImage: "tray.full") { sheet = .archives }
+                Button("Sauvegarde", systemImage: "externaldrive") { sheet = .backup }
             }
         } label: {
             Label("Plus", systemImage: "ellipsis.circle")
@@ -226,7 +239,15 @@ struct ClassTabsView: View {
         case .studentCard(let student): StudentCardView(student: student)
         case .importStudents(let schoolClass): StudentImportView(schoolClass: schoolClass)
         case .archives: ArchivesView()
+        case .backup: BackupView(onRestore: forgetReplacedData)
         }
+    }
+
+    /// The class shown stays the same one when it is in the backup, by its id.
+    private func forgetReplacedData() {
+        markMemory = MarkMemory()
+        deletion = nil
+        restoreCount += 1
     }
 
     private var deletionQuestion: String {
