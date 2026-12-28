@@ -44,3 +44,5 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     total = export(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]))
     print(f"{total} capture(s) from {sys.argv[2]}")
+    if total == 0:
+        print(f"WARNING: no capture found for {sys.argv[2]}")

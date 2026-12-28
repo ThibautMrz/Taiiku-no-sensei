@@ -15,6 +15,13 @@ echo "Compiler and build errors:" >> "$summary"
 errors="$(cat "$work"/*.log 2>/dev/null | grep -E '(^|: |^xcodebuild: )(fatal )?error:' | sort -u | head -n 40)"
 echo "${errors:-none}" >> "$summary"
 
+# XcodeGen says "Created project" when it succeeds.
+if [ -f "$work/generate.log" ] && ! grep -q "Created project" "$work/generate.log"; then
+  echo >> "$summary"
+  echo "XcodeGen failed, end of generate.log:" >> "$summary"
+  tail -n 20 "$work/generate.log" >> "$summary"
+fi
+
 for device in iPad iPhone; do
   result="$work/$device.xcresult"
   echo >> "$summary"
@@ -34,10 +41,9 @@ for failure in data.get("testFailures", []):
     print("FAILED {} / {}: {}".format(
         failure.get("targetName"), failure.get("testName"), failure.get("failureText", "")[:500]))
 ' >> "$summary" || echo "could not read the test result" >> "$summary"
-  if xcrun xcresulttool export attachments --path "$result" --output-path "$work/$device-attachments"; then
+  xcrun xcresulttool export attachments --path "$result" --output-path "$work/$device-attachments" &&
     python3 -I "$scripts/export-captures.py" "$work/$device-attachments" "$device" "$out" >> "$summary" ||
-      echo "could not export the captures" >> "$summary"
-  fi
+    echo "could not export the captures" >> "$summary"
 done
 
 cat "$summary"
