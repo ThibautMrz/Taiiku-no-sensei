@@ -9,15 +9,18 @@ enum DemoData {
         case off
         case reset
         case empty
+        case long
         case keep
     }
 
     /// `-demo` resets the separate test database and fills it, `-demo-empty`
-    /// only resets it, `-demo-keep` reopens it. `-demo-keep` wins, so that
+    /// only resets it, `-demo-long` fills it with one large class and a long
+    /// sequence, `-demo-keep` reopens it. `-demo-keep` wins, so that
     /// nothing is erased by mistake.
     static func mode(for arguments: [String]) -> Mode {
         if arguments.contains("-demo-keep") { return .keep }
         if arguments.contains("-demo-empty") { return .empty }
+        if arguments.contains("-demo-long") { return .long }
         if arguments.contains("-demo") { return .reset }
         return .off
     }
@@ -39,6 +42,8 @@ enum DemoData {
         let container = try SenseiDatabase.container(at: url)
         if mode == .reset {
             try load(into: container.mainContext)
+        } else if mode == .long {
+            try loadLong(into: container.mainContext)
         }
         return container
     }
@@ -86,6 +91,37 @@ enum DemoData {
             title: "", activity: "Volley-ball", objective: "", start: next, sessionCount: 4,
             owner: .schoolClass(seconde))
         try context.save()
+    }
+
+    /// 35 students and 30 weekly sessions, the 20th of them today: the largest
+    /// board to expect.
+    @MainActor
+    static func loadLong(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws
+    {
+        let store = SenseiStore(context: context, calendar: calendar)
+        let schoolClass = SchoolClass(
+            name: "1re 2", level: .premiere, track: .gt,
+            schoolYear: defaultSchoolYear(on: today, calendar: calendar))
+        context.insert(schoolClass)
+        let names = (0..<35).map { index in
+            index % 6 == 5 ? "Nom-Composé \(studentName(index))" : studentName(index)
+        }
+        let students = try store.addStudents(names, to: schoolClass)
+        let start = calendar.date(byAdding: .day, value: -7 * 19, to: today) ?? today
+        let sequence = try store.createSequence(
+            title: "", activity: "Musculation", objective: "", start: start, sessionCount: 30,
+            owner: .schoolClass(schoolClass))
+        let past = (sequence.sessions ?? []).sorted { $0.date < $1.date }.prefix(19)
+        for (week, session) in past.enumerated() {
+            for (index, student) in students.enumerated() {
+                if (index * 7 + week * 3) % 23 == 0 {
+                    try store.toggleAbsence(for: student, in: session)
+                } else if (index * 5 + week) % 29 == 0 {
+                    try store.toggleKit(for: student, in: session)
+                }
+            }
+            try store.validate(session)
+        }
     }
 
     /// "Élève A" to "Élève Z", then "Élève AA", "Élève AB"...

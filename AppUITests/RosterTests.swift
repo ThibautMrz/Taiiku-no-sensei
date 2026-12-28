@@ -185,8 +185,8 @@ final class RosterTests: UITestCase {
 
         tap(app.buttons["student-menu-Élève A"])
         tap(app.buttons["Archiver"])
-        XCTAssertTrue(app.staticTexts["student-Élève B"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["student-Élève A"].exists)
+        // Still on the board, for the records of the past sessions.
+        XCTAssertTrue(app.staticTexts["archived-Élève A"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["tab-Tle 6"].exists)
 
         tap(app.buttons["more-menu"])
@@ -197,7 +197,8 @@ final class RosterTests: UITestCase {
         tap(app.buttons["restore-Tle 6"])
         tap(app.buttons["close-archives"])
 
-        XCTAssertTrue(app.staticTexts["student-Élève A"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["archived-Élève A"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["student-Élève A"].exists)
         XCTAssertTrue(app.buttons["tab-Tle 6"].exists)
     }
 }

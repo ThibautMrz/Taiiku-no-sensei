@@ -92,12 +92,8 @@ struct ClassTabsView: View {
             VStack(spacing: 0) {
                 tabBar
                 Divider()
-                SequenceHeaderView(owner: selected)
+                ClassContentView(owner: selected) { sheet = $0 }
                     .id(selected.id)
-                Divider()
-                RosterListView(owner: selected) { sheet = $0 }
-                    .id(selected.id)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
             ContentUnavailableView {

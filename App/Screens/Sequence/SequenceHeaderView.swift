@@ -1,24 +1,22 @@
 import SwiftData
 import SwiftUI
 
-/// The sequence of the selected class or group, above its students. A sequence
-/// picked by hand stays until this view is made again, for another class.
+/// The sequence shown for the selected class or group, above its students, with
+/// the menu to pick, create, edit and delete one.
 struct SequenceHeaderView: View {
     let owner: SequenceOwner
+    /// From the earliest to the latest.
+    let sequences: [TeachingSequence]
+    let shown: TeachingSequence?
+    /// The sequence picked by hand.
+    @Binding var pickedID: UUID?
 
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
-    // A query, so that the header follows the sequences created and deleted.
-    @Query private var allSequences: [TeachingSequence]
-    @State private var pickedID: UUID?
     @State private var sheet: Sheet?
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
-
-    init(owner: SequenceOwner) {
-        self.owner = owner
-    }
 
     private enum Sheet: Identifiable {
         case create
@@ -38,14 +36,7 @@ struct SequenceHeaderView: View {
         let name: String
     }
 
-    private var sequences: [TeachingSequence] {
-        allSequences.filter { $0.owner?.id == owner.id }.sortedByStart()
-    }
-
     var body: some View {
-        let listed = sequences
-        let shown =
-            listed.first { $0.id == pickedID } ?? listed.current(on: .now, calendar: .current)
         // With large text, the button goes under the texts.
         let layout =
             typeSize.isAccessibilitySize
@@ -55,7 +46,7 @@ struct SequenceHeaderView: View {
             if let shown {
                 summary(of: shown)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                menu(shown: shown, others: listed.filter { $0.id != shown.id })
+                menu(shown: shown, others: sequences.filter { $0.id != shown.id })
             } else {
                 Text("Aucune séquence")
                     .foregroundStyle(.secondary)

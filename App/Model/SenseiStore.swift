@@ -84,6 +84,16 @@ enum StoreError: Error, Equatable {
         return byID.values.sortedByName()
     }
 
+    /// Nil when it was deleted.
+    func student(_ id: UUID) throws -> Student? {
+        try context.fetch(FetchDescriptor(predicate: #Predicate<Student> { $0.id == id })).first
+    }
+
+    /// Nil when it was deleted.
+    func session(_ id: UUID) throws -> ClassSession? {
+        try context.fetch(FetchDescriptor(predicate: #Predicate<ClassSession> { $0.id == id })).first
+    }
+
     // MARK: Attendance
 
     /// The mark to show, or nil when the session was validated without this student.

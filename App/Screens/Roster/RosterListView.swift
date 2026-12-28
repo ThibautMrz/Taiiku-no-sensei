@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// The students of the selected class or group. The attendance board will take
-/// this place.
+/// The students of a class or group without a sequence. With one, the
+/// attendance board takes this place.
 struct RosterListView: View {
     let owner: SequenceOwner
     let open: (RosterSheet) -> Void

@@ -15,6 +15,10 @@ struct LaunchModeTests {
         #expect(DemoData.mode(for: ["Sensei", "-demo-empty"]) == .empty)
     }
 
+    @Test func demoLongArgumentFillsTheTestDatabaseWithALargeClass() {
+        #expect(DemoData.mode(for: ["Sensei", "-demo-long"]) == .long)
+    }
+
     @Test func noDemoArgumentMeansRealData() {
         #expect(DemoData.mode(for: ["Sensei"]) == .off)
     }
