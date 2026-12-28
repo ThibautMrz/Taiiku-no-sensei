@@ -58,3 +58,16 @@ import Testing
   #expect(defaultSchoolYear(on: day("2026-12-28"), calendar: paris) == "2026-2027")
   #expect(defaultSchoolYear(on: day("2027-01-01"), calendar: paris) == "2026-2027")
 }
+
+struct DayRangeCoveringTests {
+    @Test func rangeGoesFromTheFirstToTheLastDay() {
+        let dates = [day("2026-09-14").addingTimeInterval(16 * 3600), day("2026-09-07").addingTimeInterval(9 * 3600), day("2026-09-21")]
+        #expect(
+            dayRange(covering: dates, calendar: paris)
+                == DayRange(start: day("2026-09-07"), end: day("2026-09-21")))
+    }
+
+    @Test func noDateMakesNoRange() {
+        #expect(dayRange(covering: [], calendar: paris) == nil)
+    }
+}

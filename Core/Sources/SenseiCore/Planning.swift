@@ -39,3 +39,9 @@ public func defaultSchoolYear(on date: Date, calendar: Calendar) -> String {
     let first = calendar.component(.month, from: date) >= 8 ? year : year - 1
     return "\(first)-\(first + 1)"
 }
+
+/// From the first to the last of these dates, in whole days.
+public func dayRange(covering dates: [Date], calendar: Calendar) -> DayRange? {
+    guard let first = dates.min(), let last = dates.max() else { return nil }
+    return DayRange(start: calendar.startOfDay(for: first), end: calendar.startOfDay(for: last))
+}
