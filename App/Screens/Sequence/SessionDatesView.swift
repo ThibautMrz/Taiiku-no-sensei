@@ -82,18 +82,14 @@ struct SessionDatesView: View {
             } label: {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("Séance \(number)")
+                        // With the number, so that large text keeps the date on one line.
+                        Text("Séance \(number)\(session.isValidated ? " · validée" : "")")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.secondary)
                         Text(dayText(session.date))
                             .foregroundStyle(Color.primary)
                     }
                     Spacer()
-                    if session.isValidated {
-                        Text("Validée")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
                     Image(systemName: "calendar")
                         .accessibilityHidden(true)
                 }

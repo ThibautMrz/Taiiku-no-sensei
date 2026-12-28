@@ -210,11 +210,14 @@ struct SequenceStoreTests {
     }
 
     @Test func failedSequenceDeletionKeepsTheSequence() throws {
+        try store.validate(session1)
+
         #expect(throws: SaveFailure.self) { try failingStore.delete(badminton) }
 
         #expect(badminton.schoolClass?.id == classe.id)
         #expect(classe.sequences?.count == 2)
         #expect(days.count == 2)
+        #expect(session1.attendances?.count == 1)
         #expect(!context.hasChanges)
     }
 

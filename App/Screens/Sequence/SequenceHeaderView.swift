@@ -66,6 +66,8 @@ struct SequenceHeaderView: View {
                 } label: {
                     Label("Nouvelle séquence", systemImage: "plus")
                         .frame(minHeight: 30)
+                        // Never split over two lines beside "Aucune séquence".
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -96,7 +98,7 @@ struct SequenceHeaderView: View {
             Text(sequence.activity)
                 .font(.headline)
                 .accessibilityIdentifier("sequence-activity")
-            if !sequence.title.isEmpty {
+            if !sequence.title.isEmpty && sequence.title != sequence.activity {
                 Text(sequence.title)
                     .font(.subheadline)
                     .accessibilityIdentifier("sequence-title")

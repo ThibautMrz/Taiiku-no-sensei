@@ -55,10 +55,15 @@ extension SenseiStore {
 
     /// Deletes the sequence with its sessions and their records. Students stay.
     func delete(_ sequence: TeachingSequence) throws {
+        let sessions = try context.fetch(FetchDescriptor<ClassSession>())
+            .filter { $0.sequence?.id == sequence.id }
+        let records = try records(of: sessions)
         // Detached first, so that the list of its class or group is right at once.
         let (schoolClass, group) = (sequence.schoolClass, sequence.group)
         sequence.schoolClass = nil
         sequence.group = nil
+        records.forEach { context.delete($0) }
+        sessions.forEach { context.delete($0) }
         context.delete(sequence)
         try save {
             sequence.schoolClass = schoolClass
@@ -112,14 +117,25 @@ extension SenseiStore {
         guard let sequence = session.sequence else { return }
         let others = (sequence.sessions ?? []).filter { $0.id != session.id }
         guard let firstDay = others.map(\.date).min() else { throw StoreError.noSessions }
+        let records = try records(of: [session])
         let oldStart = sequence.startDate
         session.sequence = nil
+        records.forEach { context.delete($0) }
         context.delete(session)
         sequence.startDate = firstDay
         try save {
             session.sequence = sequence
             sequence.startDate = oldStart
         }
+    }
+
+    /// The attendance records of these sessions, to delete one by one before
+    /// them. Left to the cascade rule, a failed save crashes the app: SwiftData
+    /// stops on `rollback()` (Apple report FB22325366).
+    private func records(of sessions: [ClassSession]) throws -> [Attendance] {
+        let ids = Set(sessions.map(\.id))
+        return try context.fetch(FetchDescriptor<Attendance>())
+            .filter { record in record.session.map { ids.contains($0.id) } ?? false }
     }
 
     // MARK: Rules
