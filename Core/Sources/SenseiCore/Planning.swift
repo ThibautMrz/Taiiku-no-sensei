@@ -1,0 +1,33 @@
+import Foundation
+
+/// `count` dates one week apart, `start` included.
+public func weeklyDates(from start: Date, count: Int, calendar: Calendar) -> [Date] {
+    (0..<max(count, 0)).compactMap { calendar.date(byAdding: .weekOfYear, value: $0, to: start) }
+}
+
+/// The session to show: today's, else the latest past one, else the earliest to come.
+public func defaultSessionIndex(dates: [Date], today: Date, calendar: Calendar) -> Int? {
+    // A session is a one-day range, which can never fail to build.
+    currentSequenceIndex(dates.map { DayRange(start: $0, end: $0)! }, today: today, calendar: calendar)
+}
+
+/// The sequence to show: the one containing today, else the last finished, else the first upcoming.
+public func currentSequenceIndex(_ ranges: [DayRange], today: Date, calendar: Calendar) -> Int? {
+    if let current = ranges.indices.first(where: { ranges[$0].contains(today, calendar: calendar) }) {
+        return current
+    }
+    let finished = ranges.indices.filter {
+        calendar.compare(ranges[$0].end, to: today, toGranularity: .day) == .orderedAscending
+    }
+    // None contains today: without a finished range, all of them are upcoming.
+    return finished.max { ranges[$0].end < ranges[$1].end }
+        ?? ranges.indices.min { ranges[$0].start < ranges[$1].start }
+}
+
+/// Index of the first range sharing at least one day with `range`.
+public func firstOverlap(of range: DayRange, in others: [DayRange], calendar: Calendar) -> Int? {
+    others.firstIndex { other in
+        calendar.compare(range.start, to: other.end, toGranularity: .day) != .orderedDescending
+            && calendar.compare(other.start, to: range.end, toGranularity: .day) != .orderedDescending
+    }
+}

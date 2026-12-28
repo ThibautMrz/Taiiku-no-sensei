@@ -36,6 +36,7 @@ public struct DayRange: Codable, Equatable, Sendable {
     public let start: Date, end: Date
 
     /// Fails when `end` is before `start`.
+    /// Callers must pass start-of-day dates: this compares instants while `contains` compares days.
     public init?(start: Date, end: Date) {
         guard end >= start else { return nil }
         self.start = start
