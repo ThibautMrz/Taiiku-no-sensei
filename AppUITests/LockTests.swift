@@ -45,7 +45,13 @@ final class LockTests: UITestCase {
         capture("verrouillage")
 
         tap(app.buttons["unlock"])
-        XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
+        let isBoardFound = app.buttons["tab-2de 4"].waitForExistence(timeout: 10)
+        // Failed once on a very slow simulator, without a trace of what was shown.
+        if !isBoardFound { capture("echec-apres-deverrouillage") }
+        XCTAssertTrue(
+            isBoardFound,
+            "cover: \(app.staticTexts["lock-cover"].exists), button: \(app.buttons["unlock"].exists), "
+                + "app state: \(app.state.rawValue)")
         XCTAssertFalse(app.staticTexts["lock-cover"].exists)
         XCTAssertTrue(app.buttons["tab-2de 4"].isHittable)
     }
