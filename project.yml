@@ -46,6 +46,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(SENSEI_BUNDLE_ID)
         INFOPLIST_KEY_CFBundleDisplayName: $(SENSEI_DISPLAY_NAME)
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID ouvre l'appli et ne sert à rien d'autre.
         # Landscape comes first on iPad; every orientation is allowed.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
           UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight

@@ -6,6 +6,7 @@ import SwiftUI
 struct SenseiApp: App {
     /// Nil when the database cannot be opened. It is then left untouched.
     private let container: ModelContainer?
+    private let lock: AppLock
 
     init() {
         do {
@@ -15,6 +16,7 @@ struct SenseiApp: App {
                 .error("Cannot open the database: \(String(describing: error), privacy: .public)")
             container = nil
         }
+        lock = Self.makeLock()
     }
 
     var body: some Scene {
@@ -22,6 +24,8 @@ struct SenseiApp: App {
             if let container {
                 ClassTabsView()
                     .modelContainer(container)
+                    .environment(lock)
+                    .covered(by: lock, colorScheme: forcedColorScheme)
                     .preferredColorScheme(forcedColorScheme)
             } else {
                 DatabaseErrorView()
@@ -38,6 +42,13 @@ struct SenseiApp: App {
         }
         #endif
         return nil
+    }
+
+    private static func makeLock() -> AppLock {
+        #if DEBUG
+        if let demo = DemoLock.appLock(for: ProcessInfo.processInfo.arguments) { return demo }
+        #endif
+        return AppLock(authenticator: DeviceAuthenticator())
     }
 
     private static func openDatabase() throws -> ModelContainer {

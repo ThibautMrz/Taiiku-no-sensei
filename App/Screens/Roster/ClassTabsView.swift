@@ -14,6 +14,7 @@ enum RosterSheet: Identifiable {
     case importStudents(SchoolClass)
     case archives
     case backup
+    case lock
 
     var id: String {
         switch self {
@@ -27,6 +28,7 @@ enum RosterSheet: Identifiable {
         case .importStudents(let schoolClass): "importStudents-\(schoolClass.id)"
         case .archives: "archives"
         case .backup: "backup"
+        case .lock: "lock"
         }
     }
 }
@@ -220,6 +222,7 @@ struct ClassTabsView: View {
             Section {
                 Button("Archives", systemImage: "tray.full") { sheet = .archives }
                 Button("Sauvegarde", systemImage: "externaldrive") { sheet = .backup }
+                Button("Verrouillage", systemImage: "lock") { sheet = .lock }
             }
         } label: {
             Label("Plus", systemImage: "ellipsis.circle")
@@ -240,6 +243,7 @@ struct ClassTabsView: View {
         case .importStudents(let schoolClass): StudentImportView(schoolClass: schoolClass)
         case .archives: ArchivesView()
         case .backup: BackupView(onRestore: forgetReplacedData)
+        case .lock: LockView()
         }
     }
 
