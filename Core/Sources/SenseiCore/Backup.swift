@@ -102,18 +102,34 @@ public struct BackupContent: Codable, Equatable, Sendable {
         public var status: AttendanceStatus
         public var forgotKit: Bool
         public var isManual: Bool
+        /// Missing in the first files of version 1, which count as false.
+        public var isLateAddition: Bool
         public var studentID: UUID
         public var sessionID: UUID
 
         public init(
-            id: UUID, status: AttendanceStatus, forgotKit: Bool, isManual: Bool, studentID: UUID, sessionID: UUID
+            id: UUID, status: AttendanceStatus, forgotKit: Bool, isManual: Bool, isLateAddition: Bool = false,
+            studentID: UUID, sessionID: UUID
         ) {
             self.id = id
             self.status = status
             self.forgotKit = forgotKit
             self.isManual = isManual
+            self.isLateAddition = isLateAddition
             self.studentID = studentID
             self.sessionID = sessionID
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                id: try container.decode(UUID.self, forKey: .id),
+                status: try container.decode(AttendanceStatus.self, forKey: .status),
+                forgotKit: try container.decode(Bool.self, forKey: .forgotKit),
+                isManual: try container.decode(Bool.self, forKey: .isManual),
+                isLateAddition: try container.decodeIfPresent(Bool.self, forKey: .isLateAddition) ?? false,
+                studentID: try container.decode(UUID.self, forKey: .studentID),
+                sessionID: try container.decode(UUID.self, forKey: .sessionID))
         }
     }
 
@@ -189,6 +205,15 @@ public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Da
 /// Returns only content that is safe to restore: known values, unique ids, no broken link
 /// and no exemption ending before it starts.
 public func decodeBackup(_ data: Data) throws -> BackupContent {
+    try decodeFile(data).content
+}
+
+/// The day and time a backup was made. Throws for a file that `decodeBackup` refuses.
+public func backupDate(of data: Data) throws -> Date {
+    try decodeFile(data).createdAt
+}
+
+private func decodeFile(_ data: Data) throws -> BackupFile {
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
     // The version is read alone first: a newer file may have a content of another shape.
@@ -198,7 +223,7 @@ public func decodeBackup(_ data: Data) throws -> BackupContent {
         let file = try? decoder.decode(BackupFile.self, from: data),
         file.content.isConsistent
     else { throw BackupError.corrupt }
-    return file.content
+    return file
 }
 
 /// True when there is data and no backup made in the last 6 calendar days.
@@ -209,6 +234,20 @@ public func backupIsDue(last: Date?, now: Date, hasData: Bool, calendar: Calenda
         [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
     ).day ?? 0
     return days >= 7
+}
+
+/// The line that reminds to make a backup, or nil when none is due.
+public func backupReminderText(last: Date?, now: Date, hasData: Bool, calendar: Calendar) -> String? {
+    guard backupIsDue(last: last, now: now, hasData: hasData, calendar: calendar) else { return nil }
+    return last == nil ? noBackupText : "Dernière sauvegarde : il y a plus de 7 jours"
+}
+
+public let noBackupText = "Aucune sauvegarde pour le moment"
+
+/// The name to propose for a file, such as "Taiiku no Sensei 2026-12-28.senseibackup".
+/// It never names a class or a student.
+public func backupFileName(appName: String, on date: Date, calendar: Calendar) -> String {
+    "\(appName) \(isoDayText(date, calendar: calendar)).senseibackup"
 }
 
 extension BackupContent {

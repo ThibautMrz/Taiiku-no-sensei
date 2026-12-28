@@ -48,3 +48,9 @@ public func spokenDayText(_ date: Date, calendar: Calendar) -> String {
     // The space before is only there for `firstAsOrdinal`.
     return String(firstAsOrdinal(" " + date.formatted(style.day().month(.wide))).dropFirst())
 }
+
+/// The same day for the name of a file, such as "2026-12-08".
+func isoDayText(_ date: Date, calendar: Calendar) -> String {
+    let parts = gregorianCalendar(in: calendar.timeZone).dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+}

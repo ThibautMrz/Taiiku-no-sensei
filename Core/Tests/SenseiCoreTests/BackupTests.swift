@@ -35,7 +35,9 @@ private let sample = BackupContent(
   ],
   attendances: [
     .init(id: id(11), status: .absent, forgotKit: false, isManual: true, studentID: id(5), sessionID: id(9)),
-    .init(id: id(12), status: .exempt, forgotKit: true, isManual: false, studentID: id(6), sessionID: id(9)),
+    .init(
+      id: id(12), status: .exempt, forgotKit: true, isManual: false, isLateAddition: true, studentID: id(6),
+      sessionID: id(9)),
   ],
   exemptions: [
     .init(id: id(13), startDate: day("2026-12-01"), endDate: day("2026-12-15"), studentID: id(6)),
@@ -58,6 +60,20 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
 @Test func backupRoundTripsUnchanged() throws {
   #expect(try decodeBackup(encoded(sample)) == sample)
   #expect(try decodeBackup(encoded(BackupContent())) == BackupContent())
+}
+
+/// The first files of version 1 do not tell which records were late additions.
+@Test func olderFileWithoutLateAdditionsIsRead() throws {
+  var text = String(decoding: try encoded(sample), as: UTF8.self)
+  for value in ["true", "false"] {
+    try #require(text.contains(#""isLateAddition":\#(value),"#))
+    text = text.replacing(#""isLateAddition":\#(value),"#, with: "")
+  }
+  var expected = sample
+  expected.attendances[1].isLateAddition = false
+
+  #expect(!text.contains("isLateAddition"))
+  #expect(try decodeBackup(Data(text.utf8)) == expected)
 }
 
 @Test func backupFileHasVersionDateAndContent() throws {
@@ -121,6 +137,7 @@ func newerFileIsReportedWhateverItsShape(_ text: String) {
   (#""status":"absent""#, #""status":"late""#),
   (#""level":"seconde""#, #""level":"sixieme""#),
   (#""track":"gt""#, #""track":"techno""#),
+  (#""isLateAddition":true"#, #""isLateAddition":"yes""#),
   (#""createdAt":"2026-12-27T23:00:00Z""#, #""createdAt":"yesterday""#),
 ])
 func unknownValueIsCorrupt(old: String, new: String) throws {
@@ -185,6 +202,17 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
 }
 
+@Test func backupDateIsThatOfItsCreation() throws {
+  #expect(try backupDate(of: encoded(sample)) == createdAt)
+}
+
+/// A date is only given for a file that can be restored.
+@Test func aFileThatCannotBeRestoredHasNoDate() throws {
+  let damaged = try sampleFile(replacing: #""level":"seconde""#, with: #""level":"sixieme""#)
+  #expect(throws: BackupError.corrupt) { try backupDate(of: damaged) }
+  #expect(throws: BackupError.newerVersion(2)) { try backupDate(of: Data(#"{"formatVersion":2}"#.utf8)) }
+}
+
 private func due(last: Date?, now: Date, hasData: Bool = true) -> Bool {
   backupIsDue(last: last, now: now, hasData: hasData, calendar: paris)
 }
@@ -210,4 +238,31 @@ private func due(last: Date?, now: Date, hasData: Bool = true) -> Bool {
   #expect(due(last: nil, now: day("2026-12-28")))
   #expect(!due(last: nil, now: day("2026-12-28"), hasData: false))
   #expect(!due(last: day("2026-11-01"), now: day("2026-12-28"), hasData: false))
+}
+
+private func reminder(last: Date?, now: Date, hasData: Bool = true) -> String? {
+  backupReminderText(last: last, now: now, hasData: hasData, calendar: paris)
+}
+
+@Test func reminderTellsAnOldBackupFromNone() {
+  let now = day("2026-12-28")
+  #expect(reminder(last: day("2026-12-20"), now: now) == "Dernière sauvegarde : il y a plus de 7 jours")
+  #expect(reminder(last: nil, now: now) == "Aucune sauvegarde pour le moment")
+  #expect(reminder(last: day("2026-12-22"), now: now) == nil)
+  #expect(reminder(last: nil, now: now, hasData: false) == nil)
+}
+
+@Test func fileNameHasTheDayAndNoName() {
+  let name = { backupFileName(appName: "Taiiku no Sensei", on: $0, calendar: paris) }
+  #expect(name(day("2026-12-28") + 60) == "Taiiku no Sensei 2026-12-28.senseibackup")
+  #expect(name(day("2027-01-05")) == "Taiiku no Sensei 2027-01-05.senseibackup")
+}
+
+/// Whatever the calendar chosen on the device.
+@Test func fileNameIsInTheGregorianCalendar() {
+  var buddhist = Calendar(identifier: .buddhist)
+  buddhist.timeZone = paris.timeZone
+  #expect(
+    backupFileName(appName: "Sensei", on: day("2026-12-28"), calendar: buddhist)
+      == "Sensei 2026-12-28.senseibackup")
 }
