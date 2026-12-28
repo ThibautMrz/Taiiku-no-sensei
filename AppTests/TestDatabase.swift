@@ -48,9 +48,11 @@ struct TestDatabase {
         return student
     }
 
-    func sequence(_ title: String, owner: SequenceOwner, dates: [Date]) throws -> TeachingSequence {
+    func sequence(
+        _ title: String, activity: String = "Badminton", owner: SequenceOwner, dates: [Date]
+    ) throws -> TeachingSequence {
         let sequence = TeachingSequence(
-            title: title, activity: "Badminton", objective: "", startDate: try #require(dates.first))
+            title: title, activity: activity, objective: "", startDate: try #require(dates.first))
         context.insert(sequence)
         switch owner {
         case .schoolClass(let schoolClass): sequence.schoolClass = schoolClass

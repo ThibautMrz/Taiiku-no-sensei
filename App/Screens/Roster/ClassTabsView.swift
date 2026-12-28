@@ -260,6 +260,8 @@ struct ClassTabsView: View {
         }
     }
 
+    /// Runs a change of the store at once. After a button of an alert, the error
+    /// waits for that alert to close, or it would not show.
     private func change(fromAlert: Bool, _ work: @MainActor () throws -> Void) {
         if fromAlert {
             attemptFromAlert($saveFailed, work)

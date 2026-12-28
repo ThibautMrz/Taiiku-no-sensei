@@ -28,7 +28,8 @@ struct SequenceStoreTests {
         badminton = try database.sequence(
             "Badminton", owner: .schoolClass(classe), dates: [database.day(9, 7), database.day(9, 14)])
         volley = try database.sequence(
-            "Volley", owner: .schoolClass(classe), dates: [database.day(10, 5), database.day(10, 12)])
+            "Cycle 2", activity: "Volley-ball", owner: .schoolClass(classe),
+            dates: [database.day(10, 5), database.day(10, 12)])
         session1 = try #require(badminton.sessionsByDate.first)
         session2 = try #require(badminton.sessionsByDate.last)
     }
@@ -54,10 +55,10 @@ struct SequenceStoreTests {
         #expect(!context.hasChanges)
     }
 
-    @Test func aSequenceWithoutTitleIsNamedByItsActivity() throws {
-        try store.updateTexts(of: badminton, title: "", activity: "Badminton", objective: "")
+    @Test func anOverlapNamesTheActivityLikeTheHeader() throws {
+        try store.updateTexts(of: badminton, title: "Cycle 1", activity: "Badminton", objective: "")
 
-        #expect(throws: StoreError.overlap(title: "Badminton", end: try database.day(9, 14))) {
+        #expect(throws: StoreError.overlap(activity: "Badminton", end: try database.day(9, 14))) {
             _ = try store.createSequence(
                 title: "", activity: "Danse", objective: "", start: database.day(9, 1), sessionCount: 2,
                 owner: .schoolClass(classe))
@@ -89,7 +90,7 @@ struct SequenceStoreTests {
     }
 
     @Test func aSessionCannotEnterAnotherSequence() throws {
-        let refusal = StoreError.overlap(title: "Volley", end: try database.day(10, 12))
+        let refusal = StoreError.overlap(activity: "Volley-ball", end: try database.day(10, 12))
 
         #expect(throws: refusal) { try store.addSession(on: database.day(10, 5), to: badminton) }
         // Past the other sequence: the range of this one would contain it.

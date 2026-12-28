@@ -55,8 +55,12 @@ struct SessionDatesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $choice) { choice in
             switch choice {
-            case .add: SessionDateSheet(sequence: sequence, session: nil)
-            case .change(let session): SessionDateSheet(sequence: sequence, session: session)
+            case .add:
+                SessionDateSheet(
+                    sequence: sequence, session: nil,
+                    date: SenseiStore(context: context).proposedSessionDate(for: sequence))
+            case .change(let session):
+                SessionDateSheet(sequence: sequence, session: session, date: session.date)
             }
         }
         .alert(
@@ -134,25 +138,28 @@ private struct SessionDateSheet: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var date: Date?
+    @State private var date: Date
+    @State private var isSaved = false
     @State private var refusal: String?
     @State private var saveFailed = false
 
-    private var proposed: Date {
-        session?.date ?? SenseiStore(context: context).proposedSessionDate(for: sequence)
+    /// `date` is read once, when the sheet opens. Computed again after the save,
+    /// it would be a week later, and a quick second tap would add that session.
+    init(sequence: TeachingSequence, session: ClassSession?, date: Date) {
+        self.sequence = sequence
+        self.session = session
+        _date = State(initialValue: date)
     }
 
     var body: some View {
-        let chosen = date ?? proposed
         NavigationStack {
             ScrollView {
                 VStack {
-                    Text(dayText(chosen))
+                    Text(dayText(date))
                         .font(.headline)
                         .accessibilityIdentifier("chosen-date")
                     DatePicker(
-                        "Date", selection: Binding(get: { chosen }, set: { date = $0 }),
-                        displayedComponents: .date
+                        "Date", selection: $date, displayedComponents: .date
                     )
                     .datePickerStyle(.graphical)
                     .labelsHidden()
@@ -168,7 +175,7 @@ private struct SessionDateSheet: View {
                     Button("Annuler") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(session == nil ? "Ajouter" : "Enregistrer") { save(chosen) }
+                    Button(session == nil ? "Ajouter" : "Enregistrer", action: save)
                         .accessibilityIdentifier("save-session-date")
                 }
             }
@@ -177,15 +184,20 @@ private struct SessionDateSheet: View {
         .storeErrorAlert(isPresented: $saveFailed)
     }
 
-    private func save(_ day: Date) {
+    private func save() {
+        // The sheet takes a moment to close: another tap has nothing left to do.
+        guard !isSaved else { return }
         let store = SenseiStore(context: context)
         let saved = attemptSequenceChange(owner: sequence.owner, refusal: $refusal, failed: $saveFailed) {
             if let session {
-                try store.move(session, to: day)
+                try store.move(session, to: date)
             } else {
-                try store.addSession(on: day, to: sequence)
+                try store.addSession(on: date, to: sequence)
             }
         }
-        if saved { dismiss() }
+        if saved {
+            isSaved = true
+            dismiss()
+        }
     }
 }

@@ -296,7 +296,7 @@ struct SenseiStoreTests {
     @Test func overlapIsRefused() throws {
         let end = try database.day(9, 14)
         // Starts on the day the existing sequence ends.
-        #expect(throws: StoreError.overlap(title: "Badminton", end: end)) {
+        #expect(throws: StoreError.overlap(activity: "Badminton", end: end)) {
             _ = try store.createSequence(
                 title: "Volley", activity: "Volley-ball", objective: "",
                 start: database.day(9, 14, hour: 16), sessionCount: 2, owner: .schoolClass(classe))
@@ -309,7 +309,7 @@ struct SenseiStoreTests {
         let group = database.group("Groupe badminton", students: [eleveA])
         _ = try database.sequence("Volley", owner: .group(group), dates: [database.day(9, 8)])
 
-        #expect(throws: StoreError.overlap(title: "Volley", end: try database.day(9, 8))) {
+        #expect(throws: StoreError.overlap(activity: "Badminton", end: try database.day(9, 8))) {
             _ = try store.createSequence(
                 title: "Danse", activity: "Danse", objective: "", start: database.day(9, 1),
                 sessionCount: 2, owner: .group(group))
@@ -382,5 +382,61 @@ struct SenseiStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 0)
         #expect(eleveA.groups?.isEmpty ?? true)
         #expect(!context.hasChanges)
+    }
+
+    private struct SaveFailure: Error {}
+
+    private var failingStore: SenseiStore {
+        SenseiStore(context: context, calendar: database.calendar) { _ in throw SaveFailure() }
+    }
+
+    @Test func failedClassDeletionKeepsEverything() throws {
+        let outsider = database.student("Élève C", in: database.schoolClass("2de 5"))
+        let group = database.group("Groupe badminton", students: [eleveA, outsider])
+        let groupSequence = try database.sequence(
+            "Volley", owner: .group(group), dates: [database.day(9, 8)])
+        let groupSession = try #require(groupSequence.sessionsByDate.first)
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: session1)
+        try store.validate(session1)
+        try store.validate(groupSession)
+        try store.addExemption(try #require(DayRange(start: session2.date, end: session2.date)), to: eleveA)
+
+        #expect(throws: SaveFailure.self) { try failingStore.delete(classe) }
+
+        #expect(!context.hasChanges)
+        #expect(try context.fetchCount(FetchDescriptor<SchoolClass>()) == 2)
+        #expect(Set((classe.students ?? []).map(\.id)) == [eleveA.id, eleveB.id])
+        #expect(classe.sequences?.map(\.id) == [classSequence.id])
+        #expect(classSequence.sessions?.count == 2)
+        #expect(session1.attendances?.count == 2)
+        #expect(groupSession.attendances?.count == 2)
+        #expect(Set((group.students ?? []).map(\.id)) == [eleveA.id, outsider.id])
+        #expect(store.mark(for: eleveA, in: session1)?.status == .absent)
+        #expect(store.mark(for: eleveA, in: session2)?.status == .exempt)
+        // Nothing is left half deleted: the same deletion then works.
+        try store.delete(classe)
+        #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 1)
+        #expect(group.students?.map(\.id) == [outsider.id])
+    }
+
+    @Test func failedGroupDeletionKeepsEverything() throws {
+        let group = database.group("Groupe badminton", students: [eleveA, eleveB])
+        let groupSequence = try database.sequence(
+            "Volley", owner: .group(group), dates: [database.day(9, 8)])
+        let groupSession = try #require(groupSequence.sessionsByDate.first)
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: groupSession)
+        try store.validate(groupSession)
+
+        #expect(throws: SaveFailure.self) { try failingStore.delete(group) }
+
+        #expect(!context.hasChanges)
+        #expect(try context.fetchCount(FetchDescriptor<StudentGroup>()) == 1)
+        #expect(Set((group.students ?? []).map(\.id)) == [eleveA.id, eleveB.id])
+        #expect(group.sequences?.map(\.id) == [groupSequence.id])
+        #expect(groupSession.attendances?.count == 2)
+        #expect(store.mark(for: eleveA, in: groupSession)?.status == .absent)
+        try store.delete(group)
+        #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Student>()) == 2)
     }
 }

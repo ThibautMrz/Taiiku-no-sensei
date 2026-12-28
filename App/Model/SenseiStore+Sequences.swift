@@ -160,10 +160,10 @@ extension SenseiStore {
         guard let range = dayRange(covering: days, calendar: calendar) else { return }
         let ranges = others.sorted { $0.startDate < $1.startDate }.compactMap { other in
             dayRange(covering: (other.sessions ?? []).map(\.date), calendar: calendar)
-                .map { (name: other.title.isEmpty ? other.activity : other.title, range: $0) }
+                .map { (activity: other.activity, range: $0) }
         }
         if let index = firstOverlap(of: range, in: ranges.map(\.range), calendar: calendar) {
-            throw StoreError.overlap(title: ranges[index].name, end: ranges[index].range.end)
+            throw StoreError.overlap(activity: ranges[index].activity, end: ranges[index].range.end)
         }
     }
 }

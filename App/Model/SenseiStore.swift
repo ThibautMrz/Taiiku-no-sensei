@@ -31,9 +31,8 @@ extension TeachingSequence {
 }
 
 enum StoreError: Error, Equatable {
-    /// The class or group already follows the sequence `title` (its activity
-    /// when it has no title), which ends on `end`.
-    case overlap(title: String, end: Date)
+    /// The class or group already follows this activity, until `end`.
+    case overlap(activity: String, end: Date)
     /// A sequence needs at least one session.
     case noSessions
     /// The sequence already has a session on this day.
@@ -176,16 +175,47 @@ enum StoreError: Error, Equatable {
 
     // MARK: Classes and groups
 
-    /// Deletes the class with its students and sequences. Groups stay.
+    /// Deletes the class with its students and sequences, and what its students
+    /// did in groups. Groups stay.
     func delete(_ schoolClass: SchoolClass) throws {
+        let students = try context.fetch(FetchDescriptor<Student>())
+            .filter { $0.schoolClass?.id == schoolClass.id }
+        try deleteContent(of: .schoolClass(schoolClass), students: students)
         context.delete(schoolClass)
         try save()
     }
 
     /// Deletes the group with its sequences. Students stay.
     func delete(_ group: StudentGroup) throws {
+        try deleteContent(of: .group(group), students: [])
         context.delete(group)
         try save()
+    }
+
+    /// Deletes one by one the sequences of `owner` and these students, with all
+    /// that depends on them. Left to the cascade rule, a failed save crashes the
+    /// app: SwiftData stops on `rollback()` (Apple report FB22325366).
+    private func deleteContent(of owner: SequenceOwner, students: [Student]) throws {
+        let studentIDs = Set(students.map(\.id))
+        func isDeleted(_ student: Student?) -> Bool {
+            student.map { studentIDs.contains($0.id) } ?? false
+        }
+        let sessions = try context.fetch(FetchDescriptor<ClassSession>())
+            .filter { $0.sequence?.owner?.id == owner.id }
+        let sessionIDs = Set(sessions.map(\.id))
+        let sequences = try context.fetch(FetchDescriptor<TeachingSequence>())
+            .filter { $0.owner?.id == owner.id }
+        let exemptions = try context.fetch(FetchDescriptor<Exemption>())
+            .filter { isDeleted($0.student) }
+        let records = try context.fetch(FetchDescriptor<Attendance>()).filter { record in
+            isDeleted(record.student) || (record.session.map { sessionIDs.contains($0.id) } ?? false)
+        }
+        // What belongs to another object goes before it.
+        records.forEach { context.delete($0) }
+        exemptions.forEach { context.delete($0) }
+        sessions.forEach { context.delete($0) }
+        sequences.forEach { context.delete($0) }
+        students.forEach { context.delete($0) }
     }
 
     // MARK: Saving
@@ -233,5 +263,4 @@ enum StoreError: Error, Equatable {
         }
         return SenseiCore.defaultMark(on: session.date, exemptions: exemptions, calendar: calendar)
     }
-
 }

@@ -14,9 +14,9 @@ func sessionCountText(_ count: Int) -> String {
 /// What to tell when the store refuses a change of a sequence of `owner`.
 func refusalText(_ error: StoreError, owner: SequenceOwner?) -> String {
     switch error {
-    case .overlap(let title, let end):
+    case .overlap(let activity, let end):
         let who = if case .group? = owner { "Ce groupe" } else { "Cette classe" }
-        return "\(who) suit déjà « \(title) » jusqu’au \(fullDayText(end, calendar: .current))"
+        return "\(who) suit déjà « \(activity) » jusqu’au \(fullDayText(end, calendar: .current))"
     case .duplicateDay(let day):
         return "Une séance existe déjà le \(dayText(day))"
     case .noSessions:
