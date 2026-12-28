@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The mark of one student in one session, to read only. The letter tells
 /// everything, the colour helps to find it. A mark of a session that is not
-/// validated is outlined and lighter.
+/// validated is outlined.
 struct MarkCell: View {
     let cell: BoardSnapshot.Cell
     let name: String
@@ -28,16 +28,16 @@ struct MarkCell: View {
         let shape = RoundedRectangle(cornerRadius: 7)
         Text(cell.text)
             .font(isSmall ? .subheadline.weight(.bold) : .title3.weight(.bold))
-            .foregroundStyle(isStrong ? Color.primary : Color.secondary)
+            .foregroundStyle((colors?.text ?? Theme.quietText).color)
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, isSmall ? 4 : 8)
             .frame(minWidth: minWidth, minHeight: minHeight)
             .background {
-                if let color, cell.isValidated {
-                    shape.fill(color.opacity(0.3))
-                } else if let color {
-                    shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                if let colors, cell.isValidated {
+                    shape.fill(colors.tint.color)
+                } else if let colors {
+                    shape.strokeBorder(colors.text.color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -46,15 +46,14 @@ struct MarkCell: View {
             .accessibilityIdentifier("mark-\(name)-\(session.number)")
     }
 
-    private var isStrong: Bool {
-        color != nil && cell.isValidated
-    }
-
-    /// Nil for a presence and for a student who was not in the session.
-    private var color: Color? {
-        if cell.isAbsent { return .red }
-        if cell.isExempt { return .indigo }
-        return cell.forgotKit ? .orange : nil
+    /// Nil for a student who was not in the session, and for a presence that is
+    /// not validated: it has no letter either.
+    private var colors: Theme.Pair? {
+        guard cell.mark != nil else { return nil }
+        if cell.isAbsent { return Theme.absent }
+        if cell.isExempt { return Theme.exempt }
+        if cell.forgotKit { return Theme.forgottenKit }
+        return cell.isValidated ? Theme.present : nil
     }
 }
 
@@ -67,16 +66,13 @@ struct MarkButtons: View {
     let sessionID: UUID
     let actions: BoardActions
 
-    // Dark enough for white letters.
-    private let absentColor = Color(red: 0.76, green: 0.09, blue: 0.13)
-
     var body: some View {
         HStack(spacing: 8) {
-            button("Absent", isOn: cell.isAbsent, fill: absentColor, onText: .white) {
+            button("Absent", isOn: cell.isAbsent, fill: Theme.absentButton.color, onText: .white) {
                 actions.toggleAbsence(studentID, sessionID)
             }
             .accessibilityIdentifier("absent-\(name)")
-            button("Oubli", isOn: cell.forgotKit, fill: .orange, onText: .black) {
+            button("Oubli", isOn: cell.forgotKit, fill: Theme.kitButton.color, onText: .black) {
                 actions.toggleKit(studentID, sessionID)
             }
             .disabled(cell.isAbsent)
@@ -142,7 +138,7 @@ struct LateBadge: View {
             .foregroundStyle(.black)
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
-            .background(.orange, in: Capsule())
+            .background(Theme.kitButton.color, in: Capsule())
     }
 }
 

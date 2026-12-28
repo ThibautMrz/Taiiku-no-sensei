@@ -82,9 +82,10 @@ struct StudentNameText: View {
             if cell.isExempt {
                 Text("Dispensé")
                     .fontWeight(.semibold)
+                    .foregroundStyle(Theme.exempt.text.color)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
-                    .background(Color.indigo.opacity(0.3), in: Capsule())
+                    .background(Theme.exempt.tint.color, in: Capsule())
             }
             if cell.mark == nil {
                 Text("Non inscrit").foregroundStyle(.secondary)

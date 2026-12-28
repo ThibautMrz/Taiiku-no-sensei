@@ -168,7 +168,7 @@ struct StudentCardView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "circle.fill")
                         .imageScale(.small)
-                        .foregroundStyle(event.isAbsence ? Color.red : Color.orange)
+                        .foregroundStyle((event.isAbsence ? Theme.absent : Theme.forgottenKit).text.color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(event.text)
                             .fontWeight(.medium)
