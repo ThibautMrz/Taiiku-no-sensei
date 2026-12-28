@@ -47,6 +47,13 @@ enum LastBackup {
         return verified == last ? .verified : .unverified
     }
 
+    /// The line about the last copy, from the three dates kept.
+    static func text(last: Double?, verified: Double?, restored: Double?, calendar: Calendar) -> String {
+        guard let last, let day = date(last) else { return noBackupText }
+        let copy = state(last: last, verified: verified, restored: restored)
+        return backupCopyText(day, copy, calendar: calendar)
+    }
+
     static func date(_ seconds: Double?) -> Date? {
         seconds.map { Date(timeIntervalSinceReferenceDate: $0) }
     }

@@ -195,9 +195,8 @@ struct BackupView: View {
     }
 
     private var lastBackupText: String {
-        guard let lastBackup, let date = LastBackup.date(lastBackup) else { return noBackupText }
-        let copy = LastBackup.state(last: lastBackup, verified: lastVerified, restored: lastRestored)
-        return backupCopyText(date, copy, calendar: .current)
+        LastBackup.text(
+            last: lastBackup, verified: lastVerified, restored: lastRestored, calendar: .current)
     }
 
     // MARK: Backup
