@@ -70,6 +70,9 @@ private struct BoardContentView: View {
     @ScaledMetric private var textSize: CGFloat = 100
     /// The session chosen by hand today. Without one, that of the day is shown.
     @State private var choice = DayChoice()
+    /// What a second tap on "Absent" gives back. Only "Absent" and the states of
+    /// the long press change the mark of an absent student.
+    @State private var memory = MarkMemory()
     /// Once shown, the line of the late sessions stays: validating the last one
     /// must not move the students under the finger.
     @State private var keepsLateLine: Bool
@@ -259,7 +262,9 @@ private struct BoardContentView: View {
         BoardActions(
             select: { choose($0) },
             toggleAbsence: { studentID, sessionID in
-                change(studentID, sessionID) { try store.toggleAbsence(for: $0, in: $1) }
+                change(studentID, sessionID) {
+                    try store.toggleAbsence(for: $0, in: $1, memory: &memory)
+                }
             },
             toggleKit: { studentID, sessionID in
                 change(studentID, sessionID) { try store.toggleKit(for: $0, in: $1) }
@@ -268,6 +273,8 @@ private struct BoardContentView: View {
                 change(studentID, sessionID) { student, session in
                     let mark = store.mark(for: student, in: session) ?? AttendanceMark()
                     try store.setMark(mark.withStatus(status), for: student, in: session)
+                    // Chosen by hand: a tap on "Absent" no longer has anything to give back.
+                    memory.forget(studentID, in: sessionID)
                 }
             },
             rename: { studentID in

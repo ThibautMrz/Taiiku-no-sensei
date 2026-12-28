@@ -124,10 +124,32 @@ enum StoreError: Error, Equatable {
     /// Marks the student absent. A student already absent gets back the mark they
     /// started with, "exempt" on a day of exemption.
     func toggleAbsence(for student: Student, in session: ClassSession) throws {
+        var noMemory = MarkMemory()
+        try toggleAbsence(for: student, in: session, memory: &noMemory)
+    }
+
+    /// The same, with the marks replaced by the taps before: a student already
+    /// absent gets back exactly what they had. `memory` changes only once the
+    /// mark is saved.
+    func toggleAbsence(
+        for student: Student, in session: ClassSession, memory: inout MarkMemory
+    ) throws {
         if mark(for: student, in: session)?.status == .absent {
-            try undoMark(for: student, in: session)
+            if let previous = memory.mark(of: student.id, in: session.id) {
+                try write(
+                    previous.mark, isManual: previous.isManual, isLateAddition: previous.isLateAddition,
+                    for: student, in: session)
+            } else {
+                try undoMark(for: student, in: session)
+            }
+            memory.forget(student.id, in: session.id)
         } else {
+            let previous = record(for: student, in: session).map {
+                RecordedMark(
+                    mark: $0.mark, isManual: $0.isManual, isLateAddition: $0.isLateAddition)
+            }
             try writeTap(AttendanceMark(status: .absent), for: student, in: session)
+            memory.remember(previous, of: student.id, in: session.id)
         }
     }
 

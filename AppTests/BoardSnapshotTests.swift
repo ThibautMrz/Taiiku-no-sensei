@@ -298,6 +298,131 @@ struct BoardSnapshotTests {
         #expect(store.mark(for: late, in: sessions[0]) == AttendanceMark())
     }
 
+    // MARK: The mark before "Absent"
+
+    /// Taps "Absent" twice, as on the board.
+    private func tapAbsentTwice(_ student: Student, in session: ClassSession) throws {
+        var memory = MarkMemory()
+        try store.toggleAbsence(for: student, in: session, memory: &memory)
+        #expect(store.mark(for: student, in: session) == AttendanceMark(status: .absent))
+        try store.toggleAbsence(for: student, in: session, memory: &memory)
+        #expect(memory == MarkMemory())
+        #expect(!context.hasChanges)
+    }
+
+    @Test func absentTwiceGivesBackTheForgottenKit() throws {
+        try store.toggleKit(for: eleveA, in: sessions[0])
+        try tapAbsentTwice(eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(forgotKit: true))
+
+        // The same once the session is validated.
+        try store.validate(sessions[0])
+        try tapAbsentTwice(eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(forgotKit: true))
+    }
+
+    @Test func absentTwiceGivesBackAMarkSetByHand() throws {
+        try exempt(eleveB, sessions[0])
+        try store.setMark(AttendanceMark(status: .exempt), for: eleveA, in: sessions[0])
+        try store.setMark(AttendanceMark(), for: eleveB, in: sessions[0])
+
+        for _ in ["open", "validated"] {
+            try tapAbsentTwice(eleveA, in: sessions[0])
+            try tapAbsentTwice(eleveB, in: sessions[0])
+            #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(status: .exempt))
+            #expect(store.mark(for: eleveB, in: sessions[0]) == AttendanceMark())
+            try store.validate(sessions[0])
+        }
+        #expect(sessions[0].attendances?.filter(\.isManual).count == 2)
+    }
+
+    @Test func absentTwiceWithoutARecordLeavesNone() throws {
+        try tapAbsentTwice(eleveA, in: sessions[0])
+
+        #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 0)
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+    }
+
+    @Test func absentTwiceGivesBackTheMarkOfALateAddition() throws {
+        try store.validate(sessions[0])
+        let late = try #require(try store.addStudents(["Élève D"], to: classe).first)
+        try store.toggleKit(for: late, in: sessions[0])
+
+        try tapAbsentTwice(late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == AttendanceMark(forgotKit: true))
+        // Still an addition: undone, the student was not in the session.
+        try store.toggleKit(for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == nil)
+        try tapAbsentTwice(late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == nil)
+    }
+
+    @Test func absentTwiceKeepsARecordOfTheValidation() throws {
+        try store.validate(sessions[0])
+        try tapAbsentTwice(eleveA, in: sessions[0])
+
+        #expect(sessions[0].attendances?.count == 3)
+        #expect(sessions[0].attendances?.allSatisfy { !$0.isManual } == true)
+        try exempt(eleveA, sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0])?.status == .exempt)
+    }
+
+    @Test func aValidationBetweenTheTwoTapsKeepsTheStudentInTheSession() throws {
+        var memory = MarkMemory()
+        try store.toggleKit(for: eleveB, in: sessions[0])
+        try store.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+        try store.toggleAbsence(for: eleveB, in: sessions[0], memory: &memory)
+        try store.validate(sessions[0])
+        try store.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+        try store.toggleAbsence(for: eleveB, in: sessions[0], memory: &memory)
+
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+        #expect(store.mark(for: eleveB, in: sessions[0]) == AttendanceMark(forgotKit: true))
+        #expect(sessions[0].attendances?.count == 3)
+    }
+
+    /// As after a relaunch, or a state chosen with the long press.
+    @Test func withoutAMemoryTheDefaultMarkComesBack() throws {
+        var memory = MarkMemory()
+        try store.toggleKit(for: eleveA, in: sessions[0])
+        try store.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+        memory.forget(eleveA.id, in: sessions[0].id)
+        try store.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+    }
+
+    /// Taps "Absent" for the first student in the first session.
+    private func tapFails(on failing: SenseiStore, memory: inout MarkMemory) -> Bool {
+        do {
+            try failing.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+            return false
+        } catch {
+            return error is SaveFailure
+        }
+    }
+
+    @Test func aFailedTapLeavesTheMemoryAsItWas() throws {
+        let failing = SenseiStore(context: context, calendar: database.calendar) { _ in
+            throw SaveFailure()
+        }
+        var memory = MarkMemory()
+        try store.toggleKit(for: eleveA, in: sessions[0])
+
+        let firstFailed = tapFails(on: failing, memory: &memory)
+        #expect(firstFailed)
+        #expect(memory == MarkMemory())
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(forgotKit: true))
+
+        try store.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+        let secondFailed = tapFails(on: failing, memory: &memory)
+        #expect(secondFailed)
+        #expect(store.mark(for: eleveA, in: sessions[0])?.status == .absent)
+        // The second tap works once the save does.
+        try store.toggleAbsence(for: eleveA, in: sessions[0], memory: &memory)
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(forgotKit: true))
+    }
+
     private struct SaveFailure: Error {}
 
     @Test func failedToggleLeavesTheBoardAsItWas() throws {
