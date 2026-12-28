@@ -1,0 +1,293 @@
+import Foundation
+import SenseiCore
+import SwiftData
+import Testing
+import UniformTypeIdentifiers
+
+@testable import Sensei
+
+/// A class of 28 students with a sequence on 7 and 14 September, and a group
+/// with a sequence of its own.
+@MainActor
+struct BackupServiceTests {
+    let database: TestDatabase
+    let store: SenseiStore
+    let context: ModelContext
+    let service: BackupService
+    let classe: SchoolClass
+    let students: [Student]
+    let group: StudentGroup
+    let session1: ClassSession
+    let session2: ClassSession
+    let groupSession: ClassSession
+    let now: Date
+
+    private struct SaveFailure: Error {}
+
+    init() throws {
+        database = try TestDatabase()
+        store = database.store
+        context = database.context
+        service = BackupService(context: context)
+        now = try database.day(12, 28)
+        let schoolClass = database.schoolClass("2de 4")
+        classe = schoolClass
+        var added: [Student] = []
+        for number in 10..<38 { added.append(database.student("Élève \(number)", in: schoolClass)) }
+        students = added
+        group = database.group("Groupe badminton", students: [added[0], added[1]])
+        let sequence = try database.sequence(
+            "Badminton", owner: .schoolClass(schoolClass),
+            dates: [database.day(9, 7), database.day(9, 14)])
+        session1 = try #require(sequence.sessionsByDate.first)
+        session2 = try #require(sequence.sessionsByDate.last)
+        let groupSequence = try database.sequence(
+            "Volley", owner: .group(group), dates: [database.day(9, 8)])
+        groupSession = try #require(groupSequence.sessionsByDate.first)
+    }
+
+    private var failingService: BackupService {
+        BackupService(
+            store: SenseiStore(context: context, calendar: database.calendar) { _ in throw SaveFailure() })
+    }
+
+    /// Marks of every kind, an exemption, and archived objects.
+    private func fill() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: students[0], in: session1)
+        try store.setMark(AttendanceMark(forgotKit: true), for: students[1], in: session1)
+        try store.validate(session1)
+        let late = try #require(try store.addStudents(["Élève Z"], to: classe).first)
+        try store.toggleAbsence(for: late, in: session1)
+        try store.setMark(AttendanceMark(status: .absent), for: students[1], in: groupSession)
+        try store.addExemption(
+            try #require(DayRange(start: session1.date, end: session2.date)), to: students[2])
+        try store.setArchived(true, for: students[3])
+        let old = SchoolClass(
+            name: "Tle 6", level: .terminale, track: .pro, schoolYear: "2025-2026", isArchived: true)
+        context.insert(old)
+        try context.save()
+    }
+
+    /// What is really saved, read past the objects in memory.
+    private func savedData() throws -> Data {
+        try BackupService(context: ModelContext(database.container)).export(now: now)
+    }
+
+    // MARK: Refused files
+
+    @Test func badFileKeepsCurrentData() throws {
+        #expect(throws: BackupError.corrupt) { try service.restore(Data("abc".utf8)) }
+        #expect(try context.fetchCount(FetchDescriptor<Student>()) == 28)
+        #expect(!context.hasChanges)
+    }
+
+    @Test func newerFileKeepsCurrentData() throws {
+        let before = try service.export(now: now)
+        let newer = Data(#"{"formatVersion":2,"content":{"videos":[]}}"#.utf8)
+
+        #expect(throws: BackupError.newerVersion(2)) { try service.restore(newer) }
+        #expect(try service.export(now: now) == before)
+        #expect(!context.hasChanges)
+    }
+
+    // MARK: Restored files
+
+    @Test func restoreReplacesEverything() throws {
+        let saved = try service.export(now: now)
+        try store.delete(classe)
+        try service.restore(saved)
+        #expect(try service.export(now: now) == saved)
+        #expect(try savedData() == saved)
+        #expect(!context.hasChanges)
+    }
+
+    @Test func everyValueIsBackAfterARestore() throws {
+        try fill()
+        let saved = try service.export(now: now)
+        let classID = classe.id
+        _ = database.schoolClass("2de 9")
+        try store.setMark(AttendanceMark(), for: students[0], in: session1)
+
+        try service.restore(saved)
+
+        #expect(try service.export(now: now) == saved)
+        let classes = try context.fetch(FetchDescriptor<SchoolClass>())
+        #expect(Set(classes.map(\.name)) == ["2de 4", "Tle 6"])
+        let old = try #require(classes.first { $0.name == "Tle 6" })
+        #expect(old.isArchived && old.level == .terminale && old.track == .pro)
+        let restored = try #require(classes.first { $0.id == classID })
+        #expect(restored.students?.count == 29)
+        let sequence = try #require(restored.sequences?.first)
+        let session = try #require(sequence.sessionsByDate.first)
+        #expect(session.isValidated)
+        #expect(session.date == (try database.day(9, 7)))
+
+        let byName = Dictionary(uniqueKeysWithValues: (restored.students ?? []).map { ($0.fullName, $0) })
+        let absent = try #require(byName["Élève 10"])
+        #expect(store.mark(for: absent, in: session)?.status == .absent)
+        #expect(Set((absent.groups ?? []).map(\.name)) == ["Groupe badminton"])
+        #expect(store.mark(for: try #require(byName["Élève 11"]), in: session)?.forgotKit == true)
+        #expect(store.mark(for: try #require(byName["Élève 12"]), in: session)?.status == .exempt)
+        #expect(byName["Élève 13"]?.isArchived == true)
+        // Added after the validation: a second tap takes this student out again.
+        let late = try #require(byName["Élève Z"])
+        #expect(store.mark(for: late, in: session)?.status == .absent)
+        try store.toggleAbsence(for: late, in: session)
+        #expect(store.mark(for: late, in: session) == nil)
+    }
+
+    @Test func aFileRestoresAnEmptyDevice() throws {
+        try fill()
+        let saved = try service.export(now: now)
+        let other = try TestDatabase()
+        let otherService = BackupService(context: other.context)
+
+        try otherService.restore(saved)
+
+        #expect(try otherService.export(now: now) == saved)
+    }
+
+    /// As in a file made after two devices were synchronised.
+    @Test func twoRecordsOfOneStudentInOneSessionAreKept() throws {
+        let content = try decodeBackup(service.export(now: now))
+        var changed = content
+        for status in [AttendanceStatus.absent, .absent] {
+            changed.attendances.append(
+                .init(
+                    id: UUID(), status: status, forgotKit: false, isManual: true,
+                    studentID: students[0].id, sessionID: session1.id))
+        }
+
+        try service.restore(encodeBackup(changed, createdAt: now))
+
+        let records = try context.fetch(FetchDescriptor<Attendance>())
+        #expect(records.count == 2)
+        let record = try #require(records.first)
+        let student = try #require(record.student)
+        let session = try #require(record.session)
+        #expect(store.mark(for: student, in: session)?.status == .absent)
+        let sequence = try #require(session.sequence)
+        #expect(BoardSnapshot(sequence: sequence, store: store, today: now).rows.count == 28)
+    }
+
+    @Test func anAbsentStudentHasNoForgottenKit() throws {
+        var content = try decodeBackup(service.export(now: now))
+        content.attendances = [
+            .init(
+                id: UUID(), status: .absent, forgotKit: true, isManual: true, studentID: students[0].id,
+                sessionID: session1.id)
+        ]
+
+        try service.restore(encodeBackup(content, createdAt: now))
+
+        let record = try #require(try context.fetch(FetchDescriptor<Attendance>()).first)
+        #expect(record.mark == AttendanceMark(status: .absent))
+        #expect(!record.forgotKit)
+    }
+
+    // MARK: Failed save
+
+    @Test func failedRestoreKeepsEverything() throws {
+        let other = try service.export(now: now)
+        try fill()
+        let before = try service.export(now: now)
+
+        #expect(throws: SaveFailure.self) { try failingService.restore(other) }
+
+        #expect(!context.hasChanges)
+        #expect(try service.export(now: now) == before)
+        #expect(try savedData() == before)
+        // The objects on screen are still the right ones.
+        #expect(!classe.isGone)
+        #expect(classe.name == "2de 4")
+        #expect(classe.students?.count == 29)
+        #expect(classe.sequences?.count == 1)
+        #expect(session1.attendances?.count == 29)
+        #expect(Set((group.students ?? []).map(\.id)) == [students[0].id, students[1].id])
+        #expect(store.mark(for: students[0], in: session1)?.status == .absent)
+        #expect(store.mark(for: students[2], in: session2)?.status == .exempt)
+
+        // Nothing is left half done: the same file can then be restored.
+        try service.restore(other)
+        #expect(try service.export(now: now) == other)
+        #expect(try savedData() == other)
+    }
+
+    // MARK: Exported files
+
+    @Test func whatLostItsOwnerDoesNotSpoilTheFile() throws {
+        let before = try service.export(now: now)
+        let session = ClassSession(date: now)
+        let record = Attendance()
+        context.insert(session)
+        context.insert(record)
+        record.session = session
+        record.student = students[0]
+        context.insert(Attendance())
+        let reversed = Exemption(startDate: now, endDate: try database.day(12, 1))
+        context.insert(reversed)
+        reversed.student = students[0]
+        try context.save()
+
+        #expect(try service.export(now: now) == before)
+    }
+
+    // MARK: Files and texts
+
+    @Test func theFileTypeIsDeclaredByTheApp() throws {
+        #expect(UTType.senseiBackup.preferredFilenameExtension == "senseibackup")
+        #expect(UTType.senseiBackup.conforms(to: .data))
+        #expect(UTType(filenameExtension: "senseibackup") == .senseiBackup)
+    }
+
+    @Test func aFileIsReadWhereItIs() async throws {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).senseibackup")
+        try Data("abc".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        #expect(try await readBackupFile(at: url) == Data("abc".utf8))
+        await #expect(throws: (any Error).self) {
+            try await readBackupFile(at: url.appendingPathExtension("missing"))
+        }
+    }
+
+    @Test func everyProblemTellsThatTheDataIsKept() {
+        #expect(BackupProblem(reading: BackupError.corrupt) == .damaged)
+        #expect(BackupProblem(reading: BackupError.newerVersion(2)) == .newerVersion)
+        #expect(BackupProblem(reading: CocoaError(.fileReadNoPermission)) == .unreadable)
+        for problem in BackupProblem.allCases {
+            #expect(problem.message.hasSuffix("Tes données actuelles sont conservées."))
+        }
+        #expect(BackupProblem.newerVersion.message.contains("version plus récente de l'appli"))
+        #expect(BackupProblem.damaged.message.contains("abîmé"))
+    }
+}
+
+struct LastBackupTests {
+    @Test func aRestoreTakesTheDateOfTheFile() {
+        let now = Date(timeIntervalSinceReferenceDate: 1000)
+        #expect(LastBackup.seconds(restoring: Date(timeIntervalSinceReferenceDate: 400), now: now) == 400)
+        // Made by a device whose clock is ahead.
+        #expect(LastBackup.seconds(restoring: Date(timeIntervalSinceReferenceDate: 4000), now: now) == 1000)
+        #expect(LastBackup.date(400) == Date(timeIntervalSinceReferenceDate: 400))
+        #expect(LastBackup.date(nil) == nil)
+    }
+
+    @Test func demoArgumentsSetTheLastBackup() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let now = Date.now
+        func last(after arguments: [String]) -> Date? {
+            LastBackup.prepareDemo(for: ["Sensei"] + arguments, in: defaults, now: now)
+            return LastBackup.date(defaults.object(forKey: LastBackup.demoKey) as? Double)
+        }
+
+        #expect(last(after: ["-no-backup"]) == nil)
+        #expect(last(after: ["-demo"]) == now)
+        #expect(last(after: ["-demo-keep", "-no-backup"]) == now)
+        let old = try #require(last(after: ["-demo", "-old-backup"]))
+        #expect(backupIsDue(last: old, now: now, hasData: true, calendar: .current))
+        #expect(last(after: ["-demo", "-no-backup"]) == nil)
+    }
+}

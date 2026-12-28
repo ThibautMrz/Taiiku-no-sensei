@@ -28,6 +28,19 @@ targets:
     dependencies:
       - package: Core
         product: SenseiCore
+    # Written by XcodeGen and not committed. It holds only what has no
+    # INFOPLIST_KEY_ setting; Xcode adds the others below to it.
+    info:
+      path: Generated/Sensei-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(SENSEI_BUNDLE_ID).backup
+            UTTypeDescription: Sauvegarde $(SENSEI_DISPLAY_NAME)
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [senseibackup]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SENSEI_BUNDLE_ID)

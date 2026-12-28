@@ -46,6 +46,7 @@ struct SenseiApp: App {
         let mode = DemoData.mode(for: ProcessInfo.processInfo.arguments)
         if mode != .off {
             let container = try DemoData.container(mode, in: directory)
+            LastBackup.prepareDemo(for: ProcessInfo.processInfo.arguments)
             // Only with demo data, and once it is loaded.
             SenseiStore.failsSaves = ProcessInfo.processInfo.arguments.contains("-fail-saves")
             return container
