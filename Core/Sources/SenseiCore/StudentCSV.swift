@@ -1,0 +1,228 @@
+import Foundation
+
+/// The cells of a CSV file. Every row, and the header when there is one, has the same number of cells.
+public struct CSVTable: Equatable, Sendable {
+    public let header: [String]?
+    public let rows: [[String]]
+}
+
+public enum CSVError: Error, Equatable {
+    case unreadable, empty
+}
+
+/// The columns holding the names, by index.
+public struct CSVNameColumns: Equatable, Sendable {
+    public var lastName: Int?
+    public var firstName: Int?
+    public var fullName: Int?
+
+    public init(lastName: Int? = nil, firstName: Int? = nil, fullName: Int? = nil) {
+        self.lastName = lastName
+        self.firstName = firstName
+        self.fullName = fullName
+    }
+}
+
+private let maxRows = 5_000
+
+/// Reads a CSV file as exported by Pronote or a spreadsheet: any usual encoding and separator.
+public func readCSV(_ data: Data) throws -> CSVTable {
+    var text = Array(try decode(data).unicodeScalars)[...]
+    let separator = declaredSeparator(&text) ?? guessSeparator(text)
+    // One more than the limit for the header, and one more to notice a larger file.
+    var rows = records(in: text, separator: separator, limit: maxRows + 2)
+
+    var header: [String]?
+    if let first = rows.first, first.contains(where: { headerTitles.contains(fold($0)) }) {
+        header = rows.removeFirst()
+    }
+    guard rows.count <= maxRows else { throw CSVError.unreadable }
+    guard !rows.isEmpty else { throw CSVError.empty }
+
+    let width = max(header?.count ?? 0, rows.map(\.count).max() ?? 0)
+    func padded(_ row: [String]) -> [String] {
+        row + Array(repeating: "", count: width - row.count)
+    }
+    return CSVTable(header: header.map(padded), rows: rows.map(padded))
+}
+
+/// Finds the name columns from the header titles, or else from what the rows hold.
+public func guessNameColumns(_ table: CSVTable) -> CSVNameColumns {
+    if let header = table.header {
+        let titles = header.map(fold)
+        let last = titles.firstIndex { lastNameTitles.contains($0) }
+        let first = titles.firstIndex { firstNameTitles.contains($0) }
+        let full = titles.firstIndex { fullNameTitles.contains($0) }
+        if let last, let first { return CSVNameColumns(lastName: last, firstName: first) }
+        if let column = full ?? last { return CSVNameColumns(fullName: column) }
+        if let first { return CSVNameColumns(firstName: first) }
+    }
+
+    // A column qualifies when most of its filled cells look like names.
+    let columns = (table.rows.first?.indices ?? 0..<0).filter { column in
+        let values = table.rows.map { fold($0[column]) }.filter { !$0.isEmpty }
+        return values.count(where: looksLikeName) * 2 > values.count
+    }
+    if columns.count >= 2 { return CSVNameColumns(lastName: columns[0], firstName: columns[1]) }
+    return CSVNameColumns(fullName: columns.first)
+}
+
+/// The names to add, "LAST First" as Pronote prints them, in the order of the file. Namesakes are kept.
+public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String] {
+    let indices = columns.fullName.map { [$0] } ?? [columns.lastName, columns.firstName].compactMap { $0 }
+    return table.rows.compactMap { row in
+        let name = indices.filter(row.indices.contains).map { row[$0] }.joined(separator: " ")
+        // A cell may hold line breaks; the rest is cleaned like a pasted line.
+        return parseStudentNames(name.split(whereSeparator: \.isNewline).joined(separator: " ")).first
+    }
+}
+
+// MARK: - Encoding
+
+private func decode(_ data: Data) throws -> String {
+    let bytes = [UInt8](data)
+    let text: String
+    if bytes.starts(with: [0xFF, 0xFE]) || bytes.starts(with: [0xFE, 0xFF]) {
+        guard bytes.count.isMultiple(of: 2) else { throw CSVError.unreadable }
+        let bigEndian = bytes[0] == 0xFE
+        let units = stride(from: 2, to: bytes.count, by: 2).map { index in
+            let (high, low) = bigEndian ? (bytes[index], bytes[index + 1]) : (bytes[index + 1], bytes[index])
+            return UInt16(high) << 8 | UInt16(low)
+        }
+        text = String(decoding: units, as: UTF16.self)
+    } else {
+        let body = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? bytes.dropFirst(3) : bytes[...]
+        text = String(bytes: body, encoding: .utf8) ?? decodeWindows1252(body)
+    }
+    // Text never holds NUL: this is a zip, a spreadsheet or another binary file.
+    guard !text.unicodeScalars.contains("\0") else { throw CSVError.unreadable }
+    return text
+}
+
+/// The characters of the bytes 0x80 to 0x9F; the other bytes are their own code point.
+/// Done by hand so that Linux and Apple platforms read the same text.
+private let windows1252: [Unicode.Scalar] = Array(
+    "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8D}Ž\u{8F}\u{90}‘’“”•–—˜™š›œ\u{9D}žŸ".unicodeScalars
+)
+
+private func decodeWindows1252(_ bytes: ArraySlice<UInt8>) -> String {
+    var scalars = String.UnicodeScalarView()
+    for byte in bytes {
+        scalars.append((0x80...0x9F).contains(byte) ? windows1252[Int(byte) - 0x80] : Unicode.Scalar(byte))
+    }
+    return String(scalars)
+}
+
+// MARK: - Cells
+
+private let separators: [Unicode.Scalar] = [";", "\t", ","]
+
+/// The "sep=;" line that Excel understands. It is removed from the text.
+private func declaredSeparator(_ text: inout ArraySlice<Unicode.Scalar>) -> Unicode.Scalar? {
+    let line = text.prefix { $0 != "\r" && $0 != "\n" }
+    guard line.count == 5, String(String.UnicodeScalarView(line.prefix(4))).lowercased() == "sep=",
+          let separator = line.last, separators.contains(separator)
+    else { return nil }
+    text = text.dropFirst(line.count)
+    return separator
+}
+
+/// The separator giving the same number of columns, two or more, to the most of the first rows.
+private func guessSeparator(_ text: ArraySlice<Unicode.Scalar>) -> Unicode.Scalar {
+    var best: (separator: Unicode.Scalar, share: Double) = ("\0", 0)
+    for separator in separators {
+        let widths = records(in: text, separator: separator, limit: 20).map(\.count)
+        let counts = Dictionary(widths.map { ($0, 1) }, uniquingKeysWith: +)
+        // The most frequent width; the wider one when two are as frequent.
+        guard let common = counts.max(by: { ($0.value, $0.key) < ($1.value, $1.key) }), common.key >= 2
+        else { continue }
+        let share = Double(common.value) / Double(widths.count)
+        if share > best.share { best = (separator, share) }
+    }
+    // NUL never appears in the text: without any candidate, each line stays in one cell.
+    return best.separator
+}
+
+/// Splits the text into rows of cells (RFC 4180), skipping blank rows and stopping at `limit` rows.
+private func records(in text: ArraySlice<Unicode.Scalar>, separator: Unicode.Scalar, limit: Int) -> [[String]] {
+    // Where the last run of an odd number of quotes starts: only such a run can close a quoted cell.
+    var lastClosingRun = text.startIndex - 1
+    var index = text.startIndex
+    while index < text.endIndex {
+        let end = text[index...].firstIndex { $0 != "\"" } ?? text.endIndex
+        if !(end - index).isMultiple(of: 2) { lastClosingRun = index }
+        index = max(end, index + 1)
+    }
+
+    var rows: [[String]] = []
+    var row: [String] = []
+    var cell = String.UnicodeScalarView()
+    var quoted = false
+    var atCellStart = true
+
+    func endCell() {
+        row.append(String(cell))
+        cell = .init()
+        atCellStart = true
+    }
+    func endRow() {
+        endCell()
+        // A row of spaces and separators is blank, whichever separator the file uses.
+        let blank = row.allSatisfy { $0.unicodeScalars.allSatisfy { $0.properties.isWhitespace || separators.contains($0) } }
+        if !blank { rows.append(row) }
+        row = []
+    }
+
+    index = text.startIndex
+    while index < text.endIndex, rows.count < limit {
+        let scalar = text[index]
+        index += 1
+        if quoted {
+            if scalar != "\"" {
+                cell.append(scalar)
+            } else if index < text.endIndex, text[index] == "\"" {
+                cell.append(scalar)
+                index += 1
+            } else {
+                quoted = false
+            }
+        } else if scalar == separator {
+            endCell()
+        } else if scalar == "\r" || scalar == "\n" {
+            if scalar == "\r", index < text.endIndex, text[index] == "\n" { index += 1 }
+            endRow()
+        } else {
+            if scalar == "\"", atCellStart {
+                let end = text[index...].firstIndex { $0 != "\"" } ?? text.endIndex
+                // A quote that nothing closes is an ordinary character, so that no line is swallowed.
+                quoted = !(end - index).isMultiple(of: 2) || lastClosingRun >= end
+            }
+            if !quoted { cell.append(scalar) }
+            atCellStart = false
+        }
+    }
+    if rows.count < limit { endRow() }
+    return rows
+}
+
+// MARK: - Columns
+
+private let lastNameTitles: Set = ["nom", "nom de famille", "last name"]
+private let firstNameTitles: Set = ["prenom", "prenoms", "first name"]
+private let fullNameTitles: Set = ["eleve", "eleves", "nom complet", "nom et prenom"]
+private let headerTitles = lastNameTitles.union(firstNameTitles).union(fullNameTitles)
+    .union(["civilite", "sexe", "classe", "ne(e) le", "date de naissance"])
+
+/// Ignores accents, case and extra spaces.
+private func fold(_ text: String) -> String {
+    text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+}
+
+/// Letters and no digit, and neither a sex, a civility nor a school level. Takes a folded value.
+private func looksLikeName(_ value: String) -> Bool {
+    let others: Set = ["f", "g", "m", "m.", "mr", "mme", "mlle", "fille", "garcon", "feminin", "masculin"]
+    let levels = ["seconde", "premiere", "terminale"]
+    return value.contains(where: \.isLetter) && !value.contains(where: \.isNumber)
+        && !others.contains(value) && !levels.contains { value.hasPrefix($0) }
+}
