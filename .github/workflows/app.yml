@@ -26,6 +26,9 @@ jobs:
       contents: write # to publish the ci-captures branch
     env:
       WORK: ${{ github.workspace }}/build
+    defaults:
+      run:
+        shell: bash # adds pipefail, so a failure piped into tee still fails
     steps:
       - uses: actions/checkout@v5
         with:
@@ -57,8 +60,8 @@ jobs:
         run: |
           xcodebuild build-for-testing -project Sensei.xcodeproj -scheme Sensei \
             -destination "id=$IPAD" -derivedDataPath "$WORK/derived" \
-            2>&1 | tee "$WORK/build.log" | grep -E '(error|warning):|\*\* ' || { tail -n 60 "$WORK/build.log"; exit 1; }
-          grep -q '\*\* TEST BUILD SUCCEEDED \*\*' "$WORK/build.log"
+            2>&1 | tee "$WORK/build.log" | grep -E '(error|warning):|\*\* ' ||
+            { tail -n 60 "$WORK/build.log"; exit 1; }
 
       - name: Test on iPad
         run: |
