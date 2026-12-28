@@ -67,7 +67,7 @@ enum StoreError: Error, Equatable {
             student.schoolClass = schoolClass
             return student
         }
-        try save()
+        try save { students.forEach { $0.schoolClass = nil } }
         return students
     }
 
@@ -113,7 +113,10 @@ enum StoreError: Error, Equatable {
             context.insert(session)
             session.sequence = sequence
         }
-        try save()
+        try save {
+            sequence.schoolClass = nil
+            sequence.group = nil
+        }
         return sequence
     }
 
@@ -130,24 +133,34 @@ enum StoreError: Error, Equatable {
 
     func setMark(_ mark: AttendanceMark, for student: Student, in session: ClassSession) throws {
         if let record = record(for: student, in: session) {
+            let (oldMark, wasManual) = (record.mark, record.isManual)
             record.mark = mark
             record.isManual = true
+            try save {
+                record.mark = oldMark
+                record.isManual = wasManual
+            }
         } else {
-            addRecord(mark, isManual: true, for: student, in: session)
+            let added = addRecord(mark, isManual: true, for: student, in: session)
+            try save { detach(added) }
         }
-        try save()
     }
 
     /// Records every active student who has no record yet. A session already
     /// validated is left as it is: students who arrived since were not there.
     func validate(_ session: ClassSession) throws {
         guard !session.isValidated else { return }
+        var added: [Attendance] = []
         for student in session.sequence?.owner?.students ?? []
         where !student.isArchived && record(for: student, in: session) == nil {
-            addRecord(defaultMark(for: student, in: session), isManual: false, for: student, in: session)
+            let mark = defaultMark(for: student, in: session)
+            added.append(addRecord(mark, isManual: false, for: student, in: session))
         }
         session.isValidated = true
-        try save()
+        try save {
+            for record in added { detach(record) }
+            session.isValidated = false
+        }
     }
 
     func needsValidation(_ session: ClassSession, today: Date) -> Bool {
@@ -175,20 +188,25 @@ enum StoreError: Error, Equatable {
             startDate: calendar.startOfDay(for: range.start), endDate: calendar.startOfDay(for: range.end))
         context.insert(exemption)
         exemption.student = student
-        try save()
+        try save { exemption.student = nil }
     }
 
     func updateExemption(_ exemption: Exemption, to range: DayRange) throws {
+        let (oldStart, oldEnd) = (exemption.startDate, exemption.endDate)
         exemption.startDate = calendar.startOfDay(for: range.start)
         exemption.endDate = calendar.startOfDay(for: range.end)
-        try save()
+        try save {
+            exemption.startDate = oldStart
+            exemption.endDate = oldEnd
+        }
     }
 
     func delete(_ exemption: Exemption) throws {
         // Detached first, so that the student's list is right at once.
+        let student = exemption.student
         exemption.student = nil
         context.delete(exemption)
-        try save()
+        try save { exemption.student = student }
     }
 
     // MARK: Classes and groups
@@ -207,14 +225,17 @@ enum StoreError: Error, Equatable {
 
     // MARK: Saving
 
-    /// Saves, or undoes the pending changes and throws.
-    func save() throws {
+    /// Saves, or undoes the pending changes and throws. `rollback()` forgets
+    /// them but leaves the objects in memory as they were changed, so `undo`
+    /// first puts back the values and relationships the method touched.
+    func save(undo: () -> Void = {}) throws {
         do {
             #if DEBUG
             if Self.failsSaves { throw CocoaError(.fileWriteUnknown) }
             #endif
             try commit(context)
         } catch {
+            undo()
             context.rollback()
             throw error
         }
@@ -228,11 +249,17 @@ enum StoreError: Error, Equatable {
 
     private func addRecord(
         _ mark: AttendanceMark, isManual: Bool, for student: Student, in session: ClassSession
-    ) {
+    ) -> Attendance {
         let record = Attendance(mark: mark, isManual: isManual)
         context.insert(record)
         record.student = student
         record.session = session
+        return record
+    }
+
+    private func detach(_ record: Attendance) {
+        record.student = nil
+        record.session = nil
     }
 
     private func defaultMark(for student: Student, in session: ClassSession) -> AttendanceMark {

@@ -20,17 +20,26 @@ extension SenseiStore {
     func update(
         _ schoolClass: SchoolClass, name: String, level: SchoolLevel, track: SchoolTrack, schoolYear: String
     ) throws {
+        let old = (
+            name: schoolClass.name, level: schoolClass.levelRaw, track: schoolClass.trackRaw,
+            schoolYear: schoolClass.schoolYear)
         schoolClass.name = name.trimmed
         schoolClass.level = level
         schoolClass.track = track
         schoolClass.schoolYear = schoolYear
-        try save()
+        try save {
+            schoolClass.name = old.name
+            schoolClass.levelRaw = old.level
+            schoolClass.trackRaw = old.track
+            schoolClass.schoolYear = old.schoolYear
+        }
     }
 
     /// Its students are not archived themselves, so that a restored class is as it was.
     func setArchived(_ isArchived: Bool, for schoolClass: SchoolClass) throws {
+        let wasArchived = schoolClass.isArchived
         schoolClass.isArchived = isArchived
-        try save()
+        try save { schoolClass.isArchived = wasArchived }
     }
 
     // MARK: Groups
@@ -39,23 +48,28 @@ extension SenseiStore {
         let group = StudentGroup(name: name.trimmed, schoolYear: schoolYear)
         context.insert(group)
         group.students = members.filter { !$0.isArchived }
-        try save()
+        try save { group.students = [] }
         return group
     }
 
     /// `members` are the students chosen among those not archived. Archived
     /// members cannot be chosen, so they stay in the group.
     func update(_ group: StudentGroup, name: String, schoolYear: String, members: [Student]) throws {
-        let archived = (group.students ?? []).filter(\.isArchived)
+        let old = (name: group.name, schoolYear: group.schoolYear, students: group.students ?? [])
         group.name = name.trimmed
         group.schoolYear = schoolYear
-        group.students = members.filter { !$0.isArchived } + archived
-        try save()
+        group.students = members.filter { !$0.isArchived } + old.students.filter(\.isArchived)
+        try save {
+            group.name = old.name
+            group.schoolYear = old.schoolYear
+            group.students = old.students
+        }
     }
 
     func setArchived(_ isArchived: Bool, for group: StudentGroup) throws {
+        let wasArchived = group.isArchived
         group.isArchived = isArchived
-        try save()
+        try save { group.isArchived = wasArchived }
     }
 
     // MARK: One student
@@ -64,19 +78,21 @@ extension SenseiStore {
         let student = Student(fullName: name.trimmed)
         context.insert(student)
         student.schoolClass = schoolClass
-        try save()
+        try save { student.schoolClass = nil }
         return student
     }
 
     func rename(_ student: Student, to name: String) throws {
+        let oldName = student.fullName
         student.fullName = name.trimmed
-        try save()
+        try save { student.fullName = oldName }
     }
 
     /// An archived student leaves the lists and keeps their history.
     func setArchived(_ isArchived: Bool, for student: Student) throws {
+        let wasArchived = student.isArchived
         student.isArchived = isArchived
-        try save()
+        try save { student.isArchived = wasArchived }
     }
 }
 

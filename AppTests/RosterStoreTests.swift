@@ -59,6 +59,19 @@ struct RosterStoreTests {
         #expect(!context.hasChanges)
     }
 
+    @Test func failedAddLeavesTheClassAsItWas() throws {
+        let classe = database.schoolClass("2de 4")
+        let student = database.student("Élève A", in: classe)
+        try context.save()
+
+        #expect(throws: SaveFailure.self) {
+            _ = try failingStore.addStudent(named: "Élève B", to: classe)
+        }
+
+        #expect(classe.students?.map(\.id) == [student.id])
+        #expect(!context.hasChanges)
+    }
+
     // MARK: Classes
 
     @Test func createdClassIsSavedWithATrimmedName() throws {
