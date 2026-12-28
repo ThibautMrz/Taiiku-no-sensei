@@ -24,9 +24,12 @@ def export(source: Path, device: str, destination: Path) -> int:
     for test in manifest:
         for attachment in test.get("attachments", []):
             exported = source / attachment["exportedFileName"]
+            human = attachment.get("suggestedHumanReadableName") or exported.name
+            if exported.suffix.lower() in (".txt", ".mp4"):
+                shutil.copyfile(exported, destination / ("evidence-" + re.sub(r"[^\w.-]+", "-", human)[:80] + exported.suffix))
+                continue
             if exported.suffix.lower() != ".png":
                 continue
-            human = attachment.get("suggestedHumanReadableName") or exported.name
             name = SUFFIX.sub("", Path(human).stem)
             name = re.sub(r"[^\w.-]+", "-", name)
             target = destination / f"{device}-{name}.png"

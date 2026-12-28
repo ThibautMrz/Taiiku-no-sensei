@@ -110,6 +110,8 @@ enum AuthenticationResult: Sendable {
     }
 
     func unlock() {
+        dlog("unlock locked=\(isLocked) auth=\(isAuthenticating)")
+        if !mustAsk, hasFailed, ProcessInfo.processInfo.arguments.contains("-stall-tap") { Thread.sleep(forTimeInterval: 7) }
         guard isLocked, !isAuthenticating else { return }
         guard canAuthenticate else {
             giveUpLock()
@@ -134,6 +136,7 @@ enum AuthenticationResult: Sendable {
         let count = backgroundCount
         attempt = Task {
             let result = await authenticator.authenticate(reason: reason)
+            dlog("answer \(result) count=\(count) now=\(backgroundCount)")
             isAuthenticating = false
             requestedSetting = nil
             if count == backgroundCount {

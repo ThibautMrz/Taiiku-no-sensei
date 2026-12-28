@@ -2,6 +2,11 @@ import OSLog
 import SwiftUI
 import UIKit
 
+nonisolated func dlog(_ s: String) {
+    let line = Data("\(Date().timeIntervalSince1970) \(s)\n".utf8)
+    if let h = FileHandle(forWritingAtPath: "/tmp/sensei-diag.log") { h.seekToEndOfFile(); h.write(line); h.closeFile() } else { try? line.write(to: URL(fileURLWithPath: "/tmp/sensei-diag.log")) }
+}
+
 extension View {
     /// Hides the whole app while `lock` asks for it.
     func covered(by lock: AppLock, colorScheme: ColorScheme?) -> some View {
@@ -30,7 +35,11 @@ private struct LockCoverInstaller: UIViewRepresentable {
             self.colorScheme = colorScheme
             super.init(frame: .zero)
             isUserInteractionEnabled = false
+            if ProcessInfo.processInfo.arguments.contains("-stall-launch") { Task { @MainActor in try? await Task.sleep(for: .milliseconds(500)); Thread.sleep(forTimeInterval: 7) } }
+            dlog("anchor init")
         }
+
+        deinit { dlog("anchor deinit") }
 
         @available(*, unavailable)
         required init?(coder: NSCoder) {
@@ -39,6 +48,7 @@ private struct LockCoverInstaller: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            dlog("anchor window=\(window != nil) cover=\(cover != nil)")
             guard let window else { return }
             // Without a scene of its own the window is in the only one of the app.
             let scenes = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }
@@ -77,6 +87,7 @@ private struct LockCoverInstaller: UIViewRepresentable {
         self.scene = scene
         window = UIWindow(windowScene: scene)
         super.init()
+        dlog("cover init")
         window.windowLevel = .alert + 1
         // Hides the app even before the first drawing of the view.
         window.backgroundColor = .systemBackground
@@ -126,7 +137,10 @@ private struct LockCoverInstaller: UIViewRepresentable {
         if !window.isHidden { uncover() }
     }
 
+    deinit { dlog("cover deinit") }
+
     func change(to phase: AppLock.Phase) {
+        dlog("phase \(phase)")
         lock.phaseChanged(to: phase)
         update()
     }
@@ -147,6 +161,8 @@ private struct LockCoverInstaller: UIViewRepresentable {
         guard !isRemoved else { return }
         let old = shown
         shown = lock.cover
+        dlog("update \(old)->\(shown) hidden=\(window.isHidden) key=\(window.isKeyWindow)")
+        defer { dlog("updated hidden=\(window.isHidden) app ax hidden=\(appWindow?.accessibilityElementsHidden as Any) app hidden=\(appWindow?.isHidden as Any) windows=\(scene?.windows.map { "\(type(of: $0)) ax=\($0.accessibilityElementsHidden) h=\($0.isHidden)" } ?? [])") }
         if shown == .none {
             if !window.isHidden { uncover() }
         } else if window.isHidden {

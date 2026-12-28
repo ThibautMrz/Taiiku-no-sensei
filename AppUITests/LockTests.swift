@@ -105,6 +105,38 @@ final class LockTests: UITestCase {
         waitForValue("0", of: app.switches["lock-setting"])
     }
 
+    /// Diagnostic: the same steps many times, some on a busy machine.
+    func testDiagnosticRepeats() {
+        var missed = 0
+        let trace = URL(fileURLWithPath: "/tmp/sensei-diag.log")
+        for turn in 0..<28 {
+            try? FileManager.default.removeItem(at: trace)
+            let stall = ["", "", "-stall-tap", "-stall-launch"][turn % 4]
+            let app = launch("-demo", "-lock-on", "-auth-fails", "-auth-ok", stall)
+            continueAfterFailure = true
+            let found = app.buttons["unlock"].waitForExistence(timeout: 30)
+            _ = app.buttons["tab-2de 4"].exists
+            let t1 = Date()
+            app.buttons["unlock"].tap()
+            let t2 = Date()
+            let tab = app.buttons["tab-2de 4"].waitForExistence(timeout: 10)
+            NSLog("DIAG turn=\(turn) stall=\(stall) unlock=\(found) tap=\(t2.timeIntervalSince(t1)) tab=\(tab) after=\(Date().timeIntervalSince(t2))")
+            if !tab {
+                missed += 1
+                capture("diag-miss-\(turn)-a")
+                for line in app.debugDescription.split(separator: "\n").prefix(50) { NSLog("DIAGTREE \(turn) \(line)") }
+                let late = app.buttons["tab-2de 4"].waitForExistence(timeout: 20)
+                NSLog("DIAG turn=\(turn) later tab=\(late) cover=\(app.staticTexts["lock-cover"].exists) unlock=\(app.buttons["unlock"].exists)")
+                capture("diag-miss-\(turn)-b")
+            }
+            if !tab || turn < 4 {
+                for line in ((try? String(contentsOf: trace, encoding: .utf8)) ?? "no trace").split(separator: "\n") { NSLog("DIAGTRACE \(turn) \(line)") }
+            }
+            app.terminate()
+        }
+        XCTAssertEqual(missed, 0)
+    }
+
     // MARK: Steps
 
     private func openLock(in app: XCUIApplication) {
