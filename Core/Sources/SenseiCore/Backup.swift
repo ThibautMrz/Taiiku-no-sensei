@@ -1,0 +1,257 @@
+import Foundation
+
+public enum SchoolLevel: String, Codable, CaseIterable, Sendable {
+    case seconde, premiere, terminale
+}
+
+/// General and technological, or vocational.
+public enum SchoolTrack: String, Codable, CaseIterable, Sendable {
+    case gt, pro
+}
+
+/// Everything the app stores: one flat list per model, linked by ids.
+public struct BackupContent: Codable, Equatable, Sendable {
+    public struct SchoolClass: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var name: String
+        public var level: SchoolLevel
+        public var track: SchoolTrack
+        public var schoolYear: String
+        public var isArchived: Bool
+
+        public init(id: UUID, name: String, level: SchoolLevel, track: SchoolTrack, schoolYear: String, isArchived: Bool) {
+            self.id = id
+            self.name = name
+            self.level = level
+            self.track = track
+            self.schoolYear = schoolYear
+            self.isArchived = isArchived
+        }
+    }
+
+    public struct StudentGroup: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var name: String
+        public var schoolYear: String
+        public var isArchived: Bool
+        public var studentIDs: [UUID]
+
+        public init(id: UUID, name: String, schoolYear: String, isArchived: Bool, studentIDs: [UUID]) {
+            self.id = id
+            self.name = name
+            self.schoolYear = schoolYear
+            self.isArchived = isArchived
+            self.studentIDs = studentIDs
+        }
+    }
+
+    public struct Student: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var fullName: String
+        public var isArchived: Bool
+        public var schoolClassID: UUID?
+
+        public init(id: UUID, fullName: String, isArchived: Bool, schoolClassID: UUID?) {
+            self.id = id
+            self.fullName = fullName
+            self.isArchived = isArchived
+            self.schoolClassID = schoolClassID
+        }
+    }
+
+    /// Belongs to a class or to a group, never both.
+    public struct TeachingSequence: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var title: String
+        public var activity: String
+        public var objective: String
+        public var startDate: Date
+        public var schoolClassID: UUID?
+        public var groupID: UUID?
+
+        public init(
+            id: UUID, title: String, activity: String, objective: String, startDate: Date,
+            schoolClassID: UUID?, groupID: UUID?
+        ) {
+            self.id = id
+            self.title = title
+            self.activity = activity
+            self.objective = objective
+            self.startDate = startDate
+            self.schoolClassID = schoolClassID
+            self.groupID = groupID
+        }
+    }
+
+    public struct ClassSession: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var date: Date
+        public var isValidated: Bool
+        public var sequenceID: UUID
+
+        public init(id: UUID, date: Date, isValidated: Bool, sequenceID: UUID) {
+            self.id = id
+            self.date = date
+            self.isValidated = isValidated
+            self.sequenceID = sequenceID
+        }
+    }
+
+    public struct Attendance: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var status: AttendanceStatus
+        public var forgotKit: Bool
+        public var isManual: Bool
+        public var studentID: UUID
+        public var sessionID: UUID
+
+        public init(
+            id: UUID, status: AttendanceStatus, forgotKit: Bool, isManual: Bool, studentID: UUID, sessionID: UUID
+        ) {
+            self.id = id
+            self.status = status
+            self.forgotKit = forgotKit
+            self.isManual = isManual
+            self.studentID = studentID
+            self.sessionID = sessionID
+        }
+    }
+
+    public struct Exemption: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var startDate: Date
+        public var endDate: Date
+        public var studentID: UUID
+
+        public init(id: UUID, startDate: Date, endDate: Date, studentID: UUID) {
+            self.id = id
+            self.startDate = startDate
+            self.endDate = endDate
+            self.studentID = studentID
+        }
+    }
+
+    public var schoolClasses: [SchoolClass]
+    public var groups: [StudentGroup]
+    public var students: [Student]
+    public var sequences: [TeachingSequence]
+    public var sessions: [ClassSession]
+    public var attendances: [Attendance]
+    public var exemptions: [Exemption]
+
+    public init(
+        schoolClasses: [SchoolClass] = [], groups: [StudentGroup] = [], students: [Student] = [],
+        sequences: [TeachingSequence] = [], sessions: [ClassSession] = [], attendances: [Attendance] = [],
+        exemptions: [Exemption] = []
+    ) {
+        self.schoolClasses = schoolClasses
+        self.groups = groups
+        self.students = students
+        self.sequences = sequences
+        self.sessions = sessions
+        self.attendances = attendances
+        self.exemptions = exemptions
+    }
+}
+
+public enum BackupError: Error, Equatable {
+    case corrupt
+    case newerVersion(Int)
+}
+
+private let currentFormatVersion = 1
+
+private struct BackupHeader: Decodable {
+    let formatVersion: Int
+}
+
+private struct BackupFile: Codable {
+    let formatVersion: Int
+    let createdAt: Date
+    let content: BackupContent
+}
+
+/// The same content always gives the same bytes, whatever the order of its lists.
+/// Dates are written in ISO 8601 to the whole second: fractions are rounded down,
+/// so a date never moves to another day.
+public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    encoder.dateEncodingStrategy = .custom { date, encoder in
+        let seconds = date.timeIntervalSinceReferenceDate.rounded(.down)
+        var container = encoder.singleValueContainer()
+        try container.encode(Date(timeIntervalSinceReferenceDate: seconds).ISO8601Format())
+    }
+    let file = BackupFile(formatVersion: currentFormatVersion, createdAt: createdAt, content: content.sortedByID())
+    return try encoder.encode(file)
+}
+
+/// Returns only content that is safe to restore: known values, unique ids and no broken link.
+public func decodeBackup(_ data: Data) throws -> BackupContent {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    // The version is read alone first: a newer file may have a content of another shape.
+    guard let header = try? decoder.decode(BackupHeader.self, from: data) else { throw BackupError.corrupt }
+    if header.formatVersion > currentFormatVersion { throw BackupError.newerVersion(header.formatVersion) }
+    guard header.formatVersion == currentFormatVersion,
+        let file = try? decoder.decode(BackupFile.self, from: data),
+        file.content.isConsistent
+    else { throw BackupError.corrupt }
+    return file.content
+}
+
+/// True when there is data and no backup made in the last 6 calendar days.
+public func backupIsDue(last: Date?, now: Date, hasData: Bool, calendar: Calendar) -> Bool {
+    guard hasData else { return false }
+    guard let last else { return true }
+    let days = calendar.dateComponents(
+        [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
+    ).day ?? 0
+    return days >= 7
+}
+
+extension BackupContent {
+    fileprivate func sortedByID() -> BackupContent {
+        var groups = sortedByIdentifier(groups)
+        for index in groups.indices {
+            groups[index].studentIDs.sort { $0.uuidString < $1.uuidString }
+        }
+        return BackupContent(
+            schoolClasses: sortedByIdentifier(schoolClasses), groups: groups,
+            students: sortedByIdentifier(students), sequences: sortedByIdentifier(sequences),
+            sessions: sortedByIdentifier(sessions), attendances: sortedByIdentifier(attendances),
+            exemptions: sortedByIdentifier(exemptions))
+    }
+
+    fileprivate var isConsistent: Bool {
+        let idLists =
+            [
+                schoolClasses.map(\.id), groups.map(\.id), students.map(\.id), sequences.map(\.id),
+                sessions.map(\.id), attendances.map(\.id), exemptions.map(\.id),
+            ] + groups.map(\.studentIDs)
+        guard idLists.allSatisfy({ Set($0).count == $0.count }) else { return false }
+
+        let classIDs = Set(schoolClasses.map(\.id))
+        let groupIDs = Set(groups.map(\.id))
+        let studentIDs = Set(students.map(\.id))
+        let sequenceIDs = Set(sequences.map(\.id))
+        let sessionIDs = Set(sessions.map(\.id))
+
+        return groups.allSatisfy { studentIDs.isSuperset(of: $0.studentIDs) }
+            && students.allSatisfy { $0.schoolClassID.map(classIDs.contains) ?? true }
+            && sequences.allSatisfy { sequence in
+                switch (sequence.schoolClassID, sequence.groupID) {
+                case (let classID?, nil): classIDs.contains(classID)
+                case (nil, let groupID?): groupIDs.contains(groupID)
+                default: false
+                }
+            }
+            && sessions.allSatisfy { sequenceIDs.contains($0.sequenceID) }
+            && attendances.allSatisfy { studentIDs.contains($0.studentID) && sessionIDs.contains($0.sessionID) }
+            && exemptions.allSatisfy { studentIDs.contains($0.studentID) }
+    }
+}
+
+private func sortedByIdentifier<Item: Identifiable>(_ items: [Item]) -> [Item] where Item.ID == UUID {
+    items.sorted { $0.id.uuidString < $1.id.uuidString }
+}
