@@ -92,6 +92,9 @@ struct ClassTabsView: View {
             VStack(spacing: 0) {
                 tabBar
                 Divider()
+                SequenceHeaderView(owner: selected)
+                    .id(selected.id)
+                Divider()
                 RosterListView(owner: selected) { sheet = $0 }
                     .id(selected.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -257,15 +260,11 @@ struct ClassTabsView: View {
         }
     }
 
-    /// Runs a change of the store at once. After a button of an alert, the error
-    /// waits for that alert to close, or it would not show.
     private func change(fromAlert: Bool, _ work: @MainActor () throws -> Void) {
-        if attempt(.constant(false), work) { return }
-        Task {
-            if fromAlert {
-                try? await Task.sleep(for: .milliseconds(600))
-            }
-            saveFailed = true
+        if fromAlert {
+            attemptFromAlert($saveFailed, work)
+        } else {
+            attempt($saveFailed, work)
         }
     }
 }

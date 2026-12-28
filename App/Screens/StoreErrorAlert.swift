@@ -28,3 +28,14 @@ func attempt(_ failed: Binding<Bool>, _ change: @MainActor () throws -> Void) ->
         return false
     }
 }
+
+/// Runs at once a change asked from a button of an alert. The error waits for
+/// that alert to close, or it would not show.
+@MainActor
+func attemptFromAlert(_ failed: Binding<Bool>, _ change: @MainActor () throws -> Void) {
+    if attempt(.constant(false), change) { return }
+    Task {
+        try? await Task.sleep(for: .milliseconds(600))
+        failed.wrappedValue = true
+    }
+}
