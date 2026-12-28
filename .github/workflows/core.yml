@@ -2,7 +2,7 @@ name: core
 
 on:
   push:
-    branches-ignore: ["ci/**", "ci-captures"]
+    branches-ignore: ["ci/**", "captures/**"]
   pull_request:
 
 permissions:

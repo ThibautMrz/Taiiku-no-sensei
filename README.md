@@ -17,17 +17,17 @@ Il n'y a pas de Mac : l'appli est compilée et testée par GitHub Actions.
 - `git push -f origin HEAD:ci/ipad-SequenceTests` fait la même sélection, sur iPad seulement. `summary.txt` l'indique, et l'iPhone y figure comme `not run`.
 - `git push -f origin HEAD:ci/unit` lance les seuls tests unitaires, sur iPad, sans test d'interface. C'est le moyen le plus court de vérifier que l'appli compile.
 
-Les captures et le résumé des échecs sont sur la branche `ci-captures`, remplacée à chaque exécution :
+Les captures et le résumé des échecs d'une branche `ci/X` sont sur la branche `captures/X`, remplacée à chaque exécution. Exemple pour `ci/app` :
 
 ```sh
-git fetch origin +ci-captures:refs/remotes/origin/ci-captures
-git show origin/ci-captures:captures/summary.txt
-mkdir -p /tmp/captures && git archive origin/ci-captures captures | tar -x -C /tmp/captures
+git fetch origin +captures/app:refs/remotes/origin/captures/app
+git show origin/captures/app:captures/summary.txt
+mkdir -p /tmp/captures && git archive origin/captures/app captures | tar -x -C /tmp/captures
 ```
 
 ## Minutes de Mac
 
-Budget : environ 190 minutes par mois. Chaque exécution est comptée à la minute supérieure.
+Le dépôt est public depuis le 28 décembre 2026 : les minutes ne sont plus comptées. Avant, le budget était d'environ 190 minutes par mois. Chaque exécution est comptée à la minute supérieure.
 
 | Date | Étape | Exécutions | Minutes |
 | --- | --- | --- | --- |

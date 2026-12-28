@@ -5,7 +5,7 @@
 # only, to save minutes. A push to ci/ipad-<UITestClass> does the same on the
 # iPad only. A push to ci/unit runs the unit tests alone, on the iPad only.
 # The captures and a failure summary end up in the "captures" artifact and on
-# the ci-captures branch, which each run overwrites.
+# a captures/<name> branch, one per ci/<name> branch, overwritten by each run.
 name: app
 
 on:
@@ -24,9 +24,9 @@ concurrency:
 jobs:
   test:
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions:
-      contents: write # to publish the ci-captures branch
+      contents: write # to publish the captures/* branch
     env:
       WORK: ${{ github.workspace }}/build
     defaults:
@@ -130,18 +130,20 @@ jobs:
           path: ${{ env.WORK }}/report
           retention-days: 14
 
-      - name: Publish to the ci-captures branch
+      - name: Publish to the captures branch
         if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
         run: |
+          target="captures/$(printf %s "${BRANCH#ci/}" | tr -c "A-Za-z0-9-" -)"
           publish="$(mktemp -d)"
           cp -R "$WORK/report" "$publish/captures"
           cd "$publish"
           git init -q
-          git checkout -q --orphan ci-captures
+          git checkout -q --orphan "$target"
           git add captures
           git -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "captures of run $GITHUB_RUN_ID ($GITHUB_SHA)"
-          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" ci-captures
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$target"
