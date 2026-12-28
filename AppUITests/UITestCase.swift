@@ -20,6 +20,14 @@ class UITestCase: XCTestCase {
         element.tap()
     }
 
+    /// The first time, a new simulator covers the keyboard with a tip in English.
+    func closeKeyboardTip(_ app: XCUIApplication) {
+        let button = app.buttons["Continue"]
+        if button.waitForExistence(timeout: 2) {
+            button.tap()
+        }
+    }
+
     /// Adds a screenshot to the test result. CI extracts it under this name.
     func capture(_ name: String) {
         let attachment = XCTAttachment(image: upright(XCUIScreen.main.screenshot().image))

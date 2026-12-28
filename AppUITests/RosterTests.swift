@@ -10,6 +10,7 @@ final class RosterTests: UITestCase {
         tap(app.buttons["create-first-class"])
         tap(app.textFields["class-name"])
         app.textFields["class-name"].typeText("2de 9")
+        closeKeyboardTip(app)
         capture("classe-editeur")
         tap(app.buttons["save-class"])
 
@@ -56,6 +57,13 @@ final class RosterTests: UITestCase {
         XCTAssertTrue(app.staticTexts["student-Élève W"].waitForExistence(timeout: 10))
         capture("groupe-deux-classes")
 
+        // The members are already ticked when the group is edited.
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Modifier le groupe"])
+        XCTAssertTrue(app.staticTexts["12 élèves dans ce groupe"].waitForExistence(timeout: 10))
+        capture("groupe-modifier")
+        tap(app.buttons["Annuler"])
+
         tap(app.buttons["add-menu"])
         tap(app.buttons["Nouveau groupe"])
         tap(app.textFields["group-name"])
@@ -70,6 +78,31 @@ final class RosterTests: UITestCase {
         XCTAssertTrue(app.staticTexts["student-Élève B"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["student-Élève C"].exists)
         capture("groupe-liste")
+    }
+
+    func testAddAndRenameStudent() {
+        let app = launch("-demo")
+
+        tap(app.buttons["tab-Tle 6"])
+        tap(app.buttons["add-menu"])
+        tap(app.buttons["Ajouter un élève"])
+        tap(app.textFields["student-name"])
+        app.textFields["student-name"].typeText("Élève AK")
+        closeKeyboardTip(app)
+        capture("eleve-ajout")
+        tap(app.buttons["save-student"])
+        XCTAssertTrue(app.staticTexts["student-Élève AK"].waitForExistence(timeout: 10))
+
+        tap(app.buttons["student-menu-Élève AK"])
+        tap(app.buttons["Renommer"])
+        let field = app.textFields["student-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "Élève AK")
+        // The field has the focus, with the cursor after the name.
+        field.typeText("L")
+        tap(app.buttons["save-student"])
+        XCTAssertTrue(app.staticTexts["student-Élève AKL"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["student-Élève AK"].exists)
     }
 
     func testArchiveAndRestore() {

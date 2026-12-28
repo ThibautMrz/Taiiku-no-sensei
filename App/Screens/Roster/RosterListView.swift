@@ -78,12 +78,14 @@ struct RosterListView: View {
     }
 
     private func summary(count: Int) -> String {
-        switch owner {
+        // Kept on one line: with large text the number would end a line alone.
+        let students = studentCount(count).replacingOccurrences(of: " ", with: "\u{00A0}")
+        return switch owner {
         case .schoolClass(let schoolClass):
-            [schoolClass.level.label, schoolClass.track.label, schoolClass.schoolYear, studentCount(count)]
+            [schoolClass.level.label, schoolClass.track.label, schoolClass.schoolYear, students]
                 .joined(separator: " · ")
         case .group(let group):
-            [group.schoolYear, studentCount(count)].joined(separator: " · ")
+            [group.schoolYear, students].joined(separator: " · ")
         }
     }
 
