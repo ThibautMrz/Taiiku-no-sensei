@@ -5,8 +5,8 @@ public func parseStudentNames(_ text: String) -> [String] {
     text.split(whereSeparator: \.isNewline).compactMap { line in
         // Tabs, non-breaking spaces and runs of spaces become a single space.
         let collapsed = line.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        // Leading list marker: "1.", "2)", "-", "•" or "*".
-        let name = collapsed.replacing(/^(?:[0-9]+[.)]|[-•*]) */, with: "")
+        // Leading list marker: "1.", "2)", "-", "•", "*", or the en and em dashes of iOS autocorrect.
+        let name = collapsed.replacing(/^(?:[0-9]+[.)]|[-\u{2013}\u{2014}•*]) */, with: "")
         return name.isEmpty ? nil : name
     }
 }

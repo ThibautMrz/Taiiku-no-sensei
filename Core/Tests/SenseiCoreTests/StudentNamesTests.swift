@@ -25,3 +25,9 @@ import Testing
   #expect(duplicateNames(["LEA", "Léa", "léa"]) == ["LEA"])
   #expect(duplicateNames(["Élève A", "Élève B"]) == [])
 }
+
+@Test func stripsLongDashMarkers() {
+  // iOS autocorrect turns a leading "-" into an en dash or an em dash.
+  #expect(parseStudentNames("\u{2013} DURAND Zoé\n\u{2014}PETIT Tom\n\u{2013}\nLE GOFF Jean\u{2013}Paul")
+          == ["DURAND Zoé", "PETIT Tom", "LE GOFF Jean\u{2013}Paul"])
+}
