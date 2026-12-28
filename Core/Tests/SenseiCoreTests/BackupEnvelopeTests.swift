@@ -85,7 +85,8 @@ func newerEnvelopeIsReportedWhateverItsShape(_ text: String) {
 }
 
 @Test func copyTellsWhetherItWasVerified() {
-  let text = { backupCopyText(day("2026-12-01"), isVerified: $0, calendar: paris) }
-  #expect(text(true) == "Copie du mardi 1er décembre 2026 · Vérifiée")
-  #expect(text(false) == "Copie du mardi 1er décembre 2026 · Non vérifiée")
+  let text = { backupCopyText(day("2026-12-01"), $0, calendar: paris) }
+  #expect(text(.verified) == "Copie du mardi 1er décembre 2026 · Vérifiée")
+  #expect(text(.unverified) == "Copie du mardi 1er décembre 2026 · Non vérifiée")
+  #expect(text(.restored) == "Données reprises de la copie du mardi 1er décembre 2026")
 }

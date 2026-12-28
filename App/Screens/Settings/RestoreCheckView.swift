@@ -6,8 +6,8 @@ import SwiftUI
 struct CheckedBackup {
     let file: BackupFileContent
     let device: BackupCounts
-    /// The key typed to open the file, or nil when the one of the device did.
-    let typedKey: RecoveryKey?
+    /// The key typed to open the file, when this device has none of its own.
+    let keyToKeep: RecoveryKey?
 }
 
 /// The last step before a restore: what the file holds, next to what it replaces.

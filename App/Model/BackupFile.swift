@@ -14,6 +14,9 @@ struct PreparedBackup: Sendable {
     let file: Data
 }
 
+/// Far more than years of data: a larger file is not a backup of this app.
+let maximumBackupSize = 50_000_000
+
 /// Encrypts the data, then opens the result: a file that could not be restored is
 /// worse than an error.
 func prepareBackup(_ content: BackupContent, createdAt: Date, key: RecoveryKey) async throws -> PreparedBackup {
@@ -21,7 +24,7 @@ func prepareBackup(_ content: BackupContent, createdAt: Date, key: RecoveryKey) 
     _ = try decodeBackupFile(plain)
     let backup = PreparedBackup(
         createdAt: createdAt, key: key, plain: plain, file: try BackupCipher.seal(plain, with: key))
-    guard try holds(backup, in: backup.file) else { throw BackupError.corrupt }
+    guard backup.file.count <= maximumBackupSize, try holds(backup, in: backup.file) else { throw BackupError.corrupt }
     return backup
 }
 
@@ -47,8 +50,9 @@ enum ReadBackup: Sendable {
     case encrypted(BackupEnvelope)
 }
 
-func readBackup(at url: URL) async throws -> ReadBackup {
-    let data = try await readBackupFile(at: url)
+/// A file that is too large is refused without being read.
+func readBackup(at url: URL, maximumSize: Int = maximumBackupSize) async throws -> ReadBackup {
+    let data = try await readBackupFile(at: url, maximumSize: maximumSize)
     switch try backupFileKind(data) {
     case .plain: return .plain(try decodeBackupFile(data))
     case .encrypted(let envelope): return .encrypted(envelope)
@@ -58,6 +62,38 @@ func readBackup(at url: URL) async throws -> ReadBackup {
 /// Throws `BackupCipherError.wrongKey` when another key made the file.
 func openBackup(_ envelope: BackupEnvelope, with key: RecoveryKey) async throws -> BackupFileContent {
     try decodeBackupFile(BackupCipher.open(envelope, with: key))
+}
+
+/// Why the key of a file has to be typed.
+enum KeyRequest: Equatable, Sendable {
+    /// This device has no key: it keeps the one that opens the file.
+    case noDeviceKey
+    case otherKey
+    /// Nothing tells whether this device has a key: the typed one is not kept.
+    case unreadableDeviceKey
+}
+
+enum OpenedBackup: Sendable {
+    case opened(BackupFileContent)
+    case needsKey(KeyRequest)
+}
+
+/// Tries the key of the device first. One that cannot be read does not prevent a
+/// restore, as the key of the file can be typed.
+@MainActor func openBackup(_ envelope: BackupEnvelope, on device: DeviceKey) async throws -> OpenedBackup {
+    let key: RecoveryKey?
+    do {
+        key = try device.read()
+    } catch {
+        logFailure("Recovery key", error)
+        return .needsKey(.unreadableDeviceKey)
+    }
+    guard let key else { return .needsKey(.noDeviceKey) }
+    do {
+        return .opened(try await openBackup(envelope, with: key))
+    } catch BackupCipherError.wrongKey {
+        return .needsKey(.otherKey)
+    }
 }
 
 /// Restores the file in a database in memory, never in the real one, and compares
@@ -85,16 +121,30 @@ func rehearseRestore(_ file: BackupFileContent) async throws {
 }
 
 /// In iCloud Drive or another service, the file may first have to be downloaded.
-func readBackupFile(at url: URL) async throws -> Data {
-    try coordinatedContents(of: url)
+func readBackupFile(at url: URL, maximumSize: Int = maximumBackupSize) async throws -> Data {
+    try coordinatedContents(of: url, maximumSize: maximumSize)
 }
 
-private func coordinatedContents(of url: URL) throws -> Data {
+private func coordinatedContents(of url: URL, maximumSize: Int) throws -> Data {
+    // Before the coordination, which may download it.
+    try refuse(url, over: maximumSize)
     var coordinationError: NSError?
     var contents: Result<Data, any Error> = .failure(CocoaError(.fileReadUnknown))
     NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { url in
-        contents = Result { try Data(contentsOf: url) }
+        contents = Result {
+            try refuse(url, over: maximumSize)
+            return try Data(contentsOf: url)
+        }
     }
     if let coordinationError { throw coordinationError }
     return try contents.get()
+}
+
+/// A size that cannot be told is not a reason to refuse: reading will tell.
+private func refuse(_ url: URL, over maximumSize: Int) throws {
+    var url = url
+    url.removeAllCachedResourceValues()
+    if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > maximumSize {
+        throw BackupError.corrupt
+    }
 }

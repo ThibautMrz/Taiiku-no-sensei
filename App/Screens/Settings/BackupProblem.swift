@@ -60,3 +60,17 @@ enum BackupProblem: CaseIterable {
         return "\(cause) Tes données actuelles sont conservées."
     }
 }
+
+/// Why a typed key opened nothing.
+enum TypedKeyProblem {
+    case incomplete
+    case wrong
+
+    var message: String {
+        switch self {
+        case .incomplete: "Cette clé n'est pas complète : elle a 8 groupes de 4 caractères."
+        // A damaged file can look the same as a wrong key.
+        case .wrong: "Cette clé n'ouvre pas ce fichier. Vérifie-la. Si elle est juste, le fichier est abîmé."
+        }
+    }
+}

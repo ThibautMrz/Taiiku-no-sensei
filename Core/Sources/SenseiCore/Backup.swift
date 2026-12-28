@@ -246,9 +246,23 @@ public func backupReminderText(last: Date?, now: Date, hasData: Bool, calendar: 
 
 public let noBackupText = "Aucune sauvegarde pour le moment"
 
-/// The last copy. It is verified only when the written file was read again.
-public func backupCopyText(_ date: Date, isVerified: Bool, calendar: Calendar) -> String {
-    "Copie du \(fullDayText(date, calendar: calendar)) · \(isVerified ? "Vérifiée" : "Non vérifiée")"
+public enum LastCopy: Equatable, Sendable {
+    /// Written by this device, then read again.
+    case verified
+    /// Written by this device, but not read again.
+    case unverified
+    /// The data comes from this copy, and none was written since.
+    case restored
+}
+
+/// The line about the last copy, by its date.
+public func backupCopyText(_ date: Date, _ copy: LastCopy, calendar: Calendar) -> String {
+    let day = fullDayText(date, calendar: calendar)
+    return switch copy {
+    case .verified: "Copie du \(day) · Vérifiée"
+    case .unverified: "Copie du \(day) · Non vérifiée"
+    case .restored: "Données reprises de la copie du \(day)"
+    }
 }
 
 /// How much a backup or a device holds, to compare them before a restore.

@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 struct RecoveryKeyView: View {
     let key: RecoveryKey
     let isBusy: Bool
+    /// The slow work under way, in words.
+    let activity: String?
     let confirm: (@MainActor () -> Void)?
     let cancel: @MainActor () -> Void
 
@@ -18,11 +20,12 @@ struct RecoveryKeyView: View {
     private static let minutesInPasteboard = 3
 
     init(
-        key: RecoveryKey, isBusy: Bool, confirm: (@MainActor () -> Void)?,
+        key: RecoveryKey, isBusy: Bool, activity: String?, confirm: (@MainActor () -> Void)?,
         cancel: @escaping @MainActor () -> Void
     ) {
         self.key = key
         self.isBusy = isBusy
+        self.activity = activity
         self.confirm = confirm
         self.cancel = cancel
     }
@@ -102,6 +105,7 @@ struct RecoveryKeyView: View {
             if isWrong {
                 KeyError("Ce n'est pas le dernier groupe de la clé.")
             }
+            if let activity { ProgressView(activity) }
         } header: {
             Text("Note la clé, puis tape son dernier groupe de 4 caractères").textCase(nil)
         }
@@ -130,15 +134,20 @@ struct RecoveryKeyView: View {
 
 /// Asks for the key of a file made with another one.
 struct RecoveryKeyEntryView: View {
+    let request: KeyRequest
     /// Returns false when the key does not open the file.
     let open: @MainActor (RecoveryKey) async -> Bool
     let cancel: @MainActor () -> Void
 
     @State private var typed = ""
-    @State private var problem: String?
+    @State private var problem: TypedKeyProblem?
     @State private var isOpening = false
 
-    init(open: @escaping @MainActor (RecoveryKey) async -> Bool, cancel: @escaping @MainActor () -> Void) {
+    init(
+        request: KeyRequest, open: @escaping @MainActor (RecoveryKey) async -> Bool,
+        cancel: @escaping @MainActor () -> Void
+    ) {
+        self.request = request
         self.open = open
         self.cancel = cancel
     }
@@ -154,10 +163,10 @@ struct RecoveryKeyEntryView: View {
                     .onChange(of: typed) { problem = nil }
                     .accessibilityLabel("Clé de récupération du fichier")
                     .accessibilityIdentifier("file-key")
-                if let problem { KeyError(problem) }
+                if let problem { KeyError(problem.message) }
                 if isOpening { ProgressView("Contrôle du fichier…") }
             } header: {
-                Text("Ce fichier a été créé avec une autre clé").textCase(nil)
+                Text(reason).textCase(nil).accessibilityIdentifier("key-reason")
             } footer: {
                 Text(
                     "Tape ou colle la clé de récupération de l'appareil qui a créé le fichier. "
@@ -180,16 +189,24 @@ struct RecoveryKeyEntryView: View {
         }
     }
 
+    private var reason: String {
+        switch request {
+        case .noDeviceKey: "Cet appareil n'a pas encore de clé"
+        case .otherKey: "Ce fichier a été créé avec une autre clé"
+        case .unreadableDeviceKey: "La clé de cet appareil n'a pas pu être lue"
+        }
+    }
+
     private func tryKey() {
         guard let key = RecoveryKey(text: typed) else {
-            problem = "Cette clé n'est pas complète : elle a 8 groupes de 4 caractères."
+            problem = .incomplete
             return
         }
         isOpening = true
         Task {
             let isRight = await open(key)
             isOpening = false
-            if !isRight { problem = "Cette clé n'ouvre pas ce fichier." }
+            if !isRight { problem = .wrong }
         }
     }
 }

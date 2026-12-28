@@ -358,6 +358,47 @@ struct BackupServiceTests {
         }
     }
 
+    /// One byte more than allowed, and the file is refused though it is a good one.
+    @Test func aFileThatIsTooLargeIsRefused() async throws {
+        let backup = try await prepareBackup(service.content(), createdAt: now, key: key)
+        try await withFile(backup.file) { url in
+            _ = try await readBackup(at: url, maximumSize: backup.file.count)
+            await #expect(throws: BackupError.corrupt) {
+                _ = try await readBackup(at: url, maximumSize: backup.file.count - 1)
+            }
+        }
+        #expect(maximumBackupSize == 50_000_000)
+    }
+
+    /// The key of the device, then the reason to ask for that of the file.
+    @Test func theKeyOfTheFileIsAskedForOnlyWhenNeeded() async throws {
+        let backup = try await prepareBackup(service.content(), createdAt: now, key: key)
+        let envelope = try envelope(of: backup.file)
+        func request(_ store: any RecoveryKeyStore) async throws -> KeyRequest? {
+            switch try await openBackup(envelope, on: DeviceKey(store: store)) {
+            case .opened(let file):
+                #expect(file.createdAt == now)
+                return nil
+            case .needsKey(let request): return request
+            }
+        }
+
+        #expect(try await request(InMemoryRecoveryKeyStore(key)) == nil)
+        #expect(try await request(InMemoryRecoveryKeyStore(otherKey)) == .otherKey)
+        #expect(try await request(InMemoryRecoveryKeyStore()) == .noDeviceKey)
+        // A backup is refused then, but not a restore.
+        let unreadable = UnreadableRecoveryKeyStore()
+        #expect(throws: (any Error).self) { try DeviceKey(store: unreadable).readOrCreate() }
+        #expect(try await request(unreadable) == .unreadableDeviceKey)
+        #expect(try await openBackup(envelope, with: key).createdAt == now)
+
+        // The right key does not hide that the content is damaged.
+        let damaged = BackupEnvelope(
+            salt: envelope.salt, keyCheck: envelope.keyCheck, sealed: Data(envelope.sealed.dropLast()))
+        let device = DeviceKey(store: InMemoryRecoveryKeyStore(try key))
+        await #expect(throws: BackupCipherError.damaged) { _ = try await openBackup(damaged, on: device) }
+    }
+
     // MARK: Trial in memory
 
     @Test func theTrialLeavesTheRealDataAlone() async throws {
@@ -453,6 +494,13 @@ struct BackupServiceTests {
         #expect(BackupProblem.damaged.message.contains("abîmé"))
     }
 
+    /// A damaged salt looks like a wrong key.
+    @Test func aWrongKeyMayAlsoBeADamagedFile() {
+        #expect(TypedKeyProblem.wrong.message.contains("n'ouvre pas ce fichier"))
+        #expect(TypedKeyProblem.wrong.message.contains("le fichier est abîmé"))
+        #expect(TypedKeyProblem.incomplete.message.contains("pas complète"))
+    }
+
     @Test func noSpaceLeftHasItsOwnMessage() {
         let causes: [any Error] = [
             CocoaError(.fileWriteOutOfSpace), POSIXError(.ENOSPC),
@@ -469,21 +517,41 @@ struct BackupServiceTests {
 }
 
 struct LastBackupTests {
-    /// The copy is called verified when both dates are the same.
-    @Test func anotherCopyIsNotVerifiedByTheOneBefore() throws {
+    @Test func theLineFollowsCopiesChecksAndRestores() throws {
         let name = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let isVerified = { defaults.double(forKey: "last") == defaults.double(forKey: "verified") }
-        let first = Date.now
-        LastBackup.record(first, in: defaults, key: "last")
-        #expect(!isVerified())
-        LastBackup.record(first, in: defaults, key: "verified")
-        #expect(isVerified())
-        LastBackup.record(first.addingTimeInterval(1), in: defaults, key: "last")
-        #expect(!isVerified())
+        func value(_ key: String) -> Double? { defaults.object(forKey: key) as? Double }
+        func state() throws -> LastCopy {
+            LastBackup.state(
+                last: try #require(value("last")), verified: value(LastBackup.verifiedKey(for: "last")),
+                restored: value(LastBackup.restoredKey(for: "last")))
+        }
+        let first = Date(timeIntervalSinceReferenceDate: 1000)
+        let now = first.addingTimeInterval(500)
+
+        LastBackup.recordCopy(of: first, in: defaults, key: "last")
+        #expect(try state() == .unverified)
+        LastBackup.recordCheck(of: first, in: defaults, key: "last")
+        #expect(try state() == .verified)
+        LastBackup.recordCopy(of: first.addingTimeInterval(1), in: defaults, key: "last")
+        #expect(try state() == .unverified)
+
+        // The very copy verified above: its data was taken back all the same.
+        LastBackup.recordRestore(of: first, now: now, in: defaults, key: "last")
+        #expect(try state() == .restored)
+        #expect(value("last") == 1000)
+        // Until the next copy, even one of the same date.
+        LastBackup.recordCopy(of: first, in: defaults, key: "last")
+        #expect(try state() != .restored)
+        // From a device whose clock is ahead.
+        LastBackup.recordRestore(of: now.addingTimeInterval(60), now: now, in: defaults, key: "last")
+        #expect(try state() == .restored)
+        #expect(value("last") == 1500)
+
         // A view would not follow a key with a dot.
-        #expect(LastBackup.verifiedKey != LastBackup.key && !LastBackup.verifiedKey.contains("."))
+        let keys = [LastBackup.key, LastBackup.verifiedKey, LastBackup.restoredKey]
+        #expect(Set(keys).count == 3 && !keys.contains { $0.contains(".") })
     }
 
     @Test func aRestoreTakesTheDateOfTheFile() {

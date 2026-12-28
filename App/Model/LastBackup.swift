@@ -1,4 +1,5 @@
 import Foundation
+import SenseiCore
 
 /// When the last backup file was written. It belongs to this device and not to
 /// the data, so it is kept in the settings of the app, in seconds.
@@ -11,13 +12,39 @@ enum LastBackup {
         return "lastBackup"
     }()
 
-    /// The date of the last copy read again once written. Another copy, or a
-    /// restore, has another date: it is then no longer verified.
-    static let verifiedKey = key + "Verified"
+    /// The date of the last copy read again once written. Another copy has another
+    /// date: it is then no longer verified.
+    static let verifiedKey = verifiedKey(for: key)
+    /// The date of the copy the data comes from, until another one is written.
+    static let restoredKey = restoredKey(for: key)
 
-    /// Once the file is written: only this counts for the reminder.
-    static func record(_ date: Date, in defaults: UserDefaults = .standard, key: String = LastBackup.key) {
+    static func verifiedKey(for key: String) -> String { key + "Verified" }
+    static func restoredKey(for key: String) -> String { key + "Restored" }
+
+    /// Once the file is written.
+    static func recordCopy(of date: Date, in defaults: UserDefaults = .standard, key: String = LastBackup.key) {
         defaults.set(date.timeIntervalSinceReferenceDate, forKey: key)
+        defaults.removeObject(forKey: restoredKey(for: key))
+    }
+
+    /// Once the written file was read again.
+    static func recordCheck(of date: Date, in defaults: UserDefaults = .standard, key: String = LastBackup.key) {
+        defaults.set(date.timeIntervalSinceReferenceDate, forKey: verifiedKey(for: key))
+    }
+
+    /// The data is that of the file, and so is the date of the last backup.
+    static func recordRestore(
+        of fileDate: Date, now: Date, in defaults: UserDefaults = .standard, key: String = LastBackup.key
+    ) {
+        let date = seconds(restoring: fileDate, now: now)
+        defaults.set(date, forKey: restoredKey(for: key))
+        defaults.set(date, forKey: key)
+    }
+
+    /// What is known of the copy made at `last`, from the three dates kept.
+    static func state(last: Double, verified: Double?, restored: Double?) -> LastCopy {
+        if restored == last { return .restored }
+        return verified == last ? .verified : .unverified
     }
 
     static func date(_ seconds: Double?) -> Date? {

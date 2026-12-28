@@ -88,6 +88,7 @@ struct RecoveryKeyStoreTests {
         #expect(try demo.read()?.text == DemoRecoveryKey.text)
         #expect(demo.isConfirmed)
         #expect(try device("-demo-keep", "-other-key")?.read()?.text == DemoRecoveryKey.otherText)
+        #expect(try device("-demo", "-unreadable-key")?.store is UnreadableRecoveryKeyStore)
         let new = try #require(try device("-demo", "-no-key"))
         #expect(try new.read() == nil)
         #expect(!new.isConfirmed)

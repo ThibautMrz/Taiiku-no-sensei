@@ -90,6 +90,7 @@ final class BackupTests: UITestCase {
         XCTAssertGreaterThanOrEqual(app.buttons["confirm-restore"].frame.height, 44)
         tap(app.buttons["confirm-restore"])
         waitForSuccess("Sauvegarde restaurée.", in: app)
+        XCTAssertTrue(app.staticTexts["last-backup"].label.hasPrefix("Données reprises de la copie du "))
         capture("sauvegarde-restauree")
         closeBackup(in: app)
 
@@ -144,6 +145,7 @@ final class BackupTests: UITestCase {
         tap(app.buttons["open-file"])
         XCTAssertTrue(error.waitForExistence(timeout: 10))
         XCTAssertTrue(error.label.contains("n'ouvre pas ce fichier"))
+        XCTAssertTrue(error.label.contains("le fichier est abîmé"))
         capture("sauvegarde-cle-erronee")
         type(deletion(1) + "p", in: field, of: app)
         tap(app.buttons["open-file"])
@@ -169,6 +171,29 @@ final class BackupTests: UITestCase {
         XCTAssertTrue(app.staticTexts["recovery-key"].waitForNonExistence(timeout: 10))
         closeBackup(in: app)
         XCTAssertTrue(student("Élève B", in: app).waitForExistence(timeout: 10))
+    }
+
+    /// No copy can be made, but a file still opens with its key.
+    func testRestoreWhenTheDeviceKeyCannotBeRead() {
+        var app = launch("-demo", "-backup-file")
+        openBackup(in: app)
+        createBackup(in: app)
+        app.terminate()
+
+        app = launch("-demo-keep", "-unreadable-key", "-backup-file")
+        openBackup(in: app)
+        tap(app.buttons["create-backup"])
+        waitForProblem("Clé de récupération indisponible", "n'a pas pu être lue", in: app)
+        tap(app.buttons["restore-backup"])
+        let field = element("file-key", in: app)
+        tap(field)
+        closeKeyboardTip(app)
+        type(key, in: field, of: app)
+        tap(app.buttons["open-file"])
+        tap(app.buttons["confirm-restore"])
+        // No word of a key that could not be kept: it was not meant to be.
+        waitForSuccess("Sauvegarde restaurée.", in: app)
+        XCTAssertFalse(element("backup-success", in: app).label.contains("clé"))
     }
 
     func testDamagedFileIsRefused() {

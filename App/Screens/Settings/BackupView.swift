@@ -16,6 +16,7 @@ struct BackupView: View {
     @Query private var groups: [StudentGroup]
     @AppStorage(LastBackup.key) private var lastBackup: Double?
     @AppStorage(LastBackup.verifiedKey) private var lastVerified: Double?
+    @AppStorage(LastBackup.restoredKey) private var lastRestored: Double?
 
     @State private var path: [Step] = []
     /// Kept only while the system asks where to write it.
@@ -34,8 +35,8 @@ struct BackupView: View {
             /// The key of this device, to note before the first backup.
             case newKey(RecoveryKey)
             case key(RecoveryKey)
-            /// A file that the key of this device does not open.
-            case fileKey(BackupEnvelope)
+            /// A file whose own key has to be typed.
+            case fileKey(BackupEnvelope, KeyRequest)
             case check(CheckedBackup)
         }
 
@@ -112,15 +113,17 @@ struct BackupView: View {
         switch step.content {
         case .newKey(let key):
             RecoveryKeyView(
-                key: key, isBusy: activity != nil || isExporting,
+                key: key, isBusy: activity != nil || isExporting, activity: activity,
                 confirm: {
                     DeviceKey.current.confirm()
                     export(with: key)
                 }, cancel: { path = [] })
         case .key(let key):
-            RecoveryKeyView(key: key, isBusy: false, confirm: nil, cancel: { path = [] })
-        case .fileKey(let envelope):
-            RecoveryKeyEntryView(open: { await open(envelope, with: $0, from: step) }, cancel: { path = [] })
+            RecoveryKeyView(key: key, isBusy: false, activity: nil, confirm: nil, cancel: { path = [] })
+        case .fileKey(let envelope, let request):
+            RecoveryKeyEntryView(
+                request: request, open: { await open(envelope, with: $0, for: request, from: step) },
+                cancel: { path = [] })
         case .check(let backup):
             RestoreCheckView(backup: backup, restore: { restore(backup) }, cancel: { path = [] })
         }
@@ -193,7 +196,8 @@ struct BackupView: View {
 
     private var lastBackupText: String {
         guard let lastBackup, let date = LastBackup.date(lastBackup) else { return noBackupText }
-        return backupCopyText(date, isVerified: lastVerified == lastBackup, calendar: .current)
+        let copy = LastBackup.state(last: lastBackup, verified: lastVerified, restored: lastRestored)
+        return backupCopyText(date, copy, calendar: .current)
     }
 
     // MARK: Backup
@@ -265,7 +269,7 @@ struct BackupView: View {
         switch result {
         case .success(let url):
             guard let written else { return }
-            LastBackup.record(written.createdAt)
+            LastBackup.recordCopy(of: written.createdAt)
             verify(written, at: url)
         case .failure(let error):
             if isCancellation(error) { return }
@@ -280,7 +284,7 @@ struct BackupView: View {
         Task {
             let isRight = await isVerified(written, writtenAt: url)
             if isScoped { url.stopAccessingSecurityScopedResource() }
-            if isRight { LastBackup.record(written.createdAt, key: LastBackup.verifiedKey) }
+            if isRight { LastBackup.recordCheck(of: written.createdAt) }
             activity = nil
             notice =
                 isRight
@@ -327,42 +331,26 @@ struct BackupView: View {
                 }
                 switch read {
                 case .plain(let file):
-                    try await check(file, typedKey: nil, from: nil)
+                    try await check(file, keyToKeep: nil, from: nil)
                 case .encrypted(let envelope):
-                    guard let key = try deviceKey() else {
-                        path = [Step(.fileKey(envelope))]
-                        return
-                    }
-                    do {
-                        try await check(openBackup(envelope, with: key), typedKey: nil, from: nil)
-                    } catch BackupCipherError.wrongKey {
-                        path = [Step(.fileKey(envelope))]
+                    switch try await openBackup(envelope, on: .current) {
+                    case .opened(let file): try await check(file, keyToKeep: nil, from: nil)
+                    case .needsKey(let request): path = [Step(.fileKey(envelope, request))]
                     }
                 }
-            } catch is KeyUnavailable {
-                // Already told.
             } catch {
                 fail(BackupProblem(reading: error), error)
             }
         }
     }
 
-    private struct KeyUnavailable: Error {}
-
-    /// A key that cannot be read is told as such: it does not mean there is none.
-    private func deviceKey() throws -> RecoveryKey? {
-        do {
-            return try DeviceKey.current.read()
-        } catch {
-            fail(.keyUnavailable, error)
-            throw KeyUnavailable()
-        }
-    }
-
     /// False when this is not the key of the file.
-    private func open(_ envelope: BackupEnvelope, with key: RecoveryKey, from step: Step) async -> Bool {
+    private func open(
+        _ envelope: BackupEnvelope, with key: RecoveryKey, for request: KeyRequest, from step: Step
+    ) async -> Bool {
         do {
-            try await check(openBackup(envelope, with: key), typedKey: key, from: step)
+            let file = try await openBackup(envelope, with: key)
+            try await check(file, keyToKeep: request == .noDeviceKey ? key : nil, from: step)
         } catch BackupCipherError.wrongKey {
             return false
         } catch {
@@ -375,11 +363,11 @@ struct BackupView: View {
 
     /// Tries the restore elsewhere, then shows what it would replace. Nothing is
     /// shown when the page that asked was left meanwhile.
-    private func check(_ file: BackupFileContent, typedKey: RecoveryKey?, from step: Step?) async throws {
+    private func check(_ file: BackupFileContent, keyToKeep: RecoveryKey?, from step: Step?) async throws {
         try await rehearseRestore(file)
         guard path.last == step else { return }
         let device = try BackupService(context: context).counts()
-        path.append(Step(.check(CheckedBackup(file: file, device: device, typedKey: typedKey))))
+        path.append(Step(.check(CheckedBackup(file: file, device: device, keyToKeep: keyToKeep))))
     }
 
     private func restore(_ backup: CheckedBackup) {
@@ -391,10 +379,9 @@ struct BackupView: View {
             fail(.notRestored, error)
             return
         }
-        // The data is that of the file, and so is the date of the last backup.
-        lastBackup = LastBackup.seconds(restoring: backup.file.createdAt, now: .now)
+        LastBackup.recordRestore(of: backup.file.createdAt, now: .now)
         notice = Notice(kind: .success, text: "Sauvegarde restaurée.")
-        if let key = backup.typedKey {
+        if let key = backup.keyToKeep {
             do {
                 try DeviceKey.current.adopt(key)
             } catch {
