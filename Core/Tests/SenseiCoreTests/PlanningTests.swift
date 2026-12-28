@@ -51,3 +51,10 @@ import Testing
   #expect(firstOverlap(of: .init(start: day("2026-12-15"), end: day("2027-01-20"))!, in: [a], calendar: paris) == 0)
   #expect(firstOverlap(of: .init(start: day("2026-12-16"), end: day("2027-01-20"))!, in: [a], calendar: paris) == nil)
 }
+
+@Test func schoolYearChangesOnTheFirstOfAugust() {
+  #expect(defaultSchoolYear(on: day("2026-07-31"), calendar: paris) == "2025-2026")
+  #expect(defaultSchoolYear(on: day("2026-08-01"), calendar: paris) == "2026-2027")
+  #expect(defaultSchoolYear(on: day("2026-12-28"), calendar: paris) == "2026-2027")
+  #expect(defaultSchoolYear(on: day("2027-01-01"), calendar: paris) == "2026-2027")
+}

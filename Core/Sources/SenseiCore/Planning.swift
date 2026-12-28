@@ -31,3 +31,11 @@ public func firstOverlap(of range: DayRange, in others: [DayRange], calendar: Ca
             && calendar.compare(other.start, to: range.end, toGranularity: .day) != .orderedDescending
     }
 }
+
+/// The school year to propose on `date`, such as "2026-2027". The new one is
+/// proposed from the 1st of August.
+public func defaultSchoolYear(on date: Date, calendar: Calendar) -> String {
+    let year = calendar.component(.year, from: date)
+    let first = calendar.component(.month, from: date) >= 8 ? year : year - 1
+    return "\(first)-\(first + 1)"
+}
