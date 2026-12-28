@@ -68,14 +68,7 @@ enum StoreError: Error, Equatable {
         let recorded = (sequence.sessions ?? []).flatMap { $0.attendances ?? [] }.compactMap(\.student)
         let byID = Dictionary(
             (members + recorded).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return byID.values
-            .sorted { first, second in
-                switch first.fullName.localizedStandardCompare(second.fullName) {
-                case .orderedAscending: true
-                case .orderedDescending: false
-                case .orderedSame: first.id.uuidString < second.id.uuidString
-                }
-            }
+        return byID.values.sortedByName()
     }
 
     // MARK: Sequences
