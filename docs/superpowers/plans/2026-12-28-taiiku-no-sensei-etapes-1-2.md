@@ -2,7 +2,9 @@
 
 28 déc. 2026 · @Thibaut
 
-Ce plan contient 10 tâches. À la fin, Taiiku no Sensei est installée sur l’iPad avec les classes, les groupes, les séquences simples, les absences, les oublis, les dispenses et la sauvegarde.
+Ce plan contient 17 tâches. Les tâches 11 à 17 viennent du [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md), lots A et B. Elles passent avant la tâche 10. Les lots C à F sont dans la feuille de route.
+
+Pour les tâches 1 à 10 : À la fin, Taiiku no Sensei est installée sur l’iPad avec les classes, les groupes, les séquences simples, les absences, les oublis, les dispenses et la sauvegarde.
 
 ## Résumé pour Thibaut
 
@@ -15,7 +17,7 @@ Ce plan contient 10 tâches. À la fin, Taiiku no Sensei est installée sur l’
 
 Tes actions :
 
-1. Avant la tâche 1 : autorise la création d’un dépôt GitHub privé nommé `sensei`.
+1. Fait : le dépôt privé `ThibautMrz/Taiiku-no-sensei` existe.
 2. Avant la tâche 10 : crée le compte développeur Apple. Fais-le seulement si les captures te conviennent.
 3. Avant d’entrer de vrais élèves : ta femme demande l’avis du lycée sur la protection des données.
 
@@ -78,14 +80,14 @@ Le reste du document s’adresse au constructeur.
 
 **Produit :** l’argument de lancement `-demo`, qui remet à zéro une base de test séparée et la remplit de données fictives. L’argument -demo-keep rouvre cette base sans l’effacer. La fonction de test `capture(_ name: String)`, qui ajoute une capture au résultat.
 
-- [ ] Copier la conception et ce plan en Markdown dans `docs/superpowers/specs/` et `docs/superpowers/plans/`.
-- [ ] Écrire `ScreenshotTests.testHome` : lancer avec `-demo`, vérifier que `app.staticTexts["Taiiku no Sensei"].exists` est vrai, puis appeler `capture("accueil")`.
-- [ ] Écrire `project.yml` avec les cibles `Sensei`, `SenseiTests` et `SenseiUITests`, et le paquet local `Core`.
-- [ ] Écrire `pick-simulator.sh <iPad|iPhone>`. Il affiche l’identifiant du premier simulateur disponible de cette famille, lu avec `xcrun simctl list devices available -j`. Il échoue si la liste est vide.
-- [ ] Écrire `core.yml` : sur chaque envoi, `swift test --package-path Core` sur `ubuntu-latest`.
-- [ ] Écrire `app.yml` : à la demande et sur chaque demande de fusion, sur `macos-latest`. Il installe XcodeGen, génère le projet, lance `xcodebuild test` sur un iPad puis un iPhone, extrait les captures du fichier `.xcresult` et les publie sous le nom `captures`.
-- [ ] Vérifier : les deux automatisations sont vertes et `captures` contient une image iPad et une image iPhone.
-- [ ] Noter la durée de Mac utilisée dans `README.md`, puis valider le code : `chore: socle et compilation en ligne`.
+- [x] Copier la conception et ce plan en Markdown dans `docs/superpowers/specs/` et `docs/superpowers/plans/`.
+- [x] Écrire `ScreenshotTests.testHome` : lancer avec `-demo`, vérifier que `app.staticTexts["Taiiku no Sensei"].exists` est vrai, puis appeler `capture("accueil")`.
+- [x] Écrire `project.yml` avec les cibles `Sensei`, `SenseiTests` et `SenseiUITests`, et le paquet local `Core`.
+- [x] Écrire `pick-simulator.sh <iPad|iPhone>`. Il affiche l’identifiant du premier simulateur disponible de cette famille, lu avec `xcrun simctl list devices available -j`. Il échoue si la liste est vide.
+- [x] Écrire `core.yml` : sur chaque envoi, `swift test --package-path Core` sur `ubuntu-latest`.
+- [x] Écrire `app.yml` : à la demande et sur chaque demande de fusion, sur `macos-latest`. Il installe XcodeGen, génère le projet, lance `xcodebuild test` sur un iPad puis un iPhone, extrait les captures du fichier `.xcresult` et les publie sous le nom `captures`.
+- [x] Vérifier : les deux automatisations sont vertes et `captures` contient une image iPad et une image iPhone.
+- [x] Noter la durée de Mac utilisée dans `README.md`, puis valider le code : `chore: socle et compilation en ligne`.
 
 ## Task 2: règles de présence
 
@@ -116,7 +118,7 @@ public struct AttendanceTotals: Equatable, Sendable {
 }
 ```
 
-- [ ] Écrire les tests. `day("2026-12-01")` est une fonction d’aide qui donne ce jour à Paris.
+- [x] Écrire les tests. `day("2026-12-01")` est une fonction d’aide qui donne ce jour à Paris.
 
 ```swift
 @Test func absentNeverKeepsForgottenKit() {
@@ -141,9 +143,9 @@ public struct AttendanceTotals: Equatable, Sendable {
 }
 ```
 
-- [ ] Lancer `swift test --package-path Core`. Résultat attendu : échec, types inconnus.
-- [ ] Écrire `Attendance.swift` avec les signatures ci-dessus. `init` retire l’oubli si le statut est `absent`.
-- [ ] Relancer les tests. Résultat attendu : succès. Valider : `feat(core): règles de présence`.
+- [x] Lancer `swift test --package-path Core`. Résultat attendu : échec, types inconnus.
+- [x] Écrire `Attendance.swift` avec les signatures ci-dessus. `init` retire l’oubli si le statut est `absent`.
+- [x] Relancer les tests. Résultat attendu : succès. Valider : `feat(core): règles de présence`.
 
 ## Task 3: listes d’élèves et dates
 
@@ -162,7 +164,7 @@ public func currentSequenceIndex(_ ranges: [DayRange], today: Date, calendar: Ca
 public func firstOverlap(of range: DayRange, in others: [DayRange], calendar: Calendar) -> Int?
 ```
 
-- [ ] Écrire les tests.
+- [x] Écrire les tests.
 
 ```swift
 @Test func cleansPastedList() {
@@ -190,9 +192,9 @@ public func firstOverlap(of range: DayRange, in others: [DayRange], calendar: Ca
 }
 ```
 
-- [ ] Ajouter `currentSequenceUsesSameOrder` : `currentSequenceIndex` choisit la séquence qui contient aujourd’hui, sinon la dernière terminée, sinon la première à venir.
-- [ ] Lancer les tests et constater l’échec. Écrire les fonctions. Relancer et constater le succès.
-- [ ] Valider : `feat(core): listes d'élèves et dates`.
+- [x] Ajouter `currentSequenceUsesSameOrder` : `currentSequenceIndex` choisit la séquence qui contient aujourd’hui, sinon la dernière terminée, sinon la première à venir.
+- [x] Lancer les tests et constater l’échec. Écrire les fonctions. Relancer et constater le succès.
+- [x] Valider : `feat(core): listes d'élèves et dates`.
 
 Les vacances ne sont pas connues de l’appli. La professeure supprime ou déplace les dates concernées.
 
@@ -249,8 +251,8 @@ enum StoreError: Error, Equatable { case overlap(title: String, end: Date) }
 - `needsValidation` est vrai si le jour de la séance est avant aujourd’hui et si la séance n’est pas validée.
 - `createSequence` lève `StoreError.overlap` si la même classe ou le même groupe suit déjà une séquence à ces dates.
 
-* [ ] Écrire `ModelRulesTests.schemaFitsCloudKit` : pour chaque entité de `Schema`, chaque attribut non facultatif a une valeur par défaut, aucun attribut n’est unique et chaque relation est facultative.
-* [ ] Écrire les tests de `SenseiStore`, avec une base en mémoire.
+* [x] Écrire `ModelRulesTests.schemaFitsCloudKit` : pour chaque entité de `Schema`, chaque attribut non facultatif a une valeur par défaut, aucun attribut n’est unique et chaque relation est facultative.
+* [x] Écrire les tests de `SenseiStore`, avec une base en mémoire.
 
 ```swift
 @Test func lateStudentHasNoMarkInValidatedSession() throws {
@@ -280,10 +282,10 @@ enum StoreError: Error, Equatable { case overlap(title: String, end: Date) }
 }
 ```
 
-- [ ] Ajouter `overlapIsRefused`, `sameDatesAllowedForAnotherClass`, `archivedStudentKeepsHistory`, `todayIsNotLate` et `yesterdayNeedsValidation`.
-- [ ] Lancer `app.yml` et constater l’échec. Écrire les modèles et `SenseiStore`. Relancer et constater le succès.
-- [ ] Écrire `DemoData.load(into:)` : la classe « 2de 4 » avec 28 élèves fictifs, la classe « Tle 6 », un groupe « Groupe badminton » mixte, une séquence de 6 séances dont 3 passées et 1 à valider.
-- [ ] Valider : `feat: base de données`.
+- [x] Ajouter `overlapIsRefused`, `sameDatesAllowedForAnotherClass`, `archivedStudentKeepsHistory`, `todayIsNotLate` et `yesterdayNeedsValidation`.
+- [x] Lancer `app.yml` et constater l’échec. Écrire les modèles et `SenseiStore`. Relancer et constater le succès.
+- [x] Écrire `DemoData.load(into:)` : la classe « 2de 4 » avec 28 élèves fictifs, la classe « Tle 6 », un groupe « Groupe badminton » mixte, une séquence de 6 séances dont 3 passées et 1 à valider.
+- [x] Valider : `feat: base de données`.
 
 ## Task 5: classes, groupes et élèves
 
@@ -291,12 +293,12 @@ enum StoreError: Error, Equatable { case overlap(title: String, end: Date) }
 
 **Utilise :** `SenseiStore`, `parseStudentNames`, `duplicateNames`.
 
-- [ ] Écrire `testCreateClassWithPastedList` : créer « 2de 9 », coller trois noms, vérifier que l’aperçu affiche « 3 élèves », confirmer, vérifier que l’onglet « 2de 9 » existe. Capturer `classe-import`.
-- [ ] Écrire `testDeleteClassAsksFirst` : supprimer, vérifier le texte « Supprimer la classe et toutes les données de ses élèves ? », annuler, vérifier que l’onglet existe encore.
-- [ ] Écrire les écrans. Les onglets montrent d’abord les classes, puis les groupes. Un groupe se remplit en cochant des élèves, classe par classe.
-- [ ] Un homonyme affiche « Deux élèves ont le même nom » dans l’aperçu. L’import reste possible.
-- [ ] Les classes, les groupes et les élèves archivés sont dans une liste « Archives ». Ils peuvent revenir.
-- [ ] Lancer `app.yml`, vérifier les captures iPad et iPhone, puis valider : `feat: classes, groupes et élèves`.
+- [x] Écrire `testCreateClassWithPastedList` : créer « 2de 9 », coller trois noms, vérifier que l’aperçu affiche « 3 élèves », confirmer, vérifier que l’onglet « 2de 9 » existe. Capturer `classe-import`.
+- [x] Écrire `testDeleteClassAsksFirst` : supprimer, vérifier le texte « Supprimer la classe et toutes les données de ses élèves ? », annuler, vérifier que l’onglet existe encore.
+- [x] Écrire les écrans. Les onglets montrent d’abord les classes, puis les groupes. Un groupe se remplit en cochant des élèves, classe par classe.
+- [x] Un homonyme affiche « Deux élèves ont le même nom » dans l’aperçu. L’import reste possible.
+- [x] Les classes, les groupes et les élèves archivés sont dans une liste « Archives ». Ils peuvent revenir.
+- [x] Lancer `app.yml`, vérifier les captures iPad et iPhone, puis valider : `feat: classes, groupes et élèves`.
 
 ## Task 6: séquences simples
 
@@ -304,11 +306,11 @@ enum StoreError: Error, Equatable { case overlap(title: String, end: Date) }
 
 **Utilise :** `createSequence`, `weeklyDates`, `StoreError.overlap`.
 
-- [ ] Écrire `testCreateSequence` : activité « Badminton », 4 séances, vérifier 4 dates espacées de 7 jours. Capturer `sequence`.
-- [ ] Écrire `testOverlapMessage` : créer une séquence aux mêmes dates et vérifier le message « Cette classe suit déjà « Badminton » jusqu’au » suivi de la date. Pour un groupe, le message commence par « Ce groupe ».
-- [ ] Écrire les écrans. Le nombre de séances va de 1 à 30. Chaque date se change, s’ajoute ou se supprime.
-- [ ] Supprimer une séance qui contient des présences demande une confirmation.
-- [ ] Lancer `app.yml`, vérifier les captures, puis valider : `feat: séquences simples`.
+- [x] Écrire `testCreateSequence` : activité « Badminton », 4 séances, vérifier 4 dates espacées de 7 jours. Capturer `sequence`.
+- [x] Écrire `testOverlapMessage` : créer une séquence aux mêmes dates et vérifier le message « Cette classe suit déjà « Badminton » jusqu’au » suivi de la date. Pour un groupe, le message commence par « Ce groupe ».
+- [x] Écrire les écrans. Le nombre de séances va de 1 à 30. Chaque date se change, s’ajoute ou se supprime.
+- [x] Supprimer une séance qui contient des présences demande une confirmation.
+- [x] Lancer `app.yml`, vérifier les captures, puis valider : `feat: séquences simples`.
 
 ## Task 7: tableau de suivi
 
@@ -326,11 +328,11 @@ enum StoreError: Error, Equatable { case overlap(title: String, end: Date) }
 - Une séance en retard affiche « À valider » dans son en-tête.
 - Sur iPhone, l’écran montre une seule séance et les 4 dernières marques de chaque élève.
 
-* [ ] Écrire `testMarkAndValidate` : toucher « Absent » pour « Élève B », valider, vérifier que son total augmente de 1. Relancer l’appli avec -demo-keep et vérifier que la marque existe encore. Capturer `suivi`.
-* [ ] Écrire `testKitDisabledWhenAbsent` : le bouton « Oubli » est inactif pour un élève absent.
-* [ ] Écrire `testPastSessionShowsToValidate` : « À valider » est visible dans les données fictives.
-* [ ] Écrire les écrans, lancer `app.yml`, vérifier les captures, puis valider : `feat: tableau de suivi`.
-* [ ] Envoyer les captures `suivi` à Thibaut. C’est l’écran principal de l’appli.
+* [x] Écrire `testMarkAndValidate` : toucher « Absent » pour « Élève B », valider, vérifier que son total augmente de 1. Relancer l’appli avec -demo-keep et vérifier que la marque existe encore. Capturer `suivi`.
+* [x] Écrire `testKitDisabledWhenAbsent` : le bouton « Oubli » est inactif pour un élève absent.
+* [x] Écrire `testPastSessionShowsToValidate` : « À valider » est visible dans les données fictives.
+* [x] Écrire les écrans, lancer `app.yml`, vérifier les captures, puis valider : `feat: tableau de suivi`.
+* [x] Envoyer les captures `suivi` à Thibaut. C’est l’écran principal de l’appli.
 
 ## Task 8: fiche de l’élève et dispenses
 
@@ -338,11 +340,11 @@ enum StoreError: Error, Equatable { case overlap(title: String, end: Date) }
 
 **Utilise :** `totals`, `addExemption`, `mark`.
 
-- [ ] Écrire `testAddExemption` : ouvrir « Élève D », ajouter une dispense de deux semaines, revenir au tableau, vérifier « D » sur les séances de la période. Capturer `fiche-eleve`.
-- [ ] Écrire la fiche : totaux de l’année, totaux par séquence, liste datée des absences et des oublis, liste des dispenses. Les séances de classe et de groupe sont réunies.
-- [ ] Écrire la saisie d’une dispense avec deux dates seulement et le texte « N’écris pas le motif médical. ». Le bouton « Enregistrer » est inactif si la fin précède le début.
-- [ ] Une dispense se modifie et se supprime. Les séances de la période se recalculent.
-- [ ] Lancer `app.yml`, vérifier les captures, puis valider : `feat: fiche de l'élève et dispenses`.
+- [x] Écrire `testAddExemption` : ouvrir « Élève D », ajouter une dispense de deux semaines, revenir au tableau, vérifier « D » sur les séances de la période. Capturer `fiche-eleve`.
+- [x] Écrire la fiche : totaux de l’année, totaux par séquence, liste datée des absences et des oublis, liste des dispenses. Les séances de classe et de groupe sont réunies.
+- [x] Écrire la saisie d’une dispense avec deux dates seulement et le texte « N’écris pas le motif médical. ». Le bouton « Enregistrer » est inactif si la fin précède le début.
+- [x] Une dispense se modifie et se supprime. Les séances de la période se recalculent.
+- [x] Lancer `app.yml`, vérifier les captures, puis valider : `feat: fiche de l'élève et dispenses`.
 
 ## Task 9: sauvegarde et restauration
 
@@ -363,9 +365,9 @@ public func backupIsDue(last: Date?, now: Date, hasData: Bool, calendar: Calenda
 
 Le fichier est un JSON avec `formatVersion: 1` et l’extension `.senseibackup`. L’étape 4 ajoutera les vidéos dans un nouveau format et lira toujours la version 1.
 
-- [ ] Écrire les tests de format : aller-retour identique, `Data("abc".utf8)` donne `.corrupt`, `formatVersion: 2` donne `.newerVersion(2)`, un lien vers un identifiant absent donne `.corrupt`.
-- [ ] Écrire les tests de rappel : vrai après 7 jours, faux après 6 jours, vrai sans aucune sauvegarde si des données existent, faux si la base est vide.
-- [ ] Écrire les tests de restauration :
+- [x] Écrire les tests de format : aller-retour identique, `Data("abc".utf8)` donne `.corrupt`, `formatVersion: 2` donne `.newerVersion(2)`, un lien vers un identifiant absent donne `.corrupt`.
+- [x] Écrire les tests de rappel : vrai après 7 jours, faux après 6 jours, vrai sans aucune sauvegarde si des données existent, faux si la base est vide.
+- [x] Écrire les tests de restauration :
 
 ```swift
 @Test func badFileKeepsCurrentData() throws {
@@ -380,10 +382,10 @@ Le fichier est un JSON avec `formatVersion: 1` et l’extension `.senseibackup`.
 }
 ```
 
-- [ ] Lancer les tests et constater l’échec. Écrire le code. `encodeBackup` trie les listes par `id` et les clés JSON, pour un résultat stable. `restore` contrôle tout le fichier avant de supprimer les données actuelles, puis enregistre une seule fois. En cas d’erreur, elle annule tout.
-- [ ] Écrire l’écran avec « Créer une sauvegarde » et « Restaurer ». Avant l’enregistrement, afficher : « Ce fichier contient des données d’élèves et n’a pas de mot de passe. Choisis un lieu protégé. ». Avant la restauration, afficher : « La restauration remplace toutes les données actuelles. ».
-- [ ] Afficher le rappel « Dernière sauvegarde : il y a plus de 7 jours » en haut du tableau de suivi.
-- [ ] Lancer les deux automatisations, vérifier la capture `sauvegarde`, puis valider : `feat: sauvegarde et restauration`.
+- [x] Lancer les tests et constater l’échec. Écrire le code. `encodeBackup` trie les listes par `id` et les clés JSON, pour un résultat stable. `restore` contrôle tout le fichier avant de supprimer les données actuelles, puis enregistre une seule fois. En cas d’erreur, elle annule tout.
+- [x] Écrire l’écran avec « Créer une sauvegarde » et « Restaurer ». Avant l’enregistrement, afficher : « Ce fichier contient des données d’élèves et n’a pas de mot de passe. Choisis un lieu protégé. ». Avant la restauration, afficher : « La restauration remplace toutes les données actuelles. ».
+- [x] Afficher le rappel « Dernière sauvegarde : il y a plus de 7 jours » en haut du tableau de suivi.
+- [x] Lancer les deux automatisations, vérifier la capture `sauvegarde`, puis valider : `feat: sauvegarde et restauration`.
 
 ## Task 10: installation sur l’iPad
 
@@ -399,6 +401,195 @@ Le fichier est un JSON avec `formatVersion: 1` et l’extension `.senseibackup`.
 - [ ] Installer une deuxième version par-dessus la première et vérifier que les données existent encore.
 - [ ] Valider : `feat: installation par TestFlight`.
 
-## Suite
+## Reprise du 28 décembre 2026 : lots A et B
 
-Les étapes 3 (évaluation), 4 (préparation et vidéos) et 5 (iCloud) auront chacune leur plan. Il est utile de les écrire après deux semaines d’usage réel de cette première version.
+Source : [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md). Images : [planche de référence](../../design/v2/00-reference.webp) et [écrans numérotés](../../design/v2/ecrans/). La planche fixe la direction visuelle. Les écrans numérotés sont des propositions.
+
+### Écarts entre le plan v2 et le code au commit bd5de9c
+
+| Point du plan v2 | État dans le code | Suite |
+| --- | --- | --- |
+| Service et écran de sauvegarde, test de restauration | Livrés (tâche 9). 139 tests passés sur iPad, exécution 52338161211 | Fait |
+| Format JSON v1, UUID, marques manuelles, archives, dispenses | Livrés et testés | Fait |
+| Copie chiffrée et clé de récupération | Absentes. Le fichier est en clair | Tâche 11 |
+| Base temporaire, effectifs avant de confirmer | Le fichier est contrôlé en mémoire. Seule la date s’affiche | Tâche 11 |
+| État « Vérifiée » | Le contenu est relu avant l’enregistrement, pas après | Tâche 11 |
+| Verrouillage local | Absent | Tâche 12 |
+| Accueil, barre latérale, onglets, écran Plus | Absents. L’appli ouvre les classes | Tâche 13 |
+| Dates et noms fixes, colonne du jour surlignée | Livrés (tâche 7) | Garder |
+| Inspecteur à droite sur iPad | Absent | Tâche 14 |
+| Tableau complet sur iPhone | Absent. Une seule séance et 4 marques | Tâche 14 |
+| Présent, absent ou dispensé. D + O possible | Livrés et testés | Garder |
+| Fiche par année ou par séquence, tuiles, séances touchées par une dispense | Fiche livrée, sans ces éléments | Tâche 15 |
+| Liste des classes, recherche | Onglets seulement | Tâche 16 |
+| Import CSV avec aperçu | Absent. Le collage existe | Tâche 16 |
+| Essais sur iPhone | Aucun depuis la tâche 7 | Tâche 17 |
+
+### Décisions
+
+1. La copie chiffrée remplace la copie en clair. Le contenu garde le format logique 1. L’enveloppe porte `formatVersion: 2`. L’appli lit encore les fichiers en clair.
+2. Le chiffrement utilise CryptoKit, la bibliothèque d’Apple. L’appli n’ajoute donc aucune bibliothèque externe.
+3. Seuls les onglets qui fonctionnent sont visibles : Accueil, Classes, Plus. Planning et Activités arrivent avec le lot C.
+4. L’accueil ne montre que des fonctions actives. Il n’a pas six tuiles tant que les lots C à F ne sont pas livrés.
+5. Aucune photo libre de droits n’est fournie. La bannière est donc un dessin fait dans l’appli.
+6. Les deux boutons « Absent » et « Oubli » restent dans le tableau. L’inspecteur s’ajoute à eux.
+7. Les tests des tâches 1 à 9 restent. Un test ne change que si son chemin d’accès change.
+
+## Task 11: copie chiffrée et contrôle avant restauration
+
+**Fichiers :** `Core/Sources/SenseiCore/BackupEnvelope.swift` et `RecoveryKey.swift` avec leurs tests, `App/Model/BackupCipher.swift`, `App/Model/RecoveryKeyStore.swift`, `App/Model/BackupService.swift`, `App/Screens/Settings/BackupView.swift`, `RecoveryKeyView.swift`, `AppTests/BackupCipherTests.swift`, `BackupServiceTests.swift`, `AppUITests/BackupTests.swift`, `scripts/select-tests.sh`.
+
+**Produit :**
+
+```swift
+// Core
+public struct RecoveryKey: Equatable, Sendable {   // 160 bits
+  public init?(bytes: Data)                         // 20 octets
+  public init?(text: String)                        // espaces, tirets et minuscules acceptés ; O=0, I=L=1
+  public var bytes: Data
+  public var text: String }                         // base 32 de Crockford, 8 groupes de 4, séparés par des tirets
+public struct BackupEnvelope: Codable, Equatable, Sendable {
+  public let formatVersion: Int                     // 2
+  public let salt: Data, keyCheck: Data, sealed: Data }
+public enum BackupFileKind: Equatable, Sendable { case plain, encrypted(BackupEnvelope) }
+public func backupFileKind(_ data: Data) throws -> BackupFileKind   // BackupError.corrupt, .newerVersion
+public struct BackupFileContent { public let createdAt: Date; public let content: BackupContent }
+public func decodeBackupFile(_ data: Data) throws -> BackupFileContent
+// App
+enum BackupCipherError: Error { case wrongKey, damaged }
+struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) throws -> Data
+  static func open(_ envelope: BackupEnvelope, with key: RecoveryKey) throws -> Data }
+```
+
+**Règles :**
+
+- Clé de chiffrement : HKDF-SHA256 de la clé de récupération, avec un sel aléatoire de 16 octets par fichier. Contenu scellé par AES-GCM 256. La version et le sel sont authentifiés.
+- `keyCheck` vient de la même clé par une seconde dérivation. Il sépare « clé erronée » et « fichier abîmé ».
+- La clé de récupération est créée au hasard, une fois par appareil. Elle reste dans le trousseau, sur cet appareil seulement. Elle n’est jamais dans un journal ni dans le fichier.
+- Première copie : l’appli montre la clé, propose de la copier et demande de ressaisir son dernier groupe. Texte : « Conserve cette clé hors de l’iPad. Sans elle, personne ne peut ouvrir tes sauvegardes sur un autre appareil. »
+- « Voir la clé de récupération » reste disponible dans l’écran de sauvegarde.
+- Restauration : l’appli essaie d’abord la clé de l’appareil. Si elle ne convient pas, elle demande la clé du fichier. Un appareil sans clé garde celle qui a ouvert le fichier.
+- Avant de confirmer, l’appli restaure dans une base temporaire en mémoire, compare le résultat au fichier, puis affiche la date et les effectifs du fichier et ceux de l’appareil. Texte conservé : « La restauration remplace toutes les données actuelles. »
+- Après l’enregistrement, l’appli relit le fichier écrit, le déchiffre et le compare. Elle affiche « Copie du … · Vérifiée » seulement dans ce cas. Sinon : « Copie du … · Non vérifiée ».
+- Le rappel dépend du dernier enregistrement réussi. Texte à 7 jours pile : « Dernière sauvegarde : il y a 7 jours ou plus ».
+- Le travail lent ne bloque pas l’écran. Les données lues ne restent pas en mémoire après une annulation.
+
+- [ ] Ajouter `ci/unit` à `select-tests.sh` : tests unitaires sur iPad, sans test d’interface.
+- [ ] Écrire les tests de `RecoveryKey` et de l’enveloppe. Constater l’échec, écrire le code, constater le succès.
+- [ ] Écrire les tests de l’appli : aller-retour chiffré, clé erronée, octet modifié, fichier tronqué, version future, ancien fichier en clair, sel différent à chaque copie, base temporaire sans effet sur la base réelle, export puis nouvelle base puis comparaison des liens, des marques manuelles, des archives et des dispenses.
+- [ ] Écrire les tests de l’écran : première copie avec la clé, restauration avec une clé saisie, clé erronée, annulation, manque d’espace. Capturer `sauvegarde`, `sauvegarde-cle`, `sauvegarde-controle`.
+- [ ] Lancer les tests, vérifier les captures, puis valider : `feat: sauvegarde chiffrée`.
+
+## Task 12: verrouillage local
+
+**Fichiers :** `App/Model/AppLock.swift`, `App/Screens/Settings/LockView.swift`, `App/SenseiApp.swift`, `project.yml`, `AppTests/AppLockTests.swift`, `AppUITests/LockTests.swift`.
+
+- Le réglage « Verrouiller l’appli » est inactif au départ. L’activer demande une authentification réussie.
+- L’appli utilise `LAPolicy.deviceOwnerAuthentication` : Face ID ou Touch ID, sinon le code de l’appareil.
+- Un appareil sans code ne peut pas activer le réglage. Texte : « Ajoute d’abord un code à cet appareil. »
+- L’appli se verrouille quand elle passe en arrière-plan. Elle masque son contenu dans le sélecteur d’applis, même si une feuille est ouverte.
+- Le verrouillage ne perd ni la saisie, ni l’écran affiché. Il ne remplace pas la clé de récupération.
+
+- [ ] Écrire les tests de `AppLock` avec un faux authentificateur : succès, échec, annulation, retour au premier plan, appareil sans code.
+- [ ] Écrire le code et l’écran. Capturer `verrouillage`.
+- [ ] Lancer les tests, puis valider : `feat: verrouillage local`.
+
+## Task 13: accueil et navigation
+
+**Fichiers :** `App/Screens/Root/RootView.swift`, `AppSection.swift`, `App/Screens/Home/HomeView.swift`, `HomeSnapshot.swift`, `App/Screens/More/MoreView.swift`, `App/Screens/Theme.swift`, `App/SenseiApp.swift`, `ClassTabsView.swift`, `AppTests/HomeSnapshotTests.swift`, `AppUITests/HomeTests.swift`, `UITestCase.swift`.
+
+**Repères :** planche de référence, écrans 01, 16 et 21.
+
+- `RootView` entoure les vues existantes. Il garde `modelContainer`, `DatabaseErrorView`, les modes de démonstration, les tests d’échec et la préférence de couleur.
+- iPhone et iPad étroit : `TabView` avec Accueil, Classes, Plus. iPad large : `NavigationSplitView` avec les mêmes entrées et « Mes classes ». Compatible avec iOS 17.
+- `AppSelection` est la seule source de vérité pour la section, la classe ou le groupe, la séquence et la séance choisis. Elle survit au passage de large à étroit. `DayChoice` garde son rôle au changement de jour.
+- `HomeSnapshot` donne les vraies séances du jour, les séances à valider (la plus ancienne d’abord) et les prochains jours de la semaine. Une séance n’a pas d’heure : l’accueil n’en invente pas.
+- L’accueil a une bannière dessinée « EPS Lycée », les tuiles « Classes et élèves » et « Sauvegarde », la bande « Ma semaine », les séances du jour, les séances à valider et le rappel de sauvegarde.
+- Toucher une séance ouvre son tableau, sur la bonne séance. Le suivi s’ouvre depuis l’accueil en deux actions au plus.
+- Sans classe, l’accueil propose « Créer une classe ». Sans séance du jour, il écrit « Aucune séance aujourd’hui ».
+- `MoreView` contient Archives, Sauvegarde et Verrouillage. Le menu « ⋯ » actuel reste.
+- `Theme` contient les couleurs des états, les rayons de 14 à 18 et les marges de 16. Chaque couleur a une version sombre. Contraste du texte : 4,5 pour 1 au minimum.
+- Les tests existants arrivent directement aux classes par l’argument de test `-open-classes`, réservé aux versions de test.
+
+- [ ] Écrire les tests de `HomeSnapshot` : jour sans séance, deux séances le même jour, séance de groupe, classe archivée exclue, ordre des retards, changement d’heure.
+- [ ] Écrire `HomeTests` : ouvrir le tableau depuis l’accueil en deux actions, aller-retour entre les sections sans perdre la classe, base vide. Capturer `accueil`, `accueil-sombre`, `accueil-vide`, `plus`.
+- [ ] Écrire le code, lancer les tests, puis valider : `feat: accueil et navigation`.
+
+## Task 14: tableau avec inspecteur, suivi compact et tableau complet
+
+**Fichiers :** `BoardView.swift`, `BoardGridView.swift`, `BoardMetrics.swift`, `MarkCell.swift`, `SessionEntryView.swift`, nouveau `BoardInspectorView.swift`, `BoardMetricsTests.swift`, `BoardSnapshotTests.swift`, `BoardTests.swift`.
+
+**Repères :** écrans 18 et 07.
+
+- iPad large : un inspecteur repliable à droite montre la date, « 3/6 », le nombre de présents, d’absents et de dispensés, l’élève choisi, ses trois états exclusifs, l’oubli, son historique, puis le bouton « Valider la séance ».
+- Toucher une case ou un bouton choisit l’élève dans l’inspecteur. Toucher le nom ouvre toujours la fiche.
+- « Oubli » est inactif pour un absent, avec le texte « Indisponible si absent ».
+- L’inspecteur utilise les fonctions existantes de `SenseiStore`. Le double toucher sur « Absent » rend toujours la marque d’avant.
+- Une séance non validée affiche : « Brouillon · Les totaux excluent cette séance. »
+- `BoardMetrics` a un mode serré quand l’inspecteur ou la barre latérale prend la place. Il garde au moins deux séances visibles et des cibles de 44 points.
+- iPhone : les trois compteurs au-dessus de la liste du jour. Un bouton « Tableau » ouvre le tableau complet, avec noms et dates fixes. « Jour » revient à la liste.
+- D et O s’affichent ensemble : « D + O ».
+
+- [ ] Écrire les tests de mesure et de compteurs. Constater l’échec.
+- [ ] Écrire les tests d’écran : changer l’état dans l’inspecteur et voir la case, valider, corriger, rouvrir ; tableau complet sur iPhone. Capturer `suivi`, `suivi-sombre`, `suivi-tableau`.
+- [ ] Écrire le code, lancer les tests, puis valider : `feat: tableau avec inspecteur`.
+
+## Task 15: fiche de l’élève et dispense
+
+**Fichiers :** `StudentCardView.swift`, `StudentCardSnapshot.swift`, `ExemptionEditorView.swift` et leurs tests.
+
+**Repères :** écrans 06 et 23, sans la courbe ni les notes, qui sont au lot E.
+
+- La fiche a un choix « Année / Séquence » et trois tuiles : absences, oublis, dispenses. L’année ne compte que l’année scolaire en cours. Les totaux par séquence restent.
+- L’éditeur de dispense liste les séances touchées, avec « Validée » ou « Brouillon ». Il écrit : « Les corrections faites à la main sont conservées. »
+- « N’écris pas le motif médical. » reste.
+
+- [ ] Écrire les tests : élève suivi deux années, dispense qui touche une séance validée et une à venir, dispense sans séance.
+- [ ] Ajouter le test d’écran qui change la date d’une dispense, et celui du bouton « Enregistrer » inactif. Capturer `fiche-eleve`, `fiche-eleve-sombre`, `fiche-dispense`.
+- [ ] Écrire le code, lancer les tests, puis valider : `feat: fiche de l'élève par année et séquence`.
+
+## Task 16: liste des classes, recherche et import CSV
+
+**Fichiers :** `Core/Sources/SenseiCore/StudentCSV.swift` et ses tests, `App/Screens/Roster/ClassListView.swift`, `StudentImportView.swift`, `RosterListView.swift`, `RosterStoreTests.swift`, `RosterTests.swift`.
+
+**Repères :** écrans 04, 05 et 24.
+
+```swift
+public struct CSVTable: Equatable, Sendable { public let header: [String]?; public let rows: [[String]] }
+public enum CSVError: Error, Equatable { case unreadable, empty }
+public func readCSV(_ data: Data) throws -> CSVTable
+public struct CSVNameColumns: Equatable, Sendable { public var lastName: Int?; public var firstName: Int?; public var fullName: Int? }
+public func guessNameColumns(_ table: CSVTable) -> CSVNameColumns
+public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String]
+```
+
+- Encodages : UTF-8 avec ou sans marque, UTF-16 avec marque, sinon Windows-1252. Séparateurs : point-virgule, virgule, tabulation. Guillemets et retours à la ligne dans une case acceptés.
+- L’aperçu montre les noms et permet de changer les colonnes. Rien n’est enregistré avant la confirmation.
+- Un nom déjà présent dans le fichier ou dans la classe est signalé. Elle choisit, pour chacun, « Ajouter » ou « Ignorer ». L’appli ne fusionne jamais deux élèves.
+- La liste des classes a les choix Classes, Groupes et Archives, et une recherche de classe ou d’élève. Les onglets restent en haut du suivi.
+- Archiver est l’action proposée d’abord. La suppression définitive dit combien d’élèves et de séances elle efface.
+
+- [ ] Écrire les tests du lecteur CSV. Constater l’échec, écrire le code, constater le succès.
+- [ ] Écrire les tests d’écran : import CSV avec un homonyme, recherche d’un élève. Capturer `classes`, `classe-import-csv`.
+- [ ] Écrire le code, lancer les tests, puis valider : `feat: liste des classes et import CSV`.
+
+## Task 17: contrôle complet des lots A et B
+
+- [ ] Tester 0, 1 et 35 élèves, un nom long, un retour après interruption, les grands caractères, le mode sombre et l’iPad en fenêtre étroite.
+- [ ] Écrire `testFullLesson` : avec 30 élèves, retrouver la séance d’avant, saisir une absence, un oubli et une dispense, valider, corriger, relancer l’appli et retrouver les données.
+- [ ] Lancer `ci/app` : tous les tests, iPad et iPhone.
+- [ ] Comparer les captures aux écrans de référence. Écrire les écarts dans ce plan.
+- [ ] Envoyer à Thibaut les captures iPad paysage et iPhone, en clair et en sombre.
+
+Sortie A : restaurer une année fictive sur une base vide, modifier une séance, relancer l’appli. Sortie B : ouvrir le suivi depuis l’accueil en deux actions au plus.
+
+La tâche 10 reste en attente. Elle demande l’accord de Thibaut et un compte Apple.
+
+## Feuille de route
+
+Les lots C à F gardent les critères du [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md). Chaque lot aura son plan détaillé.
+
+- [ ] **C, planning et préparation** : heures et lieux par migration additive, vues semaine, mois et liste, créneaux A et B, vacances, phases de séance, copie de séquence, inventaire du matériel.
+- [ ] **D, mode terrain et bilan** : chronomètre qui survit à une relance, équipes, observations, bilan de séance.
+- [ ] **E, évaluation et progression** : référentiels de 2 à 6 niveaux, trois évaluations, courbes, note proposée, exports PDF et CSV.
+- [ ] **F, ressources et synchronisation** : bibliothèque de documents et de vidéos, outils par activité, iCloud après l’accord du lycée.

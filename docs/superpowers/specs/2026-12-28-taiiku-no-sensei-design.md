@@ -41,6 +41,13 @@ Il n’y a pas de Mac au départ. Un Mac en ligne fabrique donc l’appli. L’a
 
 ## Les écrans
 
+La direction visuelle vient de la [planche de référence](../../design/v2/00-reference.webp). Le [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md) décrit les écrans, les couleurs et les lots.
+
+- iPhone et iPad étroit : des onglets en bas. iPad large : une barre latérale, le contenu et un inspecteur repliable.
+- Une section apparaît seulement quand elle fonctionne. Au lot B : Accueil, Classes, Plus.
+- L’accueil montre les séances du jour, les séances à valider et le rappel de sauvegarde. Le suivi s’ouvre en deux actions au plus.
+- Vert : présent. Rose : absent. Orange : oubli. Violet : dispensé. Une lettre ou un mot accompagne toujours la couleur.
+
 L’écran principal est conçu pour l’iPad à l’horizontale. L’appli a les mêmes fonctions sur iPhone, avec des écrans plus étroits. La langue est le français.
 
 ### 1. Classes, groupes et élèves
@@ -49,7 +56,7 @@ L’écran principal est conçu pour l’iPad à l’horizontale. L’appli a le
 - Une classe a un nom, un niveau (seconde, première, terminale), une voie (générale et technologique, ou professionnelle) et une année scolaire.
 - Un groupe réunit des élèves d’une ou de plusieurs classes.
 - Un élève appartient à une seule classe. Il peut aussi appartenir à plusieurs groupes. Sa fiche réunit toutes ses séances, en classe et en groupe.
-- Pour remplir une classe, elle colle une liste de noms, un élève par ligne. Elle peut aussi ajouter un élève à la main.
+- Pour remplir une classe, elle colle une liste de noms, un élève par ligne, ou importe un fichier CSV avec un aperçu. L’appli ne fusionne jamais deux homonymes. Elle peut aussi ajouter un élève à la main.
 - Un élève qui quitte la classe est archivé. Son historique reste visible.
 - En fin d’année, elle archive la classe ou la supprime. La suppression demande une confirmation et efface toutes les données de ses élèves.
 
@@ -145,7 +152,10 @@ Au bac général et technologique, chaque épreuve d’EPS compte 12 points le j
 - Un bouton crée un fichier de sauvegarde complet, avec les vidéos et les fichiers joints. Elle choisit où l’enregistrer. Le même fichier restaure l’appli ou la copie sur l’iPhone.
 - L’appli rappelle la sauvegarde après 7 jours.
 - Une restauration remplace toutes les données. Elle demande une confirmation.
-- Le fichier n’a pas de mot de passe, car un mot de passe oublié le rendrait inutile. L’appli conseille un lieu protégé.
+- Le fichier est chiffré. Une clé de récupération, créée par l’appli, permet de l’ouvrir sur un autre appareil. Elle garde cette clé hors de l’iPad. Cette décision du 28 décembre 2026 remplace la copie en clair.
+- L’appli affiche « Vérifiée » seulement après avoir relu le fichier enregistré.
+- Avant une restauration, l’appli contrôle le fichier dans une base temporaire et montre la date et les effectifs.
+- Un verrouillage par Face ID, Touch ID ou code de l’appareil est proposé. Il est inactif au départ.
 - Si la sauvegarde iCloud de l’iPad est active, elle contient aussi les données de l’appli. Elle protège contre une panne, mais elle envoie les données chez Apple.
 - Il faut donc demander l’avis du lycée sur la protection des données avant d’entrer de vrais élèves.
 - La synchronisation iPad et iPhone par iCloud arrive à la dernière étape. Elle est désactivée par défaut. Elle demande l’accord du lycée.
@@ -170,6 +180,8 @@ La première installation répond au problème principal : voir les absences pas
 3. **Évaluation** : référentiels, trois évaluations, graphiques, notes.
 4. **Préparation** : séances détaillées, fichiers Word, bibliothèque de vidéos.
 5. **iCloud** : synchronisation iPad et iPhone, après l’accord du lycée.
+
+Depuis le 28 décembre 2026, le travail suit les lots A à F du plan de reprise v2. Les lots A et B terminent l’étape 2. Le lot C et le lot F couvrent l’étape 4 et l’étape 5. Le lot E couvre l’étape 3. Le lot D ajoute un mode terrain.
 
 Le premier plan de réalisation couvre les étapes 1 et 2. Chaque étape suivante a son propre plan.
 
