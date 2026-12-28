@@ -11,6 +11,15 @@ enum LastBackup {
         return "lastBackup"
     }()
 
+    /// The date of the last copy read again once written. Another copy, or a
+    /// restore, has another date: it is then no longer verified.
+    static let verifiedKey = key + "Verified"
+
+    /// Once the file is written: only this counts for the reminder.
+    static func record(_ date: Date, in defaults: UserDefaults = .standard, key: String = LastBackup.key) {
+        defaults.set(date.timeIntervalSinceReferenceDate, forKey: key)
+    }
+
     static func date(_ seconds: Double?) -> Date? {
         seconds.map { Date(timeIntervalSinceReferenceDate: $0) }
     }

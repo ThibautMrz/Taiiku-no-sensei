@@ -10,6 +10,8 @@ enum DemoBackupFile: String, CaseIterable {
     case damaged = "-backup-file-damaged"
     /// Cannot be written nor read.
     case unreachable = "-backup-file-unreachable"
+    /// No space left where it is written.
+    case full = "-backup-file-full"
 
     /// Nil when the pickers of the system are used.
     static let current: DemoBackupFile? = {
@@ -21,7 +23,7 @@ enum DemoBackupFile: String, CaseIterable {
     private var url: URL {
         let directory = URL.temporaryDirectory
         return switch self {
-        case .working, .damaged: directory.appending(path: "Demo.senseibackup")
+        case .working, .damaged, .full: directory.appending(path: "Demo.senseibackup")
         case .unreachable: directory.appending(path: "missing/Demo.senseibackup")
         }
     }
@@ -29,6 +31,7 @@ enum DemoBackupFile: String, CaseIterable {
     /// What the exporter gives once a place is chosen.
     func write(_ data: Data) -> Result<URL, any Error> {
         Result {
+            if self == .full { throw CocoaError(.fileWriteOutOfSpace) }
             try data.write(to: url)
             return url
         }

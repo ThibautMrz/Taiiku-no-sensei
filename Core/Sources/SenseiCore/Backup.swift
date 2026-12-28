@@ -183,6 +183,11 @@ private let contentFormatVersion = 1
 public struct BackupFileContent: Equatable, Sendable {
     public let createdAt: Date
     public let content: BackupContent
+
+    public init(createdAt: Date, content: BackupContent) {
+        self.createdAt = createdAt
+        self.content = content
+    }
 }
 
 private struct BackupFile: Codable {

@@ -1,3 +1,4 @@
+import Foundation
 import SenseiCore
 
 /// What went wrong, in words for the teacher.
@@ -6,20 +7,36 @@ enum BackupProblem: CaseIterable {
     case newerVersion
     case unreadable
     case notWritten
+    case noSpace
     case notRestored
+    case keyUnavailable
 
     /// For a file that could not be read or was refused.
     init(reading error: any Error) {
-        switch error as? BackupError {
-        case .corrupt?: self = .damaged
-        case .newerVersion?: self = .newerVersion
-        case nil: self = .unreadable
+        switch error {
+        case BackupError.newerVersion: self = .newerVersion
+        case is BackupError, is BackupCipherError: self = .damaged
+        default: self = .unreadable
+        }
+    }
+
+    /// For a file that could not be written.
+    init(writing error: any Error) {
+        self = Self.isOutOfSpace(error as NSError) ? .noSpace : .notWritten
+    }
+
+    /// The cause may be inside another error.
+    private static func isOutOfSpace(_ error: NSError) -> Bool {
+        switch (error.domain, error.code) {
+        case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError), (NSPOSIXErrorDomain, Int(ENOSPC)): true
+        default: (error.userInfo[NSUnderlyingErrorKey] as? NSError).map(isOutOfSpace) ?? false
         }
     }
 
     var title: String {
         switch self {
-        case .notWritten: "Sauvegarde impossible"
+        case .notWritten, .noSpace: "Sauvegarde impossible"
+        case .keyUnavailable: "Clé de récupération indisponible"
         case .damaged, .newerVersion, .unreadable, .notRestored: "Restauration impossible"
         }
     }
@@ -32,6 +49,12 @@ enum BackupProblem: CaseIterable {
                 "Ce fichier vient d'une version plus récente de l'appli. Mets l'appli à jour, puis réessaie."
             case .unreadable: "Le fichier n'a pas pu être lu. Réessaie."
             case .notWritten: "Le fichier n'a pas pu être enregistré. Réessaie."
+            case .noSpace:
+                "Il n'y a plus assez de place pour ce fichier. Libère de l'espace ou choisis un autre lieu, "
+                    + "puis réessaie."
+            case .keyUnavailable:
+                "La clé de cet appareil n'a pas pu être lue ou gardée. Une clé déjà présente n'est "
+                    + "jamais remplacée. Déverrouille l'appareil, puis réessaie."
             case .notRestored: "L'enregistrement a échoué. Réessaie."
             }
         return "\(cause) Tes données actuelles sont conservées."

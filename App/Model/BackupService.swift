@@ -2,7 +2,8 @@ import Foundation
 import SenseiCore
 import SwiftData
 
-/// Turns all the data into a backup file, and a file back into the data.
+/// Gives all the data to back up, and replaces it with that of a file. What makes
+/// or opens the file itself is in BackupFile.swift.
 @MainActor struct BackupService {
     let context: ModelContext
     private let store: SenseiStore
@@ -17,23 +18,37 @@ import SwiftData
         context = store.context
     }
 
-    func export(now: Date) throws -> Data {
-        let data = try encodeBackup(content(), createdAt: now)
-        // Read again at once: a file that could not be restored is worse than an error.
-        _ = try decodeBackup(data)
-        return data
+    func content() throws -> BackupContent {
+        try BackupDatabase(context: context).content()
     }
 
-    /// Replaces all the data with that of the file. A file that is refused or a
+    /// Without reading every object.
+    func counts() throws -> BackupCounts {
+        BackupCounts(
+            schoolClasses: try context.fetchCount(FetchDescriptor<SchoolClass>()),
+            groups: try context.fetchCount(FetchDescriptor<StudentGroup>()),
+            students: try context.fetchCount(FetchDescriptor<Student>()),
+            sequences: try context.fetchCount(FetchDescriptor<TeachingSequence>()),
+            sessions: try context.fetchCount(FetchDescriptor<ClassSession>()))
+    }
+
+    /// Replaces all the data with that of a file already decoded, so checked. A
     /// save that fails leaves everything as it was.
-    func restore(_ data: Data) throws {
+    func restore(_ new: BackupContent) throws {
+        let database = BackupDatabase(context: context)
         // Everything that can fail comes before the first deletion, except the save.
-        let new = try decodeBackup(data)
-        let old = try everything()
+        let old = try database.everything()
         for model in old { context.delete(model) }
-        insert(new)
+        database.insert(new)
         try store.save()
     }
+}
+
+/// Copies between a database and the content of a backup. It belongs to no actor,
+/// and is used where its context is: the main one for the real data, another for
+/// the database in memory that tries a file.
+struct BackupDatabase {
+    let context: ModelContext
 
     // MARK: Reading
 
@@ -44,7 +59,7 @@ import SwiftData
     /// What depends on another object comes before it. Left to the cascade rule,
     /// a failed save crashes the app: SwiftData stops on `rollback()` (Apple
     /// report FB22325366).
-    private func everything() throws -> [any PersistentModel] {
+    func everything() throws -> [any PersistentModel] {
         var models: [any PersistentModel] = []
         models += try all(Attendance.self)
         models += try all(Exemption.self)
@@ -58,7 +73,7 @@ import SwiftData
 
     /// What lost the object it belongs to is shown nowhere, and is left out: the
     /// file would be refused.
-    private func content() throws -> BackupContent {
+    func content() throws -> BackupContent {
         let sequences = try all(TeachingSequence.self).compactMap { sequenceItem($0) }
         let sequenceIDs = Set(sequences.map(\.id))
         let sessions = try all(ClassSession.self).compactMap { session -> BackupContent.ClassSession? in
@@ -119,7 +134,7 @@ import SwiftData
     // MARK: Writing
 
     /// Every link was checked when the file was read.
-    private func insert(_ content: BackupContent) {
+    func insert(_ content: BackupContent) {
         var classes: [UUID: SchoolClass] = [:]
         for item in content.schoolClasses {
             let schoolClass = SchoolClass(

@@ -33,7 +33,7 @@ func attemptFromAlert(_ failed: Binding<Bool>, _ change: @MainActor () throws ->
     afterDismissal { failed.wrappedValue = true }
 }
 
-/// Runs `work` once the alert or the file picker on screen is closed. What it
+/// Runs `work` once the alert on screen is closed. What it
 /// presents would not show before.
 @MainActor
 func afterDismissal(_ work: @escaping @MainActor () -> Void) {

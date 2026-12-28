@@ -2,15 +2,18 @@ import XCTest
 
 /// `-backup-file` stands in for the file pickers of the system: one file, written
 /// and read at once. The demo data comes with a backup made today, `-old-backup`
-/// makes it 8 days old and `-no-backup` removes it.
+/// makes it 8 days old and `-no-backup` removes it. The device has a fictitious
+/// key, already noted, unless `-no-key` is given.
 final class BackupTests: UITestCase {
-    private let exportWarning =
-        "Ce fichier contient des données d’élèves et n’a pas de mot de passe. Choisis un lieu protégé."
+    private let key = "DEM0-TEST-DEM0-TEST-DEM0-TEST-DEM0-7K3P"
+    private let keyAdvice =
+        "Conserve cette clé hors de l’iPad. Sans elle, personne ne peut ouvrir tes "
+        + "sauvegardes sur un autre appareil."
     private let restoreWarning = "La restauration remplace toutes les données actuelles."
     private let noBackup = "Aucune sauvegarde pour le moment"
 
     func testFirstBackupClearsTheReminder() {
-        var app = launch("-demo", "-no-backup", "-backup-file")
+        var app = launch("-demo", "-no-backup", "-no-key", "-backup-file")
         let reminder = app.buttons["backup-reminder"]
         XCTAssertTrue(reminder.waitForExistence(timeout: 10))
         XCTAssertTrue(reminder.label.contains(noBackup))
@@ -23,16 +26,35 @@ final class BackupTests: UITestCase {
         XCTAssertEqual(last.label, noBackup)
         XCTAssertGreaterThanOrEqual(app.buttons["create-backup"].frame.height, 44)
         XCTAssertGreaterThanOrEqual(app.buttons["restore-backup"].frame.height, 44)
-        // The warning comes first, and "Annuler" writes nothing.
+        XCTAssertGreaterThanOrEqual(app.buttons["show-key"].frame.height, 44)
+
+        // The key comes first, and "Annuler" writes nothing.
         tap(app.buttons["create-backup"])
-        XCTAssertTrue(app.alerts.staticTexts[exportWarning].waitForExistence(timeout: 10))
-        capture("sauvegarde-avertissement")
-        tap(app.alerts.buttons["Annuler"])
-        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["recovery-key"].label, key)
+        XCTAssertEqual(app.staticTexts["key-advice"].label, keyAdvice)
+        XCTAssertGreaterThanOrEqual(app.buttons["copy-key"].frame.height, 44)
+        XCTAssertFalse(app.buttons["confirm-key"].isEnabled)
+        capture("sauvegarde-cle")
+        tap(app.buttons["cancel-step"])
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForNonExistence(timeout: 10))
         XCTAssertEqual(last.label, noBackup)
 
-        createBackup(in: app)
-        XCTAssertTrue(last.label.hasPrefix("Dernière sauvegarde : "))
+        // Asked again, as long as its last group was not typed.
+        tap(app.buttons["create-backup"])
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["recovery-key"].label, key)
+        let group = app.textFields["last-group"]
+        tap(group)
+        closeKeyboardTip(app)
+        type("DEM0", in: group, of: app)
+        tap(app.buttons["confirm-key"])
+        XCTAssertTrue(element("key-error", in: app).waitForExistence(timeout: 10))
+        type(deletion(4) + "7k3p", in: group, of: app)
+        tap(app.buttons["confirm-key"])
+        waitForSuccess("Sauvegarde enregistrée.", in: app)
+        XCTAssertTrue(last.label.hasPrefix("Copie du "))
+        XCTAssertTrue(last.label.hasSuffix(" · Vérifiée"))
         capture("sauvegarde")
         closeBackup(in: app)
         XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
@@ -62,12 +84,12 @@ final class BackupTests: UITestCase {
         XCTAssertFalse(absentB.isSelected)
         openBackup(in: app)
         tap(app.buttons["restore-backup"])
-        XCTAssertTrue(app.alerts.staticTexts[restoreWarning].waitForExistence(timeout: 10))
-        capture("sauvegarde-confirmation")
-        tap(app.alerts.buttons["Remplacer les données"])
-        let success = element("backup-success", in: app)
-        XCTAssertTrue(success.waitForExistence(timeout: 10))
-        XCTAssertTrue(success.label.contains("Sauvegarde restaurée."))
+        XCTAssertTrue(app.staticTexts["restore-warning"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["restore-warning"].label, restoreWarning)
+        XCTAssertEqual(element("count-Séances", in: app).label, "Séances, ce fichier : 10, cet appareil : 10")
+        XCTAssertGreaterThanOrEqual(app.buttons["confirm-restore"].frame.height, 44)
+        tap(app.buttons["confirm-restore"])
+        waitForSuccess("Sauvegarde restaurée.", in: app)
         capture("sauvegarde-restauree")
         closeBackup(in: app)
 
@@ -97,16 +119,65 @@ final class BackupTests: UITestCase {
         XCTAssertFalse(app.buttons["absent-Élève A"].isSelected)
     }
 
+    /// A new device, without data nor key, opens the file of the first one.
+    func testRestoreOnAnotherDevice() {
+        var app = launch("-demo", "-backup-file")
+        openBackup(in: app)
+        createBackup(in: app)
+        app.terminate()
+
+        app = launch("-demo-empty", "-no-key", "-backup-file")
+        openBackup(in: app)
+        XCTAssertFalse(app.buttons["create-backup"].isEnabled)
+        tap(app.buttons["restore-backup"])
+        let field = element("file-key", in: app)
+        tap(field)
+        closeKeyboardTip(app)
+        // Too short, then with a wrong last character.
+        type("dem0testdem0testdem0testdem0", in: field, of: app)
+        tap(app.buttons["open-file"])
+        let error = element("key-error", in: app)
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
+        XCTAssertTrue(error.label.contains("pas complète"))
+        type("7k3q", in: field, of: app)
+        XCTAssertTrue(error.waitForNonExistence(timeout: 10))
+        tap(app.buttons["open-file"])
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
+        XCTAssertTrue(error.label.contains("n'ouvre pas ce fichier"))
+        capture("sauvegarde-cle-erronee")
+        type(deletion(1) + "p", in: field, of: app)
+        tap(app.buttons["open-file"])
+
+        // "Annuler" changes nothing, and forgets the file and its key.
+        XCTAssertTrue(app.buttons["confirm-restore"].waitForExistence(timeout: 10))
+        XCTAssertEqual(element("count-Élèves", in: app).label, "Élèves, ce fichier : 36, cet appareil : 0")
+        capture("sauvegarde-controle")
+        tap(app.buttons["cancel-step"])
+        XCTAssertTrue(app.buttons["confirm-restore"].waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["create-backup"].isEnabled)
+        tap(app.buttons["restore-backup"])
+        type(key, in: field, of: app)
+        tap(app.buttons["open-file"])
+        tap(app.buttons["confirm-restore"])
+        waitForSuccess("Sauvegarde restaurée.", in: app)
+
+        // The device had no key: it keeps this one.
+        tap(app.buttons["show-key"])
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["recovery-key"].label, key)
+        tap(app.navigationBars["Clé de récupération"].buttons.firstMatch)
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForNonExistence(timeout: 10))
+        closeBackup(in: app)
+        XCTAssertTrue(student("Élève B", in: app).waitForExistence(timeout: 10))
+    }
+
     func testDamagedFileIsRefused() {
         let app = launch("-demo", "-backup-file-damaged")
 
         openBackup(in: app)
         tap(app.buttons["restore-backup"])
-        let message = app.alerts.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS 'abîmé' AND label ENDSWITH 'sont conservées.'"))
-        XCTAssertTrue(message.firstMatch.waitForExistence(timeout: 10))
+        waitForProblem("Restauration impossible", "est abîmé", in: app)
         capture("sauvegarde-fichier-abime")
-        tap(app.alerts.buttons["OK"])
         closeBackup(in: app)
         XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 2 absences")
     }
@@ -117,9 +188,8 @@ final class BackupTests: UITestCase {
         openBackup(in: app)
         createBackup(in: app)
         tap(app.buttons["restore-backup"])
-        tap(app.alerts.buttons["Remplacer les données"])
-        XCTAssertTrue(app.alerts.staticTexts["Restauration impossible"].waitForExistence(timeout: 10))
-        tap(app.alerts.buttons["OK"])
+        tap(app.buttons["confirm-restore"])
+        waitForProblem("Restauration impossible", "L'enregistrement a échoué", in: app)
         XCTAssertFalse(element("backup-success", in: app).exists)
         closeBackup(in: app)
         XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 2 absences")
@@ -131,9 +201,17 @@ final class BackupTests: UITestCase {
 
         tap(app.buttons["backup-reminder"])
         tap(app.buttons["create-backup"])
-        tap(app.alerts.buttons["Choisir un lieu"])
-        XCTAssertTrue(app.alerts.staticTexts["Sauvegarde impossible"].waitForExistence(timeout: 10))
-        tap(app.alerts.buttons["OK"])
+        waitForProblem("Sauvegarde impossible", "n'a pas pu être enregistré", in: app)
+        XCTAssertEqual(app.staticTexts["last-backup"].label, noBackup)
+    }
+
+    func testNoSpaceLeftIsTold() {
+        let app = launch("-demo", "-no-backup", "-backup-file-full")
+
+        tap(app.buttons["backup-reminder"])
+        tap(app.buttons["create-backup"])
+        waitForProblem("Sauvegarde impossible", "plus assez de place", in: app)
+        capture("sauvegarde-manque-de-place")
         XCTAssertEqual(app.staticTexts["last-backup"].label, noBackup)
     }
 
@@ -143,7 +221,6 @@ final class BackupTests: UITestCase {
         var app = launch("-demo", "-no-backup")
         tap(app.buttons["backup-reminder"])
         tap(app.buttons["create-backup"])
-        tap(app.alerts.buttons["Choisir un lieu"])
         waitUntilCovered(app.buttons["create-backup"])
         capture("sauvegarde-choix-du-lieu")
 
@@ -171,7 +248,14 @@ final class BackupTests: UITestCase {
         capture("suivi-rappel-sombre")
         tap(app.buttons["backup-reminder"])
         XCTAssertTrue(app.buttons["create-backup"].waitForExistence(timeout: 10))
+        // This copy of the demo data was never read again.
+        XCTAssertTrue(app.staticTexts["last-backup"].label.hasSuffix(" · Non vérifiée"))
         capture("sauvegarde-sombre")
+        tap(app.buttons["show-key"])
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
+        // Already noted: nothing to type.
+        XCTAssertFalse(app.textFields["last-group"].exists)
+        capture("sauvegarde-cle-sombre")
     }
 
     func testBackupWithLargeText() {
@@ -184,6 +268,9 @@ final class BackupTests: UITestCase {
         tap(app.buttons["backup-reminder"])
         XCTAssertTrue(app.buttons["create-backup"].waitForExistence(timeout: 10))
         capture("sauvegarde-grand-texte")
+        tap(app.buttons["show-key"])
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
+        capture("sauvegarde-cle-grand-texte")
     }
 
     // MARK: Steps
@@ -196,11 +283,33 @@ final class BackupTests: UITestCase {
 
     private func createBackup(in app: XCUIApplication) {
         tap(app.buttons["create-backup"])
-        XCTAssertTrue(app.alerts.staticTexts[exportWarning].waitForExistence(timeout: 10))
-        tap(app.alerts.buttons["Choisir un lieu"])
+        waitForSuccess("Sauvegarde enregistrée.", in: app)
+    }
+
+    private func waitForSuccess(_ text: String, in app: XCUIApplication) {
         let success = element("backup-success", in: app)
-        XCTAssertTrue(success.waitForExistence(timeout: 10))
-        XCTAssertTrue(success.label.contains("Sauvegarde enregistrée."))
+        XCTAssertTrue(success.waitForExistence(timeout: 20))
+        XCTAssertTrue(success.label.contains(text), success.label)
+    }
+
+    /// Every message about a failure also tells that the data is kept.
+    private func waitForProblem(_ title: String, _ cause: String, in app: XCUIApplication) {
+        let problem = element("backup-problem", in: app)
+        XCTAssertTrue(problem.waitForExistence(timeout: 20))
+        XCTAssertTrue(problem.label.contains(title), problem.label)
+        XCTAssertTrue(problem.label.contains(cause), problem.label)
+        XCTAssertTrue(problem.label.hasSuffix("sont conservées."), problem.label)
+    }
+
+    /// Taps the field only when it is not being edited: a tap can move the cursor.
+    private func type(_ text: String, in field: XCUIElement, of app: XCUIApplication) {
+        if !app.keyboards.firstMatch.exists { tap(field) }
+        field.typeText(text)
+    }
+
+    /// Typed, erases this many characters.
+    private func deletion(_ count: Int) -> String {
+        String(repeating: XCUIKeyboardKey.delete.rawValue, count: count)
     }
 
     private func closeBackup(in app: XCUIApplication) {

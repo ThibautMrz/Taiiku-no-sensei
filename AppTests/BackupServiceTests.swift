@@ -6,6 +6,18 @@ import UniformTypeIdentifiers
 
 @testable import Sensei
 
+/// The two halves of the service with the plain content between them, in a form
+/// that is easy to compare.
+extension BackupService {
+    fileprivate func export(now: Date) throws -> Data {
+        try encodeBackup(content(), createdAt: now)
+    }
+
+    fileprivate func restore(_ file: Data) throws {
+        try restore(decodeBackupFile(file).content)
+    }
+}
+
 /// A class of 28 students with a sequence on 7 and 14 September, and a group
 /// with a sequence of its own.
 @MainActor
@@ -83,9 +95,9 @@ struct BackupServiceTests {
 
     @Test func newerFileKeepsCurrentData() throws {
         let before = try service.export(now: now)
-        let newer = Data(#"{"formatVersion":2,"content":{"videos":[]}}"#.utf8)
+        let newer = Data(#"{"formatVersion":3,"content":{"videos":[]}}"#.utf8)
 
-        #expect(throws: BackupError.newerVersion(2)) { try service.restore(newer) }
+        #expect(throws: BackupError.newerVersion(3)) { try service.restore(newer) }
         #expect(try service.export(now: now) == before)
         #expect(!context.hasChanges)
     }
@@ -232,6 +244,184 @@ struct BackupServiceTests {
         #expect(try service.export(now: now) == before)
     }
 
+    // MARK: Encrypted files
+
+    private var key: RecoveryKey {
+        get throws { try #require(RecoveryKey(text: "TEST-TEST-TEST-TEST-TEST-TEST-TEST-1234")) }
+    }
+
+    private var otherKey: RecoveryKey {
+        get throws { try #require(RecoveryKey(text: "TEST-TEST-TEST-TEST-TEST-TEST-TEST-1235")) }
+    }
+
+    /// Writes this file in a place of its own, for the time of `work`.
+    private func withFile(_ data: Data, _ work: (URL) async throws -> Void) async throws {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).senseibackup")
+        try data.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await work(url)
+    }
+
+    private func envelope(of data: Data) throws -> BackupEnvelope {
+        guard case .encrypted(let envelope) = try backupFileKind(data) else { throw BackupError.corrupt }
+        return envelope
+    }
+
+    /// From the data of one device to that of another, through a real file.
+    @Test func anEncryptedFileRestoresAnotherDevice() async throws {
+        try fill()
+        let backup = try await prepareBackup(service.content(), createdAt: now, key: key)
+        let text = String(decoding: backup.file, as: UTF8.self)
+        #expect(!text.contains("lève") && !text.contains("2de 4") && !text.contains("schoolClasses"))
+
+        var opened: BackupFileContent?
+        try await withFile(backup.file) { url in
+            guard case .encrypted(let envelope) = try await readBackup(at: url) else {
+                Issue.record("The file is not encrypted")
+                return
+            }
+            opened = try await openBackup(envelope, with: key)
+        }
+        let file = try #require(opened)
+        #expect(file.createdAt == now)
+        try await rehearseRestore(file)
+
+        let other = try TestDatabase()
+        let otherService = BackupService(context: other.context)
+        try otherService.restore(file.content)
+
+        #expect(try otherService.export(now: now) == service.export(now: now))
+        #expect(try otherService.counts() == service.counts())
+        // Links, hand-set marks, archives and exemptions, one by one.
+        let restored = try other.context.fetch(FetchDescriptor<Student>())
+        let byName = Dictionary(uniqueKeysWithValues: restored.map { ($0.fullName, $0) })
+        let absent = try #require(byName["Élève 10"])
+        #expect(absent !== students[0] && absent.id == students[0].id)
+        #expect(absent.schoolClass?.name == "2de 4")
+        #expect(absent.groups?.map(\.name) == ["Groupe badminton"])
+        let record = try #require(absent.attendances?.first { $0.session?.id == session1.id })
+        #expect(record.isManual && record.mark.status == .absent)
+        #expect(byName["Élève 12"]?.exemptions?.first?.endDate == session2.date)
+        #expect(byName["Élève 12"]?.attendances?.first?.isManual == false)
+        #expect(byName["Élève 13"]?.isArchived == true)
+        #expect(byName["Élève Z"]?.attendances?.first?.isLateAddition == true)
+        let classes = try other.context.fetch(FetchDescriptor<SchoolClass>())
+        #expect(classes.first { $0.name == "Tle 6" }?.isArchived == true)
+    }
+
+    @Test func twoCopiesOfTheSameDataAreNotTheSameFile() async throws {
+        let first = try await prepareBackup(service.content(), createdAt: now, key: key)
+        let second = try await prepareBackup(service.content(), createdAt: now, key: key)
+        #expect(first.plain == second.plain)
+        #expect(first.file != second.file)
+        #expect(try envelope(of: first.file).salt != envelope(of: second.file).salt)
+    }
+
+    @Test func anotherKeyOpensNothing() async throws {
+        let backup = try await prepareBackup(service.content(), createdAt: now, key: key)
+        let envelope = try envelope(of: backup.file)
+        let otherKey = try otherKey
+        await #expect(throws: BackupCipherError.wrongKey) {
+            _ = try await openBackup(envelope, with: otherKey)
+        }
+    }
+
+    @Test func aBadFileIsRefusedBeforeAnyChange() async throws {
+        let before = try service.export(now: now)
+        let whole = try await prepareBackup(service.content(), createdAt: now, key: key).file
+        for bad in [Data(), Data("abc".utf8), Data(whole.dropLast()), Data(whole.prefix(whole.count / 2))] {
+            try await withFile(bad) { url in
+                await #expect(throws: BackupError.corrupt) { _ = try await readBackup(at: url) }
+            }
+        }
+        try await withFile(Data(#"{"formatVersion":3,"sealed":1}"#.utf8)) { url in
+            await #expect(throws: BackupError.newerVersion(3)) { _ = try await readBackup(at: url) }
+        }
+        #expect(try service.export(now: now) == before)
+        #expect(!context.hasChanges)
+    }
+
+    /// Made before the backups were encrypted.
+    @Test func anOldPlainFileNeedsNoKey() async throws {
+        try fill()
+        let plain = try service.export(now: now)
+        try await withFile(plain) { url in
+            guard case .plain(let file) = try await readBackup(at: url) else {
+                Issue.record("The file is taken for an encrypted one")
+                return
+            }
+            #expect(file.createdAt == now)
+            try await rehearseRestore(file)
+            let other = try TestDatabase()
+            try BackupService(context: other.context).restore(file.content)
+            #expect(try BackupService(context: other.context).export(now: now) == plain)
+        }
+    }
+
+    // MARK: Trial in memory
+
+    @Test func theTrialLeavesTheRealDataAlone() async throws {
+        let before = try service.export(now: now)
+        let id = UUID()
+        let file = BackupFileContent(
+            createdAt: now,
+            content: BackupContent(schoolClasses: [
+                .init(
+                    id: id, name: "1re 1", level: .premiere, track: .gt, schoolYear: "2026-2027",
+                    isArchived: false)
+            ]))
+
+        try await rehearseRestore(file)
+
+        #expect(!context.hasChanges)
+        #expect(try service.export(now: now) == before)
+        #expect(try savedData() == before)
+        #expect(BackupCounts(file.content).students == 0)
+        #expect(
+            try service.counts()
+                == BackupCounts(schoolClasses: 1, groups: 1, students: 28, sequences: 2, sessions: 3))
+    }
+
+    @Test func theTrialAcceptsWhatARestoreCorrects() async throws {
+        var content = try service.content()
+        content.attendances = [
+            .init(
+                id: UUID(), status: .absent, forgotKit: true, isManual: true, studentID: students[0].id,
+                sessionID: session1.id)
+        ]
+        try await rehearseRestore(BackupFileContent(createdAt: now, content: content))
+    }
+
+    /// A sequence of a class and of a group at once: it would come back otherwise.
+    @Test func theTrialRefusesWhatDoesNotComeBackTheSame() async throws {
+        var content = try service.content()
+        for index in content.sequences.indices {
+            content.sequences[index].schoolClassID = classe.id
+            content.sequences[index].groupID = group.id
+        }
+        let file = BackupFileContent(createdAt: now, content: content)
+        await #expect(throws: BackupError.corrupt) { try await rehearseRestore(file) }
+    }
+
+    // MARK: Written file
+
+    @Test func onlyTheRightFileIsVerified() async throws {
+        let backup = try await prepareBackup(service.content(), createdAt: now, key: key)
+        let sameWithAnotherKey = try await prepareBackup(service.content(), createdAt: now, key: otherKey)
+        let anotherDay = try await prepareBackup(
+            service.content(), createdAt: now.addingTimeInterval(86_400), key: key)
+
+        try await withFile(backup.file) { url in #expect(await isVerified(backup, writtenAt: url)) }
+        let others = [
+            sameWithAnotherKey.file, anotherDay.file, backup.plain, Data(backup.file.dropLast(9)), Data(),
+        ]
+        for other in others {
+            try await withFile(other) { url in #expect(await !isVerified(backup, writtenAt: url)) }
+        }
+        let missing = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).senseibackup")
+        #expect(await !isVerified(backup, writtenAt: missing))
+    }
+
     // MARK: Files and texts
 
     @Test func theFileTypeIsDeclaredByTheApp() throws {
@@ -255,15 +445,47 @@ struct BackupServiceTests {
         #expect(BackupProblem(reading: BackupError.corrupt) == .damaged)
         #expect(BackupProblem(reading: BackupError.newerVersion(2)) == .newerVersion)
         #expect(BackupProblem(reading: CocoaError(.fileReadNoPermission)) == .unreadable)
+        #expect(BackupProblem(reading: BackupCipherError.damaged) == .damaged)
         for problem in BackupProblem.allCases {
             #expect(problem.message.hasSuffix("Tes données actuelles sont conservées."))
         }
         #expect(BackupProblem.newerVersion.message.contains("version plus récente de l'appli"))
         #expect(BackupProblem.damaged.message.contains("abîmé"))
     }
+
+    @Test func noSpaceLeftHasItsOwnMessage() {
+        let causes: [any Error] = [
+            CocoaError(.fileWriteOutOfSpace), POSIXError(.ENOSPC),
+            // As the system may wrap it.
+            NSError(
+                domain: NSCocoaErrorDomain, code: CocoaError.fileWriteUnknown.rawValue,
+                userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))]),
+        ]
+        for cause in causes { #expect(BackupProblem(writing: cause) == .noSpace) }
+        #expect(BackupProblem.noSpace.message.contains("plus assez de place"))
+        #expect(BackupProblem(writing: CocoaError(.fileWriteNoPermission)) == .notWritten)
+        #expect(BackupProblem(writing: CocoaError(.fileWriteUnknown)) == .notWritten)
+    }
 }
 
 struct LastBackupTests {
+    /// The copy is called verified when both dates are the same.
+    @Test func anotherCopyIsNotVerifiedByTheOneBefore() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let isVerified = { defaults.double(forKey: "last") == defaults.double(forKey: "verified") }
+        let first = Date.now
+        LastBackup.record(first, in: defaults, key: "last")
+        #expect(!isVerified())
+        LastBackup.record(first, in: defaults, key: "verified")
+        #expect(isVerified())
+        LastBackup.record(first.addingTimeInterval(1), in: defaults, key: "last")
+        #expect(!isVerified())
+        // A view would not follow a key with a dot.
+        #expect(LastBackup.verifiedKey != LastBackup.key && !LastBackup.verifiedKey.contains("."))
+    }
+
     @Test func aRestoreTakesTheDateOfTheFile() {
         let now = Date(timeIntervalSinceReferenceDate: 1000)
         #expect(LastBackup.seconds(restoring: Date(timeIntervalSinceReferenceDate: 400), now: now) == 400)
