@@ -2,6 +2,7 @@ import OSLog
 import SwiftUI
 import UIKit
 
+func stallNow() { Thread.sleep(forTimeInterval: 7) }
 nonisolated func dlog(_ s: String) {
     let line = Data("\(Date().timeIntervalSince1970) \(s)\n".utf8)
     if let h = FileHandle(forWritingAtPath: "/tmp/sensei-diag.log") { h.seekToEndOfFile(); h.write(line); h.closeFile() } else { try? line.write(to: URL(fileURLWithPath: "/tmp/sensei-diag.log")) }
@@ -35,7 +36,7 @@ private struct LockCoverInstaller: UIViewRepresentable {
             self.colorScheme = colorScheme
             super.init(frame: .zero)
             isUserInteractionEnabled = false
-            if ProcessInfo.processInfo.arguments.contains("-stall-launch") { Task { @MainActor in try? await Task.sleep(for: .milliseconds(500)); Thread.sleep(forTimeInterval: 7) } }
+            if ProcessInfo.processInfo.arguments.contains("-stall-launch") { Task { @MainActor in try? await Task.sleep(for: .milliseconds(500)); stallNow() } }
             dlog("anchor init")
         }
 
