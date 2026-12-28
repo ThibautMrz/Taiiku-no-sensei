@@ -1,0 +1,20 @@
+status: success
+commit: 4a41e05cb03de98acd8c7de53699b31ce3338b2f (ci/only-HomeTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52370718586
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+tests: unit tests and UI test class HomeTests only
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Shutdown) 
+    iPad Pro 13-inch (M5) (841ABD24-B6C9-421B-A1DA-AF75DFD7C874) (Shutdown) 
+
+Compiler and build errors:
+none
+
+== iPad ==
+result: Passed (218 passed, 0 failed, 0 skipped)
+14 capture(s) from iPad
+
+== iPhone ==
+result: Passed (218 passed, 0 failed, 0 skipped)
+10 capture(s) from iPhone
