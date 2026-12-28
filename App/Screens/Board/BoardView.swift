@@ -9,6 +9,8 @@ struct BoardView: View {
     let sequence: TeachingSequence
     /// Given again when the day changes.
     let today: Date
+    /// The session chosen by hand today. Without one, that of the day is shown.
+    @Binding var choice: DayChoice
     @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
 
@@ -22,12 +24,13 @@ struct BoardView: View {
     @State private var revision = 0
 
     init(
-        owner: SequenceOwner, sequence: TeachingSequence, today: Date,
+        owner: SequenceOwner, sequence: TeachingSequence, today: Date, choice: Binding<DayChoice>,
         markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void
     ) {
         self.owner = owner
         self.sequence = sequence
         self.today = today
+        _choice = choice
         _markMemory = markMemory
         self.open = open
     }
@@ -41,7 +44,7 @@ struct BoardView: View {
                 BoardContentView(
                     snapshot: BoardSnapshot(
                         sequence: sequence, store: SenseiStore(context: context), today: today),
-                    today: today, owner: owner, markMemory: $markMemory, open: open,
+                    today: today, owner: owner, choice: $choice, markMemory: $markMemory, open: open,
                     onChange: { revision += 1 })
             }
         }
@@ -70,6 +73,7 @@ private struct BoardContentView: View {
     let snapshot: BoardSnapshot
     let today: Date
     let owner: SequenceOwner
+    @Binding var choice: DayChoice
     /// What a second tap on "Absent" gives back. Only "Absent" and the states of
     /// the long press change the mark of an absent student.
     @Binding var markMemory: MarkMemory
@@ -82,8 +86,6 @@ private struct BoardContentView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// 100 at the default text size.
     @ScaledMetric private var textSize: CGFloat = 100
-    /// The session chosen by hand today. Without one, that of the day is shown.
-    @State private var choice = DayChoice()
     /// Once shown, the line of the late sessions stays: validating the last one
     /// must not move the students under the finger.
     @State private var keepsLateLine: Bool
@@ -91,11 +93,12 @@ private struct BoardContentView: View {
     @State private var saveFailed = false
 
     init(
-        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner, markMemory: Binding<MarkMemory>,
-        open: @escaping (RosterSheet) -> Void, onChange: @escaping () -> Void
+        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner, choice: Binding<DayChoice>,
+        markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void, onChange: @escaping () -> Void
     ) {
         self.snapshot = snapshot
         self.today = today
+        _choice = choice
         _markMemory = markMemory
         self.owner = owner
         self.open = open

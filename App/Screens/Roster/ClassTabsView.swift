@@ -39,7 +39,7 @@ struct ClassTabsView: View {
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
 
-    @State private var selectedID: UUID?
+    @State private var selection = AppSelection(section: .classes)
     @State private var sheet: RosterSheet?
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
@@ -73,7 +73,7 @@ struct ClassTabsView: View {
     }
 
     private var selected: SequenceOwner? {
-        tabs.first { $0.id == selectedID } ?? tabs.first
+        tabs.first { $0.id == selection.ownerID } ?? tabs.first
     }
 
     var body: some View {
@@ -90,8 +90,8 @@ struct ClassTabsView: View {
         // restored class could put another one first, and on screen.
         .onChange(of: tabs.map(\.id), initial: true) { _, ids in
             // Without any tab the choice is kept: a restore can pass through this state.
-            if let first = ids.first, !ids.contains(where: { $0 == selectedID }) {
-                selectedID = first
+            if let first = ids.first, !ids.contains(where: { $0 == selection.ownerID }) {
+                selection.selectOwner(first)
             }
         }
         .sheet(item: $sheet) { sheetContent($0) }
@@ -112,7 +112,7 @@ struct ClassTabsView: View {
             VStack(spacing: 0) {
                 tabBar
                 Divider()
-                ClassContentView(owner: selected, markMemory: $markMemory) { sheet = $0 }
+                ClassContentView(owner: selected, selection: selection, markMemory: $markMemory) { sheet = $0 }
                     .id(ContentID(ownerID: selected.id, restoreCount: restoreCount))
             }
         } else {
@@ -153,7 +153,7 @@ struct ClassTabsView: View {
     private func tabButton(_ tab: SequenceOwner) -> some View {
         let isSelected = tab.id == selected?.id
         let button = Button {
-            selectedID = tab.id
+            selection.selectOwner(tab.id)
         } label: {
             HStack(spacing: 6) {
                 if case .group = tab {
@@ -233,9 +233,9 @@ struct ClassTabsView: View {
     @ViewBuilder
     private func sheetContent(_ sheet: RosterSheet) -> some View {
         switch sheet {
-        case .newClass: ClassEditorView(schoolClass: nil) { selectedID = $0 }
+        case .newClass: ClassEditorView(schoolClass: nil) { selection.selectOwner($0) }
         case .editClass(let schoolClass): ClassEditorView(schoolClass: schoolClass)
-        case .newGroup: GroupEditorView(group: nil) { selectedID = $0 }
+        case .newGroup: GroupEditorView(group: nil) { selection.selectOwner($0) }
         case .editGroup(let group): GroupEditorView(group: group)
         case .addStudent(let schoolClass): StudentEditorView(mode: .add(schoolClass))
         case .renameStudent(let student): StudentEditorView(mode: .rename(student))
@@ -251,6 +251,7 @@ struct ClassTabsView: View {
     private func forgetReplacedData() {
         markMemory = MarkMemory()
         deletion = nil
+        selection.forgetChoices()
         restoreCount += 1
     }
 

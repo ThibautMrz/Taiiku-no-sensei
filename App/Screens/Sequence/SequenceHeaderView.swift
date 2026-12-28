@@ -8,8 +8,8 @@ struct SequenceHeaderView: View {
     /// From the earliest to the latest.
     let sequences: [TeachingSequence]
     let shown: TeachingSequence?
-    /// The sequence picked by hand.
-    @Binding var pickedID: UUID?
+    /// Called with the sequence picked by hand.
+    let pick: (UUID) -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -114,7 +114,7 @@ struct SequenceHeaderView: View {
             if !others.isEmpty {
                 Section("Autres séquences") {
                     ForEach(others) { other in
-                        Button("\(other.activity) · \(dayText(other.startDate))") { pickedID = other.id }
+                        Button("\(other.activity) · \(dayText(other.startDate))") { pick(other.id) }
                     }
                 }
             }
@@ -122,7 +122,7 @@ struct SequenceHeaderView: View {
                 Button("Nouvelle séquence", systemImage: "plus") { sheet = .create }
                 Button("Modifier la séquence", systemImage: "pencil") {
                     // Kept on screen, even if new dates make another one current.
-                    pickedID = shown.id
+                    pick(shown.id)
                     sheet = .edit(shown)
                 }
                 Button("Supprimer la séquence", systemImage: "trash", role: .destructive) {
@@ -142,7 +142,7 @@ struct SequenceHeaderView: View {
     @ViewBuilder
     private func sheetContent(_ sheet: Sheet) -> some View {
         switch sheet {
-        case .create: SequenceEditorView(mode: .create(owner)) { pickedID = $0 }
+        case .create: SequenceEditorView(mode: .create(owner)) { pick($0) }
         case .edit(let sequence): SequenceEditorView(mode: .edit(sequence))
         }
     }

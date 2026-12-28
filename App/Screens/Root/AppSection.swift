@@ -1,0 +1,39 @@
+/// The parts of the app: the tabs of a narrow window, or the first lines of the
+/// sidebar of a wide one.
+enum AppSection: CaseIterable {
+    case home
+    case classes
+    case more
+
+    var title: String {
+        switch self {
+        case .home: "Accueil"
+        case .classes: "Classes"
+        case .more: "Plus"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .home: "house"
+        case .classes: "person.2"
+        case .more: "ellipsis.circle"
+        }
+    }
+
+    var identifier: String {
+        switch self {
+        case .home: "section-home"
+        case .classes: "section-classes"
+        case .more: "section-more"
+        }
+    }
+
+    /// The section shown at launch. `-open-classes` is only for tests.
+    static func first(for arguments: [String]) -> AppSection {
+        #if DEBUG
+        if arguments.contains("-open-classes") { return .classes }
+        #endif
+        return .home
+    }
+}
