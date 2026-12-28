@@ -1,6 +1,8 @@
 # Builds and tests the app on a Mac. Mac minutes are scarce, so this runs on
 # demand only: push to a ci/* branch (git push -f origin HEAD:ci/app), open a
 # pull request, or start it by hand once the file is on the default branch.
+# A push to ci/only-<UITestClass> runs the unit tests and that UI test class
+# only, to save minutes.
 # The captures and a failure summary end up in the "captures" artifact and on
 # the ci-captures branch, which each run overwrites.
 name: app
@@ -39,6 +41,21 @@ jobs:
           mkdir -p "$WORK/report"
           { echo "macOS $(sw_vers -productVersion)"; xcodebuild -version; } | tee "$WORK/versions.txt"
 
+      - name: Choose the tests
+        id: select
+        env:
+          # Passed as variables: a branch name is never written into a script.
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          class="$(scripts/select-tests.sh "$EVENT" "$BRANCH")"
+          if [ -n "$class" ]; then
+            echo "TEST_FILTER=-only-testing:SenseiTests -only-testing:SenseiUITests/$class" >> "$GITHUB_ENV"
+            echo "tests: unit tests and UI test class $class only" | tee -a "$WORK/versions.txt"
+          else
+            echo "tests: all" | tee -a "$WORK/versions.txt"
+          fi
+
       - name: Install XcodeGen
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -67,7 +84,7 @@ jobs:
         run: |
           xcodebuild test-without-building -project Sensei.xcodeproj -scheme Sensei \
             -destination "id=$IPAD" -derivedDataPath "$WORK/derived" \
-            -parallel-testing-enabled NO -resultBundlePath "$WORK/iPad.xcresult" \
+            $TEST_FILTER -parallel-testing-enabled NO -resultBundlePath "$WORK/iPad.xcresult" \
             2>&1 | tee "$WORK/iPad.log"
 
       - name: Test on iPhone
@@ -75,11 +92,11 @@ jobs:
         run: |
           xcodebuild test-without-building -project Sensei.xcodeproj -scheme Sensei \
             -destination "id=$IPHONE" -derivedDataPath "$WORK/derived" \
-            -parallel-testing-enabled NO -resultBundlePath "$WORK/iPhone.xcresult" \
+            $TEST_FILTER -parallel-testing-enabled NO -resultBundlePath "$WORK/iPhone.xcresult" \
             2>&1 | tee "$WORK/iPhone.log"
 
       - name: Gather captures and failures
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         env:
           JOB_STATUS: ${{ job.status }}
         run: |
@@ -95,7 +112,7 @@ jobs:
           mv "$WORK/summary.txt" "$WORK/report/summary.txt"
 
       - name: Upload the captures
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         uses: actions/upload-artifact@v6
         with:
           name: captures
@@ -103,7 +120,7 @@ jobs:
           retention-days: 14
 
       - name: Publish to the ci-captures branch
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
