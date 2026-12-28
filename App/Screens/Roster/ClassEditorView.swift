@@ -44,7 +44,7 @@ struct ClassEditorView: View {
                     SchoolYearPicker(schoolYear: $schoolYear)
                 }
             }
-            .navigationTitle(schoolClass == nil ? "Nouvelle classe" : "Modifier la classe")
+            .navigationTitle(schoolClass == nil ? "Nouvelle classe" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

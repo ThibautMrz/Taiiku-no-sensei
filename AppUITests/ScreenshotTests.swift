@@ -10,10 +10,7 @@ final class ScreenshotTests: UITestCase {
     }
 
     func testHomeInDarkMode() {
-        // Set before the launch: a change while running is not in the capture.
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
-        let app = launch("-demo")
+        let app = launch("-demo", "-dark")
 
         XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
         capture("accueil-sombre")

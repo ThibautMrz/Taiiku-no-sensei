@@ -76,7 +76,7 @@ struct GroupEditorView: View {
                     }
                 }
             }
-            .navigationTitle(group == nil ? "Nouveau groupe" : "Modifier le groupe")
+            .navigationTitle(group == nil ? "Nouveau groupe" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

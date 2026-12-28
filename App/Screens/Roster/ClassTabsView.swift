@@ -85,7 +85,10 @@ struct ClassTabsView: View {
             ContentUnavailableView {
                 Label(appName, systemImage: "figure.run")
             } description: {
-                Text("Crée ta première classe pour commencer.")
+                Text(
+                    classes.isEmpty
+                        ? "Crée ta première classe pour commencer."
+                        : "Tes classes sont dans les archives.")
             } actions: {
                 Button("Créer une classe") { sheet = .newClass }
                     .buttonStyle(.borderedProminent)

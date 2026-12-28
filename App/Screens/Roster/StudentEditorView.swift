@@ -28,7 +28,7 @@ struct StudentEditorView: View {
     private var title: String {
         switch mode {
         case .add: "Nouvel élève"
-        case .rename: "Renommer l'élève"
+        case .rename: "Renommer"
         }
     }
 

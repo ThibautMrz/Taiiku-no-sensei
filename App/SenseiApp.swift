@@ -22,10 +22,22 @@ struct SenseiApp: App {
             if let container {
                 ClassTabsView()
                     .modelContainer(container)
+                    .preferredColorScheme(forcedColorScheme)
             } else {
                 DatabaseErrorView()
             }
         }
+    }
+
+    /// `-dark` shows the dark appearance in screenshots, as the simulator
+    /// ignores the one asked by a test. Nil follows the system.
+    private var forcedColorScheme: ColorScheme? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-dark") {
+            return .dark
+        }
+        #endif
+        return nil
     }
 
     private static func openDatabase() throws -> ModelContainer {
