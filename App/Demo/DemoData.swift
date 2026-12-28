@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import SenseiCore
 import SwiftData
 
 /// Fictitious data for tests and screenshots. Never part of a release build.
@@ -18,12 +19,74 @@ enum DemoData {
         return .off
     }
 
+    /// Opens the test database, a file of its own in `directory`. The real one
+    /// is never touched.
     @MainActor
     static func container(_ mode: Mode, in directory: URL) throws -> ModelContainer {
-        try SenseiDatabase.inMemory()
+        let url = directory.appending(path: "SenseiDemo.store")
+        if mode == .reset {
+            // SQLite keeps two more files next to the database.
+            for suffix in ["", "-shm", "-wal"] {
+                let file = directory.appending(path: url.lastPathComponent + suffix)
+                if FileManager.default.fileExists(atPath: file.path) {
+                    try FileManager.default.removeItem(at: file)
+                }
+            }
+        }
+        let container = try SenseiDatabase.container(at: url)
+        if mode == .reset {
+            try load(into: container.mainContext)
+        }
+        return container
     }
 
+    /// Fills an empty database. Dates follow `today`: the sequence has three
+    /// past sessions, the last of which still has to be validated.
     @MainActor
-    static func load(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws {}
+    static func load(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws {
+        let store = SenseiStore(context: context, calendar: calendar)
+        let year = calendar.component(.year, from: today)
+        // A school year starts in September.
+        let firstYear = calendar.component(.month, from: today) >= 9 ? year : year - 1
+        let schoolYear = "\(firstYear)-\(firstYear + 1)"
+
+        let seconde = SchoolClass(name: "2de 4", level: .seconde, track: .gt, schoolYear: schoolYear)
+        let terminale = SchoolClass(name: "Tle 6", level: .terminale, track: .gt, schoolYear: schoolYear)
+        context.insert(seconde)
+        context.insert(terminale)
+        let secondes = try store.addStudents((0..<28).map(studentName), to: seconde)
+        let terminales = try store.addStudents((28..<36).map(studentName), to: terminale)
+
+        let group = StudentGroup(name: "Groupe badminton", schoolYear: schoolYear)
+        context.insert(group)
+        group.students = Array(secondes.suffix(6) + terminales.prefix(6))
+
+        // Sessions 15, 8 and 1 days ago, then in 6, 13 and 20 days.
+        let start = calendar.date(byAdding: .day, value: -15, to: today) ?? today
+        let sequence = try store.createSequence(
+            title: "Badminton", activity: "Badminton",
+            objective: "Construire le point en déplaçant l'adversaire",
+            start: start, sessionCount: 6, owner: .schoolClass(seconde))
+        let sessions = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+
+        try store.setMark(AttendanceMark(status: .absent), for: secondes[1], in: sessions[0])
+        try store.setMark(AttendanceMark(forgotKit: true), for: secondes[2], in: sessions[0])
+        try store.setMark(AttendanceMark(status: .absent), for: secondes[1], in: sessions[1])
+        try store.setMark(AttendanceMark(forgotKit: true), for: secondes[6], in: sessions[1])
+        try store.validate(sessions[0])
+        try store.validate(sessions[1])
+        // "Élève D", from the second session to the fourth.
+        if let range = DayRange(start: sessions[1].date, end: sessions[3].date) {
+            try store.addExemption(range, to: secondes[3])
+        }
+        try context.save()
+    }
+
+    /// "Élève A" to "Élève Z", then "Élève AA", "Élève AB"...
+    private static func studentName(_ index: Int) -> String {
+        let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
+        let name = index < letters.count ? letters[index] : "A" + letters[index - letters.count]
+        return "Élève \(name)"
+    }
 }
 #endif
