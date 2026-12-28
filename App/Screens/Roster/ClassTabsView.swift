@@ -1,3 +1,4 @@
+import SenseiCore
 import SwiftData
 import SwiftUI
 
@@ -39,6 +40,9 @@ struct ClassTabsView: View {
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
+    /// What a second tap on "Absent" gives back. Kept here, above the boards:
+    /// they are made again each time another class or sequence is shown.
+    @State private var markMemory = MarkMemory()
 
     /// The name is copied, as the model cannot be read once deleted.
     private struct Deletion {
@@ -94,7 +98,7 @@ struct ClassTabsView: View {
             VStack(spacing: 0) {
                 tabBar
                 Divider()
-                ClassContentView(owner: selected) { sheet = $0 }
+                ClassContentView(owner: selected, markMemory: $markMemory) { sheet = $0 }
                     .id(selected.id)
             }
         } else {

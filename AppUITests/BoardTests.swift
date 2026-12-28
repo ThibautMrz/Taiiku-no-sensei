@@ -58,6 +58,37 @@ final class BoardTests: UITestCase {
         XCTAssertTrue(kit.isEnabled)
     }
 
+    func testAnotherClassBetweenTheTwoTapsKeepsTheMark() {
+        let app = launch("-demo")
+        let absent = app.buttons["absent-Élève B"]
+        let kit = app.buttons["kit-Élève B"]
+
+        tap(kit)
+        tap(absent)
+        XCTAssertTrue(absent.isSelected)
+        tap(app.buttons["tab-Tle 6"])
+        XCTAssertTrue(absent.waitForNonExistence(timeout: 10))
+        tap(app.buttons["tab-2de 4"])
+        XCTAssertTrue(absent.waitForExistence(timeout: 10))
+        XCTAssertTrue(absent.isSelected)
+        tap(absent)
+        XCTAssertFalse(absent.isSelected)
+        XCTAssertTrue(kit.isSelected)
+
+        // The same with another sequence of the class.
+        tap(absent)
+        tap(app.buttons["sequence-menu"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Volley-ball · '")).firstMatch)
+        XCTAssertEqual(app.staticTexts["sequence-activity"].label, "Volley-ball")
+        XCTAssertFalse(absent.isSelected)
+        tap(app.buttons["sequence-menu"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Badminton · '")).firstMatch)
+        XCTAssertEqual(app.staticTexts["sequence-activity"].label, "Badminton")
+        XCTAssertTrue(absent.isSelected)
+        tap(absent)
+        XCTAssertTrue(kit.isSelected)
+    }
+
     func testPastSessionShowsToValidate() {
         let app = launch("-demo")
         let late = app.buttons["late-sessions"]

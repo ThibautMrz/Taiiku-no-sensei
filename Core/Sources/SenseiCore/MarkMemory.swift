@@ -16,7 +16,8 @@ public struct RecordedMark: Equatable, Sendable {
 }
 
 /// The marks that taps on "Absent" replaced, so that a second tap gives them
-/// back. Lives as long as the board: nothing of it is saved.
+/// back. Held by the home screen, so it outlives the board of one class or
+/// sequence. Nothing of it is saved: it is empty after a relaunch.
 public struct MarkMemory: Equatable, Sendable {
     private struct Key: Hashable, Sendable {
         let studentID: UUID

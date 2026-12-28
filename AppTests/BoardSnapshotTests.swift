@@ -153,6 +153,19 @@ struct BoardSnapshotTests {
         #expect(try row(eleveC, in: board).totals == "")
     }
 
+    @Test func aChangedExemptionMovesTheLetters() throws {
+        try exempt(eleveA, sessions[0], sessions[1])
+        try store.validate(sessions[0])
+        #expect(try row(eleveA, in: snapshot()).cells.map(\.text) == ["D", "D", "", ""])
+
+        let exemption = try #require(eleveA.exemptions?.first)
+        let later = try #require(DayRange(start: sessions[1].date, end: sessions[2].date))
+        try store.updateExemption(exemption, to: later)
+
+        #expect(try row(eleveA, in: snapshot()).cells.map(\.text) == ["✓", "D", "D", ""])
+        #expect(try row(eleveA, in: snapshot()).totals == "")
+    }
+
     @Test func aStudentWhoArrivedLaterWasNotInTheSession() throws {
         try store.validate(sessions[0])
         let late = database.student("Élève D", in: classe)

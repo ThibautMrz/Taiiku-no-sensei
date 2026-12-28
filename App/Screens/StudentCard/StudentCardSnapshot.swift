@@ -74,13 +74,14 @@ struct StudentCardSnapshot: Equatable, Sendable {
             else { return nil }
             return Entry(recordID: record.id, day: session.date, mark: mark, sequence: sequence)
         }
-        year = Self.totals(of: entries)
+        year = store.totals(for: student, in: nil)
 
-        let bySequence = Dictionary(grouping: entries) { $0.sequence.id }
-        sequences = bySequence.values.compactMap { $0.first?.sequence }
+        let followed = Dictionary(
+            entries.map { ($0.sequence.id, $0.sequence) }, uniquingKeysWith: { first, _ in first })
+        sequences = followed.values
             .sortedByStart().reversed()
             .map { sequence in
-                let totals = sequenceTotalsText(Self.totals(of: bySequence[sequence.id] ?? []))
+                let totals = sequenceTotalsText(store.totals(for: student, in: sequence))
                 let owner = sequence.owner?.name
                 let range = dayRange(
                     covering: (sequence.sessions ?? []).map(\.date), calendar: calendar)
@@ -120,9 +121,5 @@ struct StudentCardSnapshot: Equatable, Sendable {
                         words: periodWords(range, calendar: calendar))
                 }
             }
-    }
-
-    private static func totals(of entries: [Entry]) -> AttendanceTotals {
-        AttendanceTotals(entries.map { AttendanceEntry(mark: $0.mark, isValidated: true) })
     }
 }

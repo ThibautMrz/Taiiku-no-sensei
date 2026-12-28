@@ -25,8 +25,8 @@ struct StudentNameCell: View, Equatable {
 struct StudentNameText: View {
     let row: BoardSnapshot.Row
     let cell: BoardSnapshot.Cell
-    /// In a tight row, the name keeps the height of its text: the rest of the 44
-    /// points is taken above and below it, where nothing else can be tapped.
+    /// In a tight row, the name takes hardly more than the height of its text: the
+    /// rest of the 44 points is above and below it, where nothing else can be tapped.
     var isTight = false
     let open: @MainActor (_ studentID: UUID) -> Void
 
@@ -37,9 +37,11 @@ struct StudentNameText: View {
             open(row.id)
         } label: {
             texts
-                .frame(maxWidth: .infinity, minHeight: isTight ? nil : 44, alignment: .leading)
                 .padding(.top, above)
                 .padding(.bottom, below)
+                // Around the padding, so that a short text has its 44 points too.
+                .frame(
+                    maxWidth: .infinity, minHeight: 44, alignment: isTight ? .topLeading : .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

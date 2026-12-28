@@ -9,6 +9,7 @@ import SwiftUI
 /// again, for another class.
 struct ClassContentView: View {
     let owner: SequenceOwner
+    @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
 
     // A query, so that the screen follows the sequences created and deleted.
@@ -18,8 +19,11 @@ struct ClassContentView: View {
     /// Read again when the app comes back and when the day changes.
     @State private var today = Date.now
 
-    init(owner: SequenceOwner, open: @escaping (RosterSheet) -> Void) {
+    init(
+        owner: SequenceOwner, markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void
+    ) {
         self.owner = owner
+        _markMemory = markMemory
         self.open = open
     }
 
@@ -37,8 +41,10 @@ struct ClassContentView: View {
             Divider()
             Group {
                 if let shown {
-                    BoardView(owner: owner, sequence: shown, today: today, open: open)
-                        .id(shown.id)
+                    BoardView(
+                        owner: owner, sequence: shown, today: today, markMemory: $markMemory, open: open
+                    )
+                    .id(shown.id)
                 } else {
                     RosterListView(owner: owner, open: open)
                 }

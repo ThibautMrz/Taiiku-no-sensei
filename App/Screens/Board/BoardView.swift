@@ -9,6 +9,7 @@ struct BoardView: View {
     let sequence: TeachingSequence
     /// Given again when the day changes.
     let today: Date
+    @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
 
     @Environment(\.modelContext) private var context
@@ -22,11 +23,12 @@ struct BoardView: View {
 
     init(
         owner: SequenceOwner, sequence: TeachingSequence, today: Date,
-        open: @escaping (RosterSheet) -> Void
+        markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void
     ) {
         self.owner = owner
         self.sequence = sequence
         self.today = today
+        _markMemory = markMemory
         self.open = open
     }
 
@@ -39,7 +41,8 @@ struct BoardView: View {
                 BoardContentView(
                     snapshot: BoardSnapshot(
                         sequence: sequence, store: SenseiStore(context: context), today: today),
-                    today: today, owner: owner, open: open, onChange: { revision += 1 })
+                    today: today, owner: owner, markMemory: $markMemory, open: open,
+                    onChange: { revision += 1 })
             }
         }
     }
@@ -67,6 +70,9 @@ private struct BoardContentView: View {
     let snapshot: BoardSnapshot
     let today: Date
     let owner: SequenceOwner
+    /// What a second tap on "Absent" gives back. Only "Absent" and the states of
+    /// the long press change the mark of an absent student.
+    @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
     /// Called after each attempt to change the data, even a failed one.
     let onChange: () -> Void
@@ -78,9 +84,6 @@ private struct BoardContentView: View {
     @ScaledMetric private var textSize: CGFloat = 100
     /// The session chosen by hand today. Without one, that of the day is shown.
     @State private var choice = DayChoice()
-    /// What a second tap on "Absent" gives back. Only "Absent" and the states of
-    /// the long press change the mark of an absent student.
-    @State private var memory = MarkMemory()
     /// Once shown, the line of the late sessions stays: validating the last one
     /// must not move the students under the finger.
     @State private var keepsLateLine: Bool
@@ -88,11 +91,12 @@ private struct BoardContentView: View {
     @State private var saveFailed = false
 
     init(
-        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner,
+        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner, markMemory: Binding<MarkMemory>,
         open: @escaping (RosterSheet) -> Void, onChange: @escaping () -> Void
     ) {
         self.snapshot = snapshot
         self.today = today
+        _markMemory = markMemory
         self.owner = owner
         self.open = open
         self.onChange = onChange
@@ -271,7 +275,7 @@ private struct BoardContentView: View {
             select: { choose($0) },
             toggleAbsence: { studentID, sessionID in
                 change(studentID, sessionID) {
-                    try store.toggleAbsence(for: $0, in: $1, memory: &memory)
+                    try store.toggleAbsence(for: $0, in: $1, memory: &markMemory)
                 }
             },
             toggleKit: { studentID, sessionID in
@@ -282,7 +286,7 @@ private struct BoardContentView: View {
                     let mark = store.mark(for: student, in: session) ?? AttendanceMark()
                     try store.setMark(mark.withStatus(status), for: student, in: session)
                     // Chosen by hand: a tap on "Absent" no longer has anything to give back.
-                    memory.forget(studentID, in: sessionID)
+                    markMemory.forget(studentID, in: sessionID)
                 }
             },
             openCard: { studentID in

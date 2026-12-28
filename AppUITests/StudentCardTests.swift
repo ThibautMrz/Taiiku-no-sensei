@@ -7,7 +7,9 @@ final class StudentCardTests: UITestCase {
     func testAddExemption() {
         let app = launch("-demo")
         XCTAssertTrue(student("Élève D", in: app).waitForExistence(timeout: 10))
+        // With a badge under the name, and without.
         XCTAssertGreaterThanOrEqual(student("Élève D", in: app).frame.height, 44)
+        XCTAssertGreaterThanOrEqual(student("Élève A", in: app).frame.height, 44)
         showFifthSession(in: app)
         XCTAssertTrue(app.staticTexts["mark-Élève D-5"].waitForExistence(timeout: 10))
         XCTAssertFalse(exemptMark("Élève D", 5, in: app).exists)
