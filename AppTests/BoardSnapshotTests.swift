@@ -1,0 +1,251 @@
+import Foundation
+import SenseiCore
+import SwiftData
+import Testing
+
+@testable import Sensei
+
+/// A class of three students with sessions on 7, 14, 21 and 28 September.
+/// Today is 21 September.
+@MainActor
+struct BoardSnapshotTests {
+    let database: TestDatabase
+    let store: SenseiStore
+    let context: ModelContext
+    let classe: SchoolClass
+    let eleveA: Student
+    let eleveB: Student
+    let eleveC: Student
+    let sequence: TeachingSequence
+    let sessions: [ClassSession]
+
+    init() throws {
+        database = try TestDatabase()
+        store = database.store
+        context = database.context
+        classe = database.schoolClass("2de 4")
+        // Not in the order of the names.
+        eleveC = database.student("Élève C", in: classe)
+        eleveA = database.student("Élève A", in: classe)
+        eleveB = database.student("Élève B", in: classe)
+        sequence = try database.sequence(
+            "Badminton", owner: .schoolClass(classe),
+            dates: [
+                // Not in the order of the days.
+                database.day(9, 14), database.day(9, 7), database.day(9, 21), database.day(9, 28),
+            ])
+        sessions = sequence.sessionsByDate
+    }
+
+    private func snapshot(month: Int = 9, day: Int = 21) throws -> BoardSnapshot {
+        BoardSnapshot(sequence: sequence, store: store, today: try database.day(month, day, hour: 11))
+    }
+
+    private func row(_ student: Student, in snapshot: BoardSnapshot) throws -> BoardSnapshot.Row {
+        try #require(snapshot.rows.first { $0.id == student.id })
+    }
+
+    private func exempt(_ student: Student, _ days: ClassSession...) throws {
+        let dates = days.map(\.date)
+        let range = try #require(DayRange(start: dates.min()!, end: dates.max()!))
+        try store.addExemption(range, to: student)
+    }
+
+    // MARK: Columns
+
+    @Test func columnsFollowTheDates() throws {
+        let board = try snapshot()
+
+        #expect(board.sessions.map(\.id) == sessions.map(\.id))
+        #expect(board.sessions.map(\.number) == [1, 2, 3, 4])
+        #expect(board.sessions.map(\.day) == ["07/09", "14/09", "21/09", "28/09"])
+        #expect(board.sessions.first?.spokenDay == "7 septembre")
+        #expect(board.sessions.first?.fullDay == "lun. 7 sept.")
+    }
+
+    @Test func lateAndUpcomingSessionsAreTold() throws {
+        try store.validate(sessions[0])
+        let board = try snapshot()
+
+        #expect(board.sessions.map(\.isValidated) == [true, false, false, false])
+        #expect(board.sessions.map(\.isLate) == [false, true, false, false])
+        #expect(board.sessions.map(\.isUpcoming) == [false, false, false, true])
+        #expect(board.lateCount == 1)
+        #expect(board.oldestLateID == sessions[1].id)
+    }
+
+    @Test func theOldestLateSessionComesFirst() throws {
+        #expect(try snapshot().lateCount == 2)
+        #expect(try snapshot().oldestLateID == sessions[0].id)
+        #expect(try snapshot(day: 7).oldestLateID == nil)
+    }
+
+    // MARK: Choosing a session
+
+    @Test func todayIsChosenElseTheLatestPastElseTheFirst() throws {
+        #expect(try snapshot().defaultSessionID == sessions[2].id)
+        #expect(try snapshot(day: 23).defaultSessionID == sessions[2].id)
+        #expect(try snapshot(day: 1).defaultSessionID == sessions[0].id)
+    }
+
+    @Test func theChosenSessionStaysWhileItExists() throws {
+        #expect(try snapshot().selectedIndex(chosen: nil) == 2)
+        #expect(try snapshot().selectedIndex(chosen: sessions[0].id) == 0)
+        #expect(try snapshot().selectedIndex(chosen: UUID()) == 2)
+    }
+
+    @Test func fourPreviousSessionsAtMost() throws {
+        let board = try snapshot()
+        #expect(board.previousIndices(before: 0) == 0..<0)
+        #expect(board.previousIndices(before: 3) == 0..<3)
+        #expect(board.previousIndices(before: 9) == 5..<9)
+    }
+
+    // MARK: Rows
+
+    @Test func rowsAreSortedWithOneCellPerSession() throws {
+        let board = try snapshot()
+
+        #expect(board.rows.map(\.name) == ["Élève A", "Élève B", "Élève C"])
+        #expect(board.rows.allSatisfy { $0.cells.count == 4 })
+        #expect(board.rows.allSatisfy { $0.className == nil })
+    }
+
+    @Test func untouchedSessionIsEmptyAndValidatedOneIsTicked() throws {
+        #expect(try row(eleveA, in: snapshot()).cells.map(\.text) == ["", "", "", ""])
+
+        try store.validate(sessions[0])
+
+        #expect(try row(eleveA, in: snapshot()).cells.map(\.text) == ["✓", "", "", ""])
+    }
+
+    @Test func marksAndTotalsOfEachStudent() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: sessions[0])
+        try store.setMark(AttendanceMark(forgotKit: true), for: eleveA, in: sessions[1])
+        // Not validated: shown, but not counted.
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: sessions[2])
+        try exempt(eleveB, sessions[1], sessions[2])
+        try store.setMark(AttendanceMark(status: .exempt, forgotKit: true), for: eleveB, in: sessions[1])
+        try store.validate(sessions[0])
+        try store.validate(sessions[1])
+        let board = try snapshot()
+
+        let first = try row(eleveA, in: board)
+        #expect(first.cells.map(\.text) == ["A", "O", "A", ""])
+        #expect(first.cells.map(\.isValidated) == [true, true, false, false])
+        #expect(first.totals == "1 abs. · 1 oubli")
+        #expect(first.totalsWords == "1 absence, 1 oubli")
+        let second = try row(eleveB, in: board)
+        #expect(second.cells.map(\.text) == ["✓", "D O", "D", ""])
+        #expect(second.totals == "1 oubli · dispense")
+        #expect(try row(eleveC, in: board).totals == "")
+    }
+
+    @Test func aStudentWhoArrivedLaterWasNotInTheSession() throws {
+        try store.validate(sessions[0])
+        let late = database.student("Élève D", in: classe)
+        try context.save()
+
+        #expect(try row(late, in: snapshot()).cells.map(\.text) == ["–", "", "", ""])
+        #expect(try row(late, in: snapshot()).cells[0].mark == nil)
+    }
+
+    @Test func archivedStudentWithRecordsIsTold() throws {
+        try store.validate(sessions[0])
+        try store.setArchived(true, for: eleveB)
+
+        #expect(try row(eleveB, in: snapshot()).isArchived)
+        #expect(try !row(eleveA, in: snapshot()).isArchived)
+    }
+
+    @Test func groupRowsHaveTheirClass() throws {
+        let group = database.group("Natation", students: [eleveA])
+        let swimming = try database.sequence(
+            "Natation", owner: .group(group), dates: [database.day(9, 8)])
+
+        let board = BoardSnapshot(sequence: swimming, store: store, today: try database.day(9, 8))
+
+        #expect(board.rows.map(\.className) == ["2de 4"])
+    }
+
+    /// The snapshot has its own way to the records: it must tell what the store tells.
+    @Test func snapshotAgreesWithTheStore() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: sessions[0])
+        try store.setMark(AttendanceMark(forgotKit: true), for: eleveC, in: sessions[1])
+        try exempt(eleveB, sessions[0], sessions[3])
+        try store.validate(sessions[0])
+        _ = try store.addStudents(["Élève D"], to: classe)
+        try store.validate(sessions[1])
+        let board = try snapshot()
+
+        for student in store.rows(for: sequence) {
+            let shown = try row(student, in: board)
+            #expect(shown.cells.map(\.mark) == sessions.map { store.mark(for: student, in: $0) })
+            #expect(shown.totals == totalsText(store.totals(for: student, in: sequence)))
+        }
+    }
+
+    // MARK: The two buttons
+
+    @Test func absentTwiceGivesBackPresent() throws {
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0])?.status == .absent)
+        #expect(!context.hasChanges)
+
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+        #expect(!context.hasChanges)
+    }
+
+    @Test func absentTwiceGivesBackExemptOnADayOfExemption() throws {
+        try exempt(eleveA, sessions[0])
+
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0])?.status == .absent)
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0])?.status == .exempt)
+    }
+
+    @Test func aMarkSetThenUndoneFollowsALaterExemption() throws {
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+        try store.toggleKit(for: eleveC, in: sessions[0])
+        try store.validate(sessions[0])
+        for student in [eleveA, eleveB, eleveC] { try exempt(student, sessions[0]) }
+
+        #expect(store.mark(for: eleveA, in: sessions[0])?.status == .exempt)
+        #expect(store.mark(for: eleveB, in: sessions[0])?.status == .exempt)
+        #expect(store.mark(for: eleveC, in: sessions[0]) == AttendanceMark(forgotKit: true))
+    }
+
+    @Test func forgottenKitKeepsTheExemptionAndNeedsAStudentWhoIsThere() throws {
+        try exempt(eleveA, sessions[0])
+        try store.toggleKit(for: eleveA, in: sessions[0])
+        #expect(
+            store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(status: .exempt, forgotKit: true))
+
+        try store.toggleAbsence(for: eleveB, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+        #expect(store.mark(for: eleveB, in: sessions[0]) == AttendanceMark(status: .absent))
+    }
+
+    private struct SaveFailure: Error {}
+
+    @Test func failedToggleLeavesTheBoardAsItWas() throws {
+        let failing = SenseiStore(context: context, calendar: database.calendar) { _ in
+            throw SaveFailure()
+        }
+        try store.toggleAbsence(for: eleveA, in: sessions[2])
+        let before = try snapshot()
+
+        // One change of a record, one new record, one validation.
+        #expect(throws: SaveFailure.self) { try failing.toggleAbsence(for: eleveA, in: sessions[2]) }
+        #expect(throws: SaveFailure.self) { try failing.toggleKit(for: eleveB, in: sessions[2]) }
+        #expect(throws: SaveFailure.self) { try failing.validate(sessions[2]) }
+
+        #expect(try snapshot() == before)
+        #expect(!context.hasChanges)
+    }
+}

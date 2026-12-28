@@ -88,26 +88,47 @@ enum StoreError: Error, Equatable {
 
     /// The mark to show, or nil when the session was validated without this student.
     func mark(for student: Student, in session: ClassSession) -> AttendanceMark? {
-        let record = record(for: student, in: session)
+        mark(of: record(for: student, in: session), in: session, exemptions: exemptionRanges(of: student))
+    }
+
+    /// The same rule for a caller that already has the record of the student in
+    /// this session and the exemptions of the student.
+    func mark(
+        of record: Attendance?, in session: ClassSession, exemptions: [DayRange]
+    ) -> AttendanceMark? {
         if let record, record.isManual { return record.mark }
         if record == nil && session.isValidated { return nil }
         // Computed at each read, so that a later change of exemption applies.
-        return defaultMark(for: student, in: session)
+        return SenseiCore.defaultMark(on: session.date, exemptions: exemptions, calendar: calendar)
     }
 
+    func exemptionRanges(of student: Student) -> [DayRange] {
+        (student.exemptions ?? []).compactMap { DayRange(start: $0.startDate, end: $0.endDate) }
+    }
+
+    /// Sets a mark by hand: a later change of exemption leaves it as it is.
     func setMark(_ mark: AttendanceMark, for student: Student, in session: ClassSession) throws {
-        if let record = record(for: student, in: session) {
-            let (oldMark, wasManual) = (record.mark, record.isManual)
-            record.mark = mark
-            record.isManual = true
-            try save {
-                record.mark = oldMark
-                record.isManual = wasManual
-            }
-        } else {
-            let added = addRecord(mark, isManual: true, for: student, in: session)
-            try save { detach(added) }
-        }
+        try write(mark, isManual: true, for: student, in: session)
+    }
+
+    /// Marks the student absent. A student already absent gets back the mark they
+    /// started with, "exempt" on a day of exemption.
+    func toggleAbsence(for student: Student, in session: ClassSession) throws {
+        let isAbsent = mark(for: student, in: session)?.status == .absent
+        let normal = defaultMark(for: student, in: session)
+        try write(
+            isAbsent ? normal : AttendanceMark(status: .absent), isManual: !isAbsent, for: student,
+            in: session)
+    }
+
+    /// Adds or removes the forgotten kit. An absent student has none.
+    func toggleKit(for student: Student, in session: ClassSession) throws {
+        let normal = defaultMark(for: student, in: session)
+        let current = mark(for: student, in: session) ?? normal
+        guard current.status != .absent else { return }
+        let new = current.togglingKit()
+        // Back to the mark they started with: nothing is set by hand any more.
+        try write(new, isManual: new != normal, for: student, in: session)
     }
 
     /// Records every active student who has no record yet. A session already
@@ -242,6 +263,23 @@ enum StoreError: Error, Equatable {
         (session.attendances ?? []).first { $0.student?.id == student.id }
     }
 
+    private func write(
+        _ mark: AttendanceMark, isManual: Bool, for student: Student, in session: ClassSession
+    ) throws {
+        if let record = record(for: student, in: session) {
+            let (oldMark, wasManual) = (record.mark, record.isManual)
+            record.mark = mark
+            record.isManual = isManual
+            try save {
+                record.mark = oldMark
+                record.isManual = wasManual
+            }
+        } else {
+            let added = addRecord(mark, isManual: isManual, for: student, in: session)
+            try save { detach(added) }
+        }
+    }
+
     private func addRecord(
         _ mark: AttendanceMark, isManual: Bool, for student: Student, in session: ClassSession
     ) -> Attendance {
@@ -258,9 +296,7 @@ enum StoreError: Error, Equatable {
     }
 
     private func defaultMark(for student: Student, in session: ClassSession) -> AttendanceMark {
-        let exemptions = (student.exemptions ?? []).compactMap {
-            DayRange(start: $0.startDate, end: $0.endDate)
-        }
-        return SenseiCore.defaultMark(on: session.date, exemptions: exemptions, calendar: calendar)
+        SenseiCore.defaultMark(
+            on: session.date, exemptions: exemptionRanges(of: student), calendar: calendar)
     }
 }

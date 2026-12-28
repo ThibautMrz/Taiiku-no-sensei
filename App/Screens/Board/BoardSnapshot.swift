@@ -1,0 +1,130 @@
+import Foundation
+import SenseiCore
+
+/// Everything the attendance board shows, as plain values. It is built once per
+/// change and reads each record once, so that the cells never search the data.
+struct BoardSnapshot: Equatable, Sendable {
+    /// One column.
+    struct Session: Identifiable, Equatable, Sendable {
+        let id: UUID
+        /// Place in the sequence, from 1.
+        let number: Int
+        /// "08/12"
+        let day: String
+        /// "mar. 8 déc."
+        let fullDay: String
+        /// "8 décembre"
+        let spokenDay: String
+        let isValidated: Bool
+        /// Past and not validated.
+        let isLate: Bool
+        /// After today.
+        let isUpcoming: Bool
+    }
+
+    /// One student.
+    struct Row: Identifiable, Equatable, Sendable {
+        let id: UUID
+        let name: String
+        /// Only in a group, whose students come from several classes.
+        let className: String?
+        let isArchived: Bool
+        /// One per session, in the same order.
+        let cells: [Cell]
+        /// "2 abs. · 1 oubli"
+        let totals: String
+        /// "2 absences, 1 oubli"
+        let totalsWords: String
+    }
+
+    /// One student in one session.
+    struct Cell: Equatable, Sendable {
+        /// Nil when the student was not in the session.
+        let mark: AttendanceMark?
+        let isValidated: Bool
+
+        var text: String { cellText(mark, isValidated: isValidated) }
+        var words: String { cellWords(mark, isValidated: isValidated) }
+        var isAbsent: Bool { mark?.status == .absent }
+        var isExempt: Bool { mark?.status == .exempt }
+        var forgotKit: Bool { mark?.forgotKit ?? false }
+    }
+
+    /// From the earliest to the latest.
+    let sessions: [Session]
+    let rows: [Row]
+    /// Today's session, else the latest past one, else the first to come.
+    let defaultSessionID: UUID?
+
+    @MainActor
+    init(sequence: TeachingSequence, store: SenseiStore, today: Date) {
+        let calendar = store.calendar
+        let ordered = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+        let isGroup = sequence.group != nil
+
+        sessions = ordered.enumerated().map { index, session in
+            Session(
+                id: session.id, number: index + 1,
+                day: numericDayText(session.date, calendar: calendar),
+                fullDay: shortDayText(session.date, today: today, calendar: calendar),
+                spokenDay: spokenDayText(session.date, calendar: calendar),
+                isValidated: session.isValidated,
+                isLate: store.needsValidation(session, today: today),
+                isUpcoming: calendar.compare(session.date, to: today, toGranularity: .day)
+                    == .orderedDescending)
+        }
+        defaultSessionID = defaultSessionIndex(
+            dates: ordered.map(\.date), today: today, calendar: calendar
+        ).map { ordered[$0].id }
+
+        // The records of each session, by student.
+        let records = ordered.map { session in
+            Dictionary(
+                (session.attendances ?? []).compactMap { record in
+                    record.student.map { ($0.id, record) }
+                }, uniquingKeysWith: { first, _ in first })
+        }
+        rows = store.rows(for: sequence).map { student in
+            let studentID = student.id
+            let exemptions = store.exemptionRanges(of: student)
+            let cells = ordered.indices.map { index in
+                Cell(
+                    mark: store.mark(
+                        of: records[index][studentID], in: ordered[index], exemptions: exemptions),
+                    isValidated: ordered[index].isValidated)
+            }
+            let totals = AttendanceTotals(
+                cells.compactMap { cell in
+                    cell.mark.map { AttendanceEntry(mark: $0, isValidated: cell.isValidated) }
+                })
+            return Row(
+                id: studentID, name: student.fullName,
+                className: isGroup ? student.schoolClass?.name : nil,
+                isArchived: student.isArchived, cells: cells,
+                totals: totalsText(totals), totalsWords: SenseiCore.totalsWords(totals))
+        }
+    }
+
+    // MARK: Late sessions
+
+    var lateCount: Int {
+        sessions.count { $0.isLate }
+    }
+
+    var oldestLateID: UUID? {
+        sessions.first { $0.isLate }?.id
+    }
+
+    // MARK: Choosing a session
+
+    /// The place of the session to show: the chosen one while it exists, else
+    /// the default one.
+    func selectedIndex(chosen: UUID?) -> Int? {
+        sessions.firstIndex { $0.id == chosen } ?? sessions.firstIndex { $0.id == defaultSessionID }
+    }
+
+    /// The places of the sessions just before this one, four at most.
+    func previousIndices(before index: Int) -> Range<Int> {
+        max(0, index - 4)..<index
+    }
+}
