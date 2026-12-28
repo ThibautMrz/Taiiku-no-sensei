@@ -15,6 +15,7 @@ Il n'y a pas de Mac : l'appli est compilée et testée par GitHub Actions.
 - `app.yml` compile et teste l'appli sur un iPad puis un iPhone. Il tourne à la demande : `git push -f origin HEAD:ci/app`.
 - Pour économiser des minutes, `git push -f origin HEAD:ci/only-SequenceTests` lance les tests unitaires (`SenseiTests`) et la seule classe de tests d'interface `SequenceTests`, sur iPad et iPhone. Le nom est celui d'un fichier de `AppUITests/`, en lettres et chiffres ; sinon l'exécution échoue avec un message. `ci/app`, les demandes de tirage et les lancements à la main lancent tout. `summary.txt` indique la sélection (ligne `tests:`).
 - `git push -f origin HEAD:ci/ipad-SequenceTests` fait la même sélection, sur iPad seulement. `summary.txt` l'indique, et l'iPhone y figure comme `not run`.
+- `git push -f origin HEAD:ci/unit` lance les seuls tests unitaires, sur iPad, sans test d'interface. C'est le moyen le plus court de vérifier que l'appli compile.
 
 Les captures et le résumé des échecs sont sur la branche `ci-captures`, remplacée à chaque exécution :
 

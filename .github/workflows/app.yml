@@ -3,7 +3,7 @@
 # pull request, or start it by hand once the file is on the default branch.
 # A push to ci/only-<UITestClass> runs the unit tests and that UI test class
 # only, to save minutes. A push to ci/ipad-<UITestClass> does the same on the
-# iPad only.
+# iPad only. A push to ci/unit runs the unit tests alone, on the iPad only.
 # The captures and a failure summary end up in the "captures" artifact and on
 # the ci-captures branch, which each run overwrites.
 name: app
@@ -51,7 +51,11 @@ jobs:
         run: |
           selection="$(scripts/select-tests.sh "$EVENT" "$BRANCH")"
           class="${selection%% *}"
-          if [ -n "$class" ]; then
+          if [ "$class" = "-" ]; then
+            echo "TEST_FILTER=-only-testing:SenseiTests" >> "$GITHUB_ENV"
+            echo "IPAD_ONLY=true" >> "$GITHUB_ENV"
+            echo "tests: unit tests only, on the iPad only" | tee -a "$WORK/versions.txt"
+          elif [ -n "$class" ]; then
             echo "TEST_FILTER=-only-testing:SenseiTests -only-testing:SenseiUITests/$class" >> "$GITHUB_ENV"
             devices=""
             if [ "$selection" = "$class iPad" ]; then
