@@ -59,8 +59,13 @@ struct RosterListView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .accessibilityIdentifier("paste-list")
-                Button("Ajouter un élève") { open(.addStudent(schoolClass)) }
-                    .controlSize(.large)
+                Button {
+                    open(.addStudent(schoolClass))
+                } label: {
+                    Text("Ajouter un élève")
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
                     .accessibilityIdentifier("add-student")
             }
         case .group(let group):

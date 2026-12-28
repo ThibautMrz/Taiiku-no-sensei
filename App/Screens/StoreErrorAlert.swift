@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 
 extension View {
@@ -18,6 +19,11 @@ func attempt(_ failed: Binding<Bool>, _ change: @MainActor () throws -> Void) ->
         try change()
         return true
     } catch {
+        // Domain and code only: the description of an error can quote the data,
+        // and so the names of students.
+        let details = error as NSError
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sensei", category: "store")
+            .error("Save failed: \(details.domain, privacy: .public) \(details.code)")
         failed.wrappedValue = true
         return false
     }

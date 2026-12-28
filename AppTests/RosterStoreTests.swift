@@ -17,6 +17,48 @@ struct RosterStoreTests {
         context = database.context
     }
 
+    private struct SaveFailure: Error {}
+
+    private var failingStore: SenseiStore {
+        SenseiStore(context: context, calendar: database.calendar) { _ in throw SaveFailure() }
+    }
+
+    // MARK: Failed saves
+
+    @Test func failedUpdateThrowsAndRestoresTheValues() throws {
+        let classe = database.schoolClass("2de 4")
+        try context.save()
+
+        #expect(throws: SaveFailure.self) {
+            try failingStore.update(
+                classe, name: "1re 2", level: .premiere, track: .pro, schoolYear: "2027-2028")
+        }
+
+        #expect(classe.name == "2de 4")
+        #expect(classe.level == .seconde)
+        #expect(classe.track == .gt)
+        #expect(classe.schoolYear == "2026-2027")
+        #expect(!context.hasChanges)
+    }
+
+    @Test func failedMembershipChangeThrowsAndRestoresTheRelationships() throws {
+        let classe = database.schoolClass("2de 4")
+        let member = database.student("Élève A", in: classe)
+        let other = database.student("Élève B", in: classe)
+        let group = database.group("Natation", students: [member])
+        try context.save()
+
+        #expect(throws: SaveFailure.self) {
+            try failingStore.update(group, name: "Escalade", schoolYear: "2027-2028", members: [other])
+        }
+
+        #expect(group.name == "Natation")
+        #expect(group.students?.map(\.id) == [member.id])
+        #expect(member.groups?.map(\.id) == [group.id])
+        #expect((other.groups ?? []).isEmpty)
+        #expect(!context.hasChanges)
+    }
+
     // MARK: Classes
 
     @Test func createdClassIsSavedWithATrimmedName() throws {
@@ -70,6 +112,19 @@ struct RosterStoreTests {
         #expect(group.schoolYear == "2026-2027")
         #expect(Set((group.students ?? []).map(\.id)) == [first.id, second.id])
         #expect(try context.fetch(FetchDescriptor<StudentGroup>()).map(\.id) == [group.id])
+        #expect(!context.hasChanges)
+    }
+
+    @Test func newGroupLeavesArchivedStudentsOut() throws {
+        let classe = database.schoolClass("2de 4")
+        let active = database.student("Élève A", in: classe)
+        let archived = database.student("Élève B", in: classe)
+        archived.isArchived = true
+
+        let group = try store.createGroup(
+            name: "Natation", schoolYear: "2026-2027", members: [active, archived])
+
+        #expect(group.students?.map(\.id) == [active.id])
         #expect(!context.hasChanges)
     }
 

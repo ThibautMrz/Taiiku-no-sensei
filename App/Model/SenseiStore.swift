@@ -41,10 +41,21 @@ enum StoreError: Error, Equatable {
 @MainActor final class SenseiStore {
     let context: ModelContext
     private let calendar: Calendar
+    private let commit: @MainActor (ModelContext) throws -> Void
 
-    init(context: ModelContext, calendar: Calendar = .current) {
+    #if DEBUG
+    /// Set by `-fail-saves`, so that UI tests see what a failed save shows.
+    static var failsSaves = false
+    #endif
+
+    /// Tests give a `commit` that throws, to make a save fail.
+    init(
+        context: ModelContext, calendar: Calendar = .current,
+        commit: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() }
+    ) {
         self.context = context
         self.calendar = calendar
+        self.commit = commit
     }
 
     // MARK: Students
@@ -199,7 +210,10 @@ enum StoreError: Error, Equatable {
     /// Saves, or undoes the pending changes and throws.
     func save() throws {
         do {
-            try context.save()
+            #if DEBUG
+            if Self.failsSaves { throw CocoaError(.fileWriteUnknown) }
+            #endif
+            try commit(context)
         } catch {
             context.rollback()
             throw error

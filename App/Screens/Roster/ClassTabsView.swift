@@ -34,9 +34,15 @@ struct ClassTabsView: View {
 
     @State private var selectedID: UUID?
     @State private var sheet: RosterSheet?
-    @State private var deletion: SequenceOwner?
+    @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
+
+    /// The name is copied, as the model cannot be read once deleted.
+    private struct Deletion {
+        let owner: SequenceOwner
+        let name: String
+    }
 
     // Read from the bundle so the name stays defined in project.yml only.
     private let appName =
@@ -61,12 +67,21 @@ struct ClassTabsView: View {
                     ToolbarItem(placement: .topBarTrailing) { moreMenu }
                 }
         }
+        // The class or group shown is always remembered. Otherwise a new name or a
+        // restored class could put another one first, and on screen.
+        .onChange(of: tabs.map(\.id), initial: true) { _, ids in
+            if !ids.contains(where: { $0 == selectedID }) {
+                selectedID = ids.first
+            }
+        }
         .sheet(item: $sheet) { sheetContent($0) }
         // An alert, not a confirmation dialog: on iPad the latter has no cancel button.
-        .alert(deletionQuestion, isPresented: $isConfirmingDeletion, presenting: deletion) { owner in
-            Button("Archiver plutôt") { archive(owner) }
-            Button("Supprimer", role: .destructive) { delete(owner) }
+        .alert(deletionQuestion, isPresented: $isConfirmingDeletion, presenting: deletion) { deletion in
+            Button("Archiver plutôt") { archive(deletion.owner, fromAlert: true) }
+            Button("Supprimer", role: .destructive) { delete(deletion.owner) }
             Button("Annuler", role: .cancel) {}
+        } message: { deletion in
+            Text(deletion.name)
         }
         .storeErrorAlert(isPresented: $saveFailed)
     }
@@ -127,9 +142,8 @@ struct ClassTabsView: View {
                 }
                 Text(tab.name)
             }
-            .frame(minHeight: 30)
+            .frame(minHeight: 44)
         }
-        .controlSize(.large)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tab-\(tab.name)")
 
@@ -210,7 +224,7 @@ struct ClassTabsView: View {
     }
 
     private var deletionQuestion: String {
-        if case .group? = deletion {
+        if case .group? = deletion?.owner {
             "Supprimer le groupe, ses séquences et son suivi ?"
         } else {
             "Supprimer la classe et toutes les données de ses élèves ?"
@@ -218,14 +232,13 @@ struct ClassTabsView: View {
     }
 
     private func confirmDeletion(of owner: SequenceOwner) {
-        deletion = owner
+        deletion = Deletion(owner: owner, name: owner.name)
         isConfirmingDeletion = true
     }
 
-    private func archive(_ owner: SequenceOwner) {
-        selectedID = nil
+    private func archive(_ owner: SequenceOwner, fromAlert: Bool = false) {
         let store = SenseiStore(context: context)
-        attempt($saveFailed) {
+        change(fromAlert: fromAlert) {
             switch owner {
             case .schoolClass(let schoolClass): try store.setArchived(true, for: schoolClass)
             case .group(let group): try store.setArchived(true, for: group)
@@ -233,14 +246,26 @@ struct ClassTabsView: View {
         }
     }
 
+    /// Only offered by the deletion alert.
     private func delete(_ owner: SequenceOwner) {
-        selectedID = nil
         let store = SenseiStore(context: context)
-        attempt($saveFailed) {
+        change(fromAlert: true) {
             switch owner {
             case .schoolClass(let schoolClass): try store.delete(schoolClass)
             case .group(let group): try store.delete(group)
             }
+        }
+    }
+
+    /// Runs a change of the store at once. After a button of an alert, the error
+    /// waits for that alert to close, or it would not show.
+    private func change(fromAlert: Bool, _ work: @MainActor () throws -> Void) {
+        if attempt(.constant(false), work) { return }
+        Task {
+            if fromAlert {
+                try? await Task.sleep(for: .milliseconds(600))
+            }
+            saveFailed = true
         }
     }
 }

@@ -63,6 +63,8 @@ struct StudentImportView: View {
                 }
             }
         }
+        // A swipe would lose the list typed or pasted.
+        .interactiveDismissDisabled(!text.isEmpty)
         .storeErrorAlert(isPresented: $saveFailed)
     }
 

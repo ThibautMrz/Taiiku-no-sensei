@@ -14,6 +14,9 @@ final class RosterTests: UITestCase {
         capture("classe-editeur")
         tap(app.buttons["save-class"])
 
+        XCTAssertTrue(app.buttons["add-student"].waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(app.buttons["add-student"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["tab-2de 9"].frame.height, 44)
         tap(app.buttons["paste-list"])
         tap(app.textViews["import-text"])
         app.textViews["import-text"].typeText("Élève A\nÉlève B\nÉlève A")
@@ -34,6 +37,7 @@ final class RosterTests: UITestCase {
         tap(app.buttons["more-menu"])
         tap(app.buttons["Supprimer la classe"])
         XCTAssertTrue(app.alerts.staticTexts[question].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.staticTexts["2de 4"].exists)
         capture("classe-suppression")
         tap(app.alerts.buttons["Annuler"])
         XCTAssertTrue(app.buttons["tab-2de 4"].exists)
@@ -48,6 +52,67 @@ final class RosterTests: UITestCase {
         tap(app.buttons["tab-Groupe badminton"])
         XCTAssertTrue(app.staticTexts["student-Élève AC"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["student-Élève W"].exists)
+    }
+
+    func testRenamingTheClassShownKeepsItOnScreen() {
+        let app = launch("-demo")
+
+        // Without a tap on its tab: it is shown because it comes first.
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Modifier la classe"])
+        let field = app.textFields["class-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // At the end of the field, to put the cursor after the name.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "Tle 9")
+        closeKeyboardTip(app)
+        tap(app.buttons["save-class"])
+
+        // "Tle 9" now sorts after "Tle 6".
+        XCTAssertTrue(app.buttons["tab-Tle 9"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tab-Tle 9"].isSelected)
+        XCTAssertTrue(app.staticTexts["student-Élève A"].exists)
+    }
+
+    func testDeleteGroupKeepsItsStudents() {
+        let app = launch("-demo")
+
+        tap(app.buttons["tab-Groupe badminton"])
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Supprimer le groupe"])
+        let question = "Supprimer le groupe, ses séquences et son suivi ?"
+        XCTAssertTrue(app.alerts.staticTexts[question].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.staticTexts["Groupe badminton"].exists)
+        capture("groupe-suppression")
+        tap(app.alerts.buttons["Supprimer"])
+
+        // "Élève AA" and "Élève AC" were members.
+        XCTAssertTrue(app.staticTexts["student-Élève AA"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["tab-Groupe badminton"].exists)
+        tap(app.buttons["tab-Tle 6"])
+        XCTAssertTrue(app.staticTexts["student-Élève AC"].waitForExistence(timeout: 10))
+    }
+
+    func testFailedSaveIsToldAndKeepsTheClassShown() {
+        let app = launch("-demo", "-fail-saves")
+        let failure = app.alerts.staticTexts["L'enregistrement a échoué. Réessaie."]
+        tap(app.buttons["tab-Tle 6"])
+
+        // From the two buttons of the deletion alert, then from the menu.
+        for button in ["Supprimer", "Archiver plutôt"] {
+            tap(app.buttons["more-menu"])
+            tap(app.buttons["Supprimer la classe"])
+            tap(app.alerts.buttons[button])
+            XCTAssertTrue(failure.waitForExistence(timeout: 10), "No error after \(button)")
+            tap(app.alerts.buttons["OK"])
+            XCTAssertTrue(app.buttons["tab-Tle 6"].isSelected)
+        }
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Archiver la classe"])
+        XCTAssertTrue(failure.waitForExistence(timeout: 10))
+        capture("erreur-enregistrement")
+        tap(app.alerts.buttons["OK"])
+        XCTAssertTrue(app.buttons["tab-Tle 6"].isSelected)
     }
 
     func testCreateGroup() {

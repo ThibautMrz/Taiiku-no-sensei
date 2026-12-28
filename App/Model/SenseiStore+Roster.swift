@@ -38,7 +38,7 @@ extension SenseiStore {
     func createGroup(name: String, schoolYear: String, members: [Student]) throws -> StudentGroup {
         let group = StudentGroup(name: name.trimmed, schoolYear: schoolYear)
         context.insert(group)
-        group.students = members
+        group.students = members.filter { !$0.isArchived }
         try save()
         return group
     }

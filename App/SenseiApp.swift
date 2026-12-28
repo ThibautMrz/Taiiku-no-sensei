@@ -45,7 +45,10 @@ struct SenseiApp: App {
         #if DEBUG
         let mode = DemoData.mode(for: ProcessInfo.processInfo.arguments)
         if mode != .off {
-            return try DemoData.container(mode, in: directory)
+            let container = try DemoData.container(mode, in: directory)
+            // Only with demo data, and once it is loaded.
+            SenseiStore.failsSaves = ProcessInfo.processInfo.arguments.contains("-fail-saves")
+            return container
         }
         #endif
         return try SenseiDatabase.container(at: directory.appending(path: "Sensei.store"))
