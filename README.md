@@ -14,6 +14,7 @@ Il n'y a pas de Mac : l'appli est compilée et testée par GitHub Actions.
 - `core.yml` teste `Core/` à chaque envoi.
 - `app.yml` compile et teste l'appli sur un iPad puis un iPhone. Il tourne à la demande : `git push -f origin HEAD:ci/app`.
 - Pour économiser des minutes, `git push -f origin HEAD:ci/only-SequenceTests` lance les tests unitaires (`SenseiTests`) et la seule classe de tests d'interface `SequenceTests`, sur iPad et iPhone. Le nom est celui d'un fichier de `AppUITests/`, en lettres et chiffres ; sinon l'exécution échoue avec un message. `ci/app`, les demandes de tirage et les lancements à la main lancent tout. `summary.txt` indique la sélection (ligne `tests:`).
+- `git push -f origin HEAD:ci/ipad-SequenceTests` fait la même sélection, sur iPad seulement. `summary.txt` l'indique, et l'iPhone y figure comme `not run`.
 
 Les captures et le résumé des échecs sont sur la branche `ci-captures`, remplacée à chaque exécution :
 
@@ -32,3 +33,4 @@ Budget : environ 190 minutes par mois. Chaque exécution est comptée à la minu
 | 28 déc. 2026 | Tâche 1 : socle et compilation en ligne | 3 (4 min 29, 3 min 59, 3 min 45) | 13 |
 | 28 déc. 2026 | Tâche 6 : séquences simples (`ci/only-SequenceTests`) | 2 (12 min 13, 10 min 55) | 24 |
 | 28 déc. 2026 | Tâche 7 : tableau de suivi (`ci/only-BoardTests`) | 2 (11 min 21, 10 min 56) | 23 |
+| 28 déc. 2026 | Tâche 7, correction (`ci/ipad-BoardTests`) | 2 (6 min 53, 7 min 49) | 15 |

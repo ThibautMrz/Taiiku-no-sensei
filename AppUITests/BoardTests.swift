@@ -22,8 +22,12 @@ final class BoardTests: UITestCase {
         tap(app.buttons["absent-Élève A"])
         XCTAssertFalse(app.buttons["absent-Élève A"].isSelected)
 
+        let top = absent.frame.minY
         tap(app.buttons["validate-session"])
         XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+        // The reminder says that nothing is left, and the rows stay in place.
+        XCTAssertTrue(app.staticTexts["Aucune séance à valider"].exists)
+        XCTAssertEqual(absent.frame.minY, top, accuracy: 0.5)
         XCTAssertFalse(app.buttons["validate-session"].exists)
         XCTAssertEqual(total.label, "Élève B, total : 3 absences")
         XCTAssertFalse(app.buttons["late-sessions"].exists)
@@ -32,6 +36,7 @@ final class BoardTests: UITestCase {
         app.terminate()
         app = launch("-demo-keep")
         XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Aucune séance à valider"].exists)
         XCTAssertTrue(app.buttons["absent-Élève B"].isSelected)
         XCTAssertTrue(app.buttons["kit-Élève AA"].isSelected)
         XCTAssertFalse(app.buttons["absent-Élève A"].isSelected)
@@ -73,6 +78,11 @@ final class BoardTests: UITestCase {
         capture("suivi-a-venir")
         tap(app.alerts.buttons["Annuler"])
         XCTAssertTrue(app.buttons["validate-session"].exists)
+        tap(app.buttons["validate-session"])
+        tap(app.alerts.buttons["Valider"])
+        let validated = element("session-validated", in: app)
+        XCTAssertTrue(validated.waitForExistence(timeout: 10))
+        XCTAssertTrue(validated.label.contains("Séance validée"))
         tap(late)
         XCTAssertTrue(selectedSession(in: app).label.contains("à valider"))
     }
@@ -161,6 +171,13 @@ final class BoardTests: UITestCase {
         app.swipeUp()
         if isPad { app.swipeRight() }
         capture("suivi-long-defile")
+        guard isPad else { return }
+
+        // The sessions start 230 points from the left. The date cut by this edge
+        // takes a tap on what is left of it.
+        let headerY = app.buttons["board-session-1"].frame.midY
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 233, dy: headerY)).tap()
+        XCTAssertFalse(selectedSession(in: app).label.contains(spokenDay(0)))
     }
 
     func testBoardInDarkMode() {

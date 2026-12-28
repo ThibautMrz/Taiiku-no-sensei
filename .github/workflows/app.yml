@@ -2,7 +2,8 @@
 # demand only: push to a ci/* branch (git push -f origin HEAD:ci/app), open a
 # pull request, or start it by hand once the file is on the default branch.
 # A push to ci/only-<UITestClass> runs the unit tests and that UI test class
-# only, to save minutes.
+# only, to save minutes. A push to ci/ipad-<UITestClass> does the same on the
+# iPad only.
 # The captures and a failure summary end up in the "captures" artifact and on
 # the ci-captures branch, which each run overwrites.
 name: app
@@ -48,10 +49,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          class="$(scripts/select-tests.sh "$EVENT" "$BRANCH")"
+          selection="$(scripts/select-tests.sh "$EVENT" "$BRANCH")"
+          class="${selection%% *}"
           if [ -n "$class" ]; then
             echo "TEST_FILTER=-only-testing:SenseiTests -only-testing:SenseiUITests/$class" >> "$GITHUB_ENV"
-            echo "tests: unit tests and UI test class $class only" | tee -a "$WORK/versions.txt"
+            devices=""
+            if [ "$selection" = "$class iPad" ]; then
+              echo "IPAD_ONLY=true" >> "$GITHUB_ENV"
+              devices=", on the iPad only"
+            fi
+            echo "tests: unit tests and UI test class $class only$devices" | tee -a "$WORK/versions.txt"
           else
             echo "tests: all" | tee -a "$WORK/versions.txt"
           fi
@@ -88,7 +95,7 @@ jobs:
             2>&1 | tee "$WORK/iPad.log"
 
       - name: Test on iPhone
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.IPAD_ONLY != 'true' }}
         run: |
           xcodebuild test-without-building -project Sensei.xcodeproj -scheme Sensei \
             -destination "id=$IPHONE" -derivedDataPath "$WORK/derived" \

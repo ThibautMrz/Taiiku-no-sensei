@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Chooses the tests app.yml runs. A push to ci/only-<UITestClass> runs the unit
-# tests and that UI test class only; anything else runs everything. Prints the
-# class, or nothing for everything.
+# tests and that UI test class only; ci/ipad-<UITestClass> runs them on the iPad
+# only; anything else runs everything. Prints the class, followed by " iPad" for
+# the iPad only, or nothing for everything.
 # Usage: select-tests.sh <event name> <branch name>
 set -euo pipefail
 export LC_ALL=C
 
 event="${1:-}"
 branch="${2:-}"
-[[ "$event" == push && "$branch" == ci/only-* ]] || exit 0
+[[ "$event" == push && "$branch" =~ ^ci/(only|ipad)- ]] || exit 0
 
-class="${branch#ci/only-}"
+prefix="${BASH_REMATCH[0]}"
+class="${branch#"$prefix"}"
 if [[ ! "$class" =~ ^[A-Za-z0-9]+$ ]]; then
-  echo "::error::Branch $branch: after ci/only- comes a UI test class name, letters and digits only." >&2
+  echo "::error::Branch $branch: after $prefix comes a UI test class name, letters and digits only." >&2
   exit 1
 fi
 # Compared with the listing, as the disk of a Mac ignores the case of a name.
@@ -24,4 +26,8 @@ if ! grep -qE '^[[:space:]]*func test[A-Za-z0-9_]*\(' "$(dirname "$0")/../AppUIT
   echo "::error::Branch $branch: AppUITests/$class.swift contains no test." >&2
   exit 1
 fi
-echo "$class"
+if [[ "$prefix" == ci/ipad- ]]; then
+  echo "$class iPad"
+else
+  echo "$class"
+fi

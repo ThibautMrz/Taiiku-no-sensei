@@ -69,7 +69,7 @@ struct BoardGridView: View {
                     HStack(spacing: 0) {
                         ForEach(Array(snapshot.sessions.enumerated()), id: \.element.id) { index, session in
                             Color.clear
-                                .frame(width: width(of: index))
+                                .frame(width: metrics.width(of: index, selected: selectedIndex))
                                 .id(session.id)
                         }
                     }
@@ -105,10 +105,6 @@ struct BoardGridView: View {
     private var selectedID: UUID {
         snapshot.sessions[selectedIndex].id
     }
-
-    private func width(of index: Int) -> CGFloat {
-        index == selectedIndex ? metrics.selectedWidth : metrics.columnWidth
-    }
 }
 
 /// How far the sessions are scrolled. Read by the dates only, so that nothing
@@ -128,9 +124,7 @@ private struct BoardHeaderStrip: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                button(session, isSelected: index == selectedIndex)
-                    // The part scrolled away is only hidden: it must not take taps.
-                    .allowsHitTesting(isVisible(index))
+                button(session, at: index)
             }
         }
         .offset(x: scroll.offset)
@@ -138,18 +132,14 @@ private struct BoardHeaderStrip: View {
         .clipped()
     }
 
-    private func width(of index: Int) -> CGFloat {
-        index == selectedIndex ? metrics.selectedWidth : metrics.columnWidth
-    }
-
-    private func isVisible(_ index: Int) -> Bool {
-        let center =
-            metrics.columnX(index, selected: selectedIndex) + width(of: index) / 2 + scroll.offset
-        return center > 0 && center < metrics.sessionsWidth
-    }
-
-    private func button(_ session: BoardSnapshot.Session, isSelected: Bool) -> some View {
-        Button {
+    private func button(_ session: BoardSnapshot.Session, at index: Int) -> some View {
+        let isSelected = index == selectedIndex
+        // The part scrolled away is only hidden: it must not take taps.
+        let visible = metrics.visiblePart(of: index, selected: selectedIndex, offset: scroll.offset)
+        let touchArea = CGRect(
+            x: visible?.lowerBound ?? 0, y: 0,
+            width: visible.map { $0.upperBound - $0.lowerBound } ?? 0, height: metrics.headerHeight)
+        return Button {
             select(session.id)
         } label: {
             VStack(spacing: 2) {
@@ -160,16 +150,17 @@ private struct BoardHeaderStrip: View {
             .lineLimit(1)
             .foregroundStyle(Color.primary)
             .frame(
-                width: isSelected ? metrics.selectedWidth : metrics.columnWidth,
+                width: metrics.width(of: index, selected: selectedIndex),
                 height: metrics.headerHeight
             )
             .background(isSelected ? Color.accentColor.opacity(0.18) : .clear)
             .overlay(alignment: .bottom) {
                 if isSelected { Color.accentColor.frame(height: 3) }
             }
-            .contentShape(Rectangle())
+            .contentShape(Path(touchArea))
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(visible != nil)
         .accessibilityLabel(
             "Séance du \(session.spokenDay)"
                 + (session.isLate ? ", à valider" : session.isValidated ? ", validée" : ""))

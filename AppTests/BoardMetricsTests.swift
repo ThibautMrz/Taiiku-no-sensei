@@ -33,4 +33,20 @@ struct BoardMetricsTests {
         #expect(metrics.columnX(2, selected: 1) == metrics.columnWidth + metrics.selectedWidth)
         #expect(metrics.columnX(29, selected: 29) + metrics.selectedWidth == metrics.contentWidth)
     }
+
+    @Test func aHeaderTakesTapsOnItsVisiblePartOnly() {
+        // Columns of 78 points, on 790 points of screen.
+        let metrics = BoardMetrics(scale: 1, width: 1180, sessionCount: 30)
+        func part(_ index: Int, offset: CGFloat) -> Range<CGFloat>? {
+            metrics.visiblePart(of: index, selected: 29, offset: offset)
+        }
+
+        #expect(part(0, offset: 0) == 0..<78)
+        // Mostly hidden on the left, then entirely.
+        #expect(part(0, offset: -60) == 60..<78)
+        #expect(part(0, offset: -78) == nil)
+        // The eleventh starts at 780.
+        #expect(part(10, offset: 0) == 0..<10)
+        #expect(part(11, offset: 0) == nil)
+    }
 }

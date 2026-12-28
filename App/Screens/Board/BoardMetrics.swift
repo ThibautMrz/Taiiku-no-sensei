@@ -42,6 +42,19 @@ struct BoardMetrics: Equatable {
         max(0, width - nameWidth - sessionsWidth)
     }
 
+    func width(of index: Int, selected: Int) -> CGFloat {
+        index == selected ? selectedWidth : columnWidth
+    }
+
+    /// The part of a session on screen, from its own left edge, or nil when it
+    /// is scrolled away. `offset` is negative once the sessions are scrolled.
+    func visiblePart(of index: Int, selected: Int, offset: CGFloat) -> Range<CGFloat>? {
+        let left = columnX(index, selected: selected) + offset
+        let start = max(0, -left)
+        let end = min(width(of: index, selected: selected), sessionsWidth - left)
+        return start < end ? start..<end : nil
+    }
+
     /// The left edge of a session, from the first one.
     func columnX(_ index: Int, selected: Int) -> CGFloat {
         CGFloat(index) * columnWidth + (index > selected ? selectedWidth - columnWidth : 0)

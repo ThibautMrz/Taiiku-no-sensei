@@ -118,17 +118,17 @@ enum StoreError: Error, Equatable {
 
     /// Sets a mark by hand: a later change of exemption leaves it as it is.
     func setMark(_ mark: AttendanceMark, for student: Student, in session: ClassSession) throws {
-        try write(mark, isManual: true, for: student, in: session)
+        try write(mark, isManual: true, isLateAddition: false, for: student, in: session)
     }
 
     /// Marks the student absent. A student already absent gets back the mark they
     /// started with, "exempt" on a day of exemption.
     func toggleAbsence(for student: Student, in session: ClassSession) throws {
-        let isAbsent = mark(for: student, in: session)?.status == .absent
-        let normal = defaultMark(for: student, in: session)
-        try write(
-            isAbsent ? normal : AttendanceMark(status: .absent), isManual: !isAbsent, for: student,
-            in: session)
+        if mark(for: student, in: session)?.status == .absent {
+            try undoMark(for: student, in: session)
+        } else {
+            try writeTap(AttendanceMark(status: .absent), for: student, in: session)
+        }
     }
 
     /// Adds or removes the forgotten kit. An absent student has none.
@@ -137,8 +137,11 @@ enum StoreError: Error, Equatable {
         let current = mark(for: student, in: session) ?? normal
         guard current.status != .absent else { return }
         let new = current.togglingKit()
-        // Back to the mark they started with: nothing is set by hand any more.
-        try write(new, isManual: new != normal, for: student, in: session)
+        if new == normal {
+            try undoMark(for: student, in: session)
+        } else {
+            try writeTap(new, for: student, in: session)
+        }
     }
 
     /// Records every active student who has no record yet. A session already
@@ -273,19 +276,52 @@ enum StoreError: Error, Equatable {
         (session.attendances ?? []).first { $0.student?.id == student.id }
     }
 
+    /// Writes the mark given by a tap, and remembers whether the student was in
+    /// the session before it.
+    private func writeTap(
+        _ mark: AttendanceMark, for student: Student, in session: ClassSession
+    ) throws {
+        let isLateAddition =
+            record(for: student, in: session)?.isLateAddition ?? session.isValidated
+        try write(
+            mark, isManual: true, isLateAddition: isLateAddition, for: student, in: session)
+    }
+
+    /// Back to what the student had before being marked: no record, or the one
+    /// of a student who was in the session when it was validated.
+    private func undoMark(for student: Student, in session: ClassSession) throws {
+        guard let record = record(for: student, in: session) else { return }
+        if session.isValidated && !record.isLateAddition {
+            try write(
+                defaultMark(for: student, in: session), isManual: false, isLateAddition: false,
+                for: student, in: session)
+        } else {
+            detach(record)
+            context.delete(record)
+            try save {
+                record.student = student
+                record.session = session
+            }
+        }
+    }
+
     private func write(
-        _ mark: AttendanceMark, isManual: Bool, for student: Student, in session: ClassSession
+        _ mark: AttendanceMark, isManual: Bool, isLateAddition: Bool, for student: Student,
+        in session: ClassSession
     ) throws {
         if let record = record(for: student, in: session) {
-            let (oldMark, wasManual) = (record.mark, record.isManual)
+            let old = (mark: record.mark, isManual: record.isManual, isLate: record.isLateAddition)
             record.mark = mark
             record.isManual = isManual
+            record.isLateAddition = isLateAddition
             try save {
-                record.mark = oldMark
-                record.isManual = wasManual
+                record.mark = old.mark
+                record.isManual = old.isManual
+                record.isLateAddition = old.isLate
             }
         } else {
             let added = addRecord(mark, isManual: isManual, for: student, in: session)
+            added.isLateAddition = isLateAddition
             try save { detach(added) }
         }
     }

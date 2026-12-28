@@ -56,7 +56,7 @@ private func forgottenKitsText(_ totals: AttendanceTotals) -> String? {
     return count > 0 ? "\(count) \(count > 1 ? "oublis" : "oubli")" : nil
 }
 
-/// "1 séance à valider", "3 séances à valider".
+/// "Aucune séance à valider", "1 séance à valider", "3 séances à valider".
 public func sessionsToValidateText(_ count: Int) -> String {
-    "\(count) \(count > 1 ? "séances" : "séance") à valider"
+    count == 0 ? "Aucune séance à valider" : "\(count) \(count > 1 ? "séances" : "séance") à valider"
 }

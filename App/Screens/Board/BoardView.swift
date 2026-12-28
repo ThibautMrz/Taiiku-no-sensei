@@ -7,19 +7,24 @@ import SwiftUI
 struct BoardView: View {
     let owner: SequenceOwner
     let sequence: TeachingSequence
+    /// Given again when the day changes.
+    let today: Date
     let open: (RosterSheet) -> Void
 
     @Environment(\.modelContext) private var context
-    @Environment(\.scenePhase) private var scenePhase
     // Queries, so that the board follows the students and sessions added elsewhere.
     @Query private var allStudents: [Student]
     @Query private var allSessions: [ClassSession]
     /// Changes when the snapshot has to be made again.
     @State private var revision = 0
 
-    init(owner: SequenceOwner, sequence: TeachingSequence, open: @escaping (RosterSheet) -> Void) {
+    init(
+        owner: SequenceOwner, sequence: TeachingSequence, today: Date,
+        open: @escaping (RosterSheet) -> Void
+    ) {
         self.owner = owner
         self.sequence = sequence
+        self.today = today
         self.open = open
     }
 
@@ -31,13 +36,9 @@ struct BoardView: View {
             } else {
                 BoardContentView(
                     snapshot: BoardSnapshot(
-                        sequence: sequence, store: SenseiStore(context: context), today: .now),
-                    owner: owner, open: open, onChange: { revision += 1 })
+                        sequence: sequence, store: SenseiStore(context: context), today: today),
+                    today: today, owner: owner, open: open, onChange: { revision += 1 })
             }
-        }
-        // The day may have changed since the app was last used.
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { revision += 1 }
         }
     }
 }
@@ -56,6 +57,7 @@ struct BoardActions {
 /// narrow screen and with very large text.
 private struct BoardContentView: View {
     let snapshot: BoardSnapshot
+    let today: Date
     let owner: SequenceOwner
     let open: (RosterSheet) -> Void
     /// Called after each attempt to change the data, even a failed one.
@@ -66,19 +68,28 @@ private struct BoardContentView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// 100 at the default text size.
     @ScaledMetric private var textSize: CGFloat = 100
-    /// The session chosen by hand. Until then, the one of the day is shown.
-    @State private var chosenID: UUID?
+    /// The session chosen by hand today. Without one, that of the day is shown.
+    @State private var choice = DayChoice()
+    /// Once shown, the line of the late sessions stays: validating the last one
+    /// must not move the students under the finger.
+    @State private var keepsLateLine: Bool
     @State private var isConfirmingUpcoming = false
     @State private var saveFailed = false
 
     init(
-        snapshot: BoardSnapshot, owner: SequenceOwner, open: @escaping (RosterSheet) -> Void,
-        onChange: @escaping () -> Void
+        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner,
+        open: @escaping (RosterSheet) -> Void, onChange: @escaping () -> Void
     ) {
         self.snapshot = snapshot
+        self.today = today
         self.owner = owner
         self.open = open
         self.onChange = onChange
+        _keepsLateLine = State(initialValue: snapshot.lateCount > 0)
+    }
+
+    private func choose(_ sessionID: UUID?) {
+        choice = DayChoice(sessionID, on: today)
     }
 
     var body: some View {
@@ -86,13 +97,18 @@ private struct BoardContentView: View {
             if snapshot.rows.isEmpty {
                 // Tells how to add students.
                 RosterListView(owner: owner, open: open)
-            } else if let index = snapshot.selectedIndex(chosen: chosenID) {
+            } else if let index = snapshot.selectedIndex(
+                chosen: choice.id(on: today, calendar: .current))
+            {
                 GeometryReader { geometry in
                     board(index, width: geometry.size.width)
                 }
             }
         }
         .storeErrorAlert(isPresented: $saveFailed)
+        .onChange(of: snapshot.lateCount) { _, count in
+            if count > 0 { keepsLateLine = true }
+        }
     }
 
     @ViewBuilder
@@ -104,6 +120,9 @@ private struct BoardContentView: View {
         VStack(spacing: 0) {
             if snapshot.lateCount > 0 {
                 lateLine(selectedID: session.id)
+                Divider()
+            } else if keepsLateLine {
+                noLateLine
                 Divider()
             }
             if showsGrid {
@@ -122,11 +141,28 @@ private struct BoardContentView: View {
             Button("Valider") { validate(session.id, fromAlert: true) }
             Button("Annuler", role: .cancel) {}
         }
+        // The question was about the session shown before.
+        .onChange(of: session.id) { isConfirmingUpcoming = false }
+    }
+
+    /// As high as `lateLine`, which it replaces.
+    private var noLateLine: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text(sessionsToValidateText(0))
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.horizontal)
+        .frame(minHeight: 44)
     }
 
     private func lateLine(selectedID: UUID) -> some View {
         Button {
-            chosenID = snapshot.oldestLateID
+            choose(snapshot.oldestLateID)
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.circle.fill")
@@ -194,8 +230,8 @@ private struct BoardContentView: View {
     }
 
     private func validate(_ sessionID: UUID, fromAlert: Bool) {
-        // Stays on screen, whatever day it is.
-        chosenID = sessionID
+        // Stays on screen for the rest of the day.
+        choose(sessionID)
         let work: @MainActor () throws -> Void = {
             guard let session = try store.session(sessionID) else { return }
             try store.validate(session)
@@ -221,7 +257,7 @@ private struct BoardContentView: View {
 
     private var actions: BoardActions {
         BoardActions(
-            select: { chosenID = $0 },
+            select: { choose($0) },
             toggleAbsence: { studentID, sessionID in
                 change(studentID, sessionID) { try store.toggleAbsence(for: $0, in: $1) }
             },
@@ -235,7 +271,9 @@ private struct BoardContentView: View {
                 }
             },
             rename: { studentID in
-                if let student = try? store.student(studentID) { open(.renameStudent(student)) }
+                attempt($saveFailed) {
+                    if let student = try store.student(studentID) { open(.renameStudent(student)) }
+                }
             },
             setArchived: { isArchived, studentID in
                 attempt($saveFailed) {

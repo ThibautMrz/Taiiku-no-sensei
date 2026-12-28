@@ -122,6 +122,9 @@ import SwiftData
     var statusRaw: String = "present"
     var forgotKit: Bool = false
     var isManual: Bool = false
+    /// Added by a tap in a session already validated, whose student was not in
+    /// it. Undoing the tap deletes the record.
+    var isLateAddition: Bool = false
     var student: Student?
     var session: ClassSession?
 

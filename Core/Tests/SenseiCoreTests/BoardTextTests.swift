@@ -63,6 +63,7 @@ struct BoardTextTests {
     // MARK: Sessions
 
     @Test func sessionsToValidateFollowTheirNumber() {
+        #expect(sessionsToValidateText(0) == "Aucune séance à valider")
         #expect(sessionsToValidateText(1) == "1 séance à valider")
         #expect(sessionsToValidateText(3) == "3 séances à valider")
     }

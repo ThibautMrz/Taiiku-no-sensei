@@ -94,6 +94,18 @@ struct BoardSnapshotTests {
         #expect(try snapshot().selectedIndex(chosen: UUID()) == 2)
     }
 
+    @Test func aSessionChosenAnotherDayGivesWayToTheOneOfTheDay() throws {
+        let choice = DayChoice(sessions[1].id, on: try database.day(9, 14, hour: 9))
+        func selected(on day: Int) throws -> Int? {
+            let today = try database.day(9, day, hour: 11)
+            return try snapshot(day: day).selectedIndex(
+                chosen: choice.id(on: today, calendar: database.calendar))
+        }
+
+        #expect(try selected(on: 14) == 1)
+        #expect(try selected(on: 21) == 2)
+    }
+
     @Test func fourPreviousSessionsAtMost() throws {
         let board = try snapshot()
         #expect(board.previousIndices(before: 0) == 0..<0)
@@ -231,6 +243,61 @@ struct BoardSnapshotTests {
         #expect(store.mark(for: eleveB, in: sessions[0]) == AttendanceMark(status: .absent))
     }
 
+    @Test func undoneTapLeavesNoRecordInAnOpenSession() throws {
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+
+        #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 0)
+        #expect((sessions[0].attendances ?? []).isEmpty)
+        #expect(!context.hasChanges)
+    }
+
+    @Test func undoneTapGivesBackNotInTheSession() throws {
+        try store.validate(sessions[0])
+        let late = try #require(try store.addStudents(["Élève D"], to: classe).first)
+
+        try store.toggleAbsence(for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0])?.status == .absent)
+        try store.toggleAbsence(for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == nil)
+        try store.toggleKit(for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == AttendanceMark(forgotKit: true))
+        // From one button to the other, then back.
+        try store.toggleAbsence(for: late, in: sessions[0])
+        try store.toggleAbsence(for: late, in: sessions[0])
+
+        #expect(store.mark(for: late, in: sessions[0]) == nil)
+        #expect(sessions[0].attendances?.count == 3)
+        #expect(!context.hasChanges)
+    }
+
+    @Test func undoneTapKeepsTheRecordOfAStudentWhoWasInTheSession() throws {
+        // One marked before the validation, the other after.
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        try store.validate(sessions[0])
+        try store.toggleAbsence(for: eleveA, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+        try store.toggleKit(for: eleveB, in: sessions[0])
+
+        #expect(sessions[0].attendances?.count == 3)
+        #expect(sessions[0].attendances?.allSatisfy { !$0.isManual } == true)
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+        #expect(store.mark(for: eleveB, in: sessions[0]) == AttendanceMark())
+    }
+
+    @Test func presentChosenByHandStaysAfterAnUndoneTap() throws {
+        try store.validate(sessions[0])
+        let late = try #require(try store.addStudents(["Élève D"], to: classe).first)
+
+        try store.setMark(AttendanceMark(), for: late, in: sessions[0])
+        try store.toggleAbsence(for: late, in: sessions[0])
+        try store.toggleAbsence(for: late, in: sessions[0])
+
+        #expect(store.mark(for: late, in: sessions[0]) == AttendanceMark())
+    }
+
     private struct SaveFailure: Error {}
 
     @Test func failedToggleLeavesTheBoardAsItWas() throws {
@@ -238,10 +305,13 @@ struct BoardSnapshotTests {
             throw SaveFailure()
         }
         try store.toggleAbsence(for: eleveA, in: sessions[2])
+        try store.toggleAbsence(for: eleveC, in: sessions[1])
+        try store.validate(sessions[1])
         let before = try snapshot()
 
-        // One change of a record, one new record, one validation.
+        // One record deleted, one changed, one new, one validation.
         #expect(throws: SaveFailure.self) { try failing.toggleAbsence(for: eleveA, in: sessions[2]) }
+        #expect(throws: SaveFailure.self) { try failing.toggleAbsence(for: eleveC, in: sessions[1]) }
         #expect(throws: SaveFailure.self) { try failing.toggleKit(for: eleveB, in: sessions[2]) }
         #expect(throws: SaveFailure.self) { try failing.validate(sessions[2]) }
 
