@@ -90,7 +90,7 @@ struct SequenceHeaderView: View {
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         activity(of: sequence).lineLimit(1)
-                        title(of: sequence).lineLimit(3)
+                        title(of: sequence)
                     }
                 }
             } else {

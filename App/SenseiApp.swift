@@ -84,6 +84,8 @@ private struct DatabaseErrorView: View {
             systemImage: "exclamationmark.triangle",
             description: Text(
                 "Rien n'a été effacé. Fermez complètement l'application puis rouvrez-la. "
-                    + "Si le problème continue, ne la supprimez pas : vos données y sont encore."))
+                    + "Si le problème continue, ne la supprimez pas : vos données y sont encore."
+            )
+            .foregroundStyle(Theme.quietText.color))
     }
 }
