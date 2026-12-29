@@ -50,6 +50,25 @@ struct BoardSnapshot: Equatable, Sendable {
         var forgotKit: Bool { mark?.forgotKit ?? false }
     }
 
+    /// The students of one session. Those who were not in it are not counted.
+    struct Counts: Equatable, Sendable {
+        /// With those who forgot their kit.
+        let present: Int
+        /// Among those present.
+        let forgottenKits: Int
+        let absent: Int
+        let exempt: Int
+    }
+
+    /// One student in another session than the one shown.
+    struct Past: Identifiable, Equatable, Sendable {
+        let session: Session
+        let cell: Cell
+
+        var id: UUID { session.id }
+        var word: String { markWord(cell.mark) }
+    }
+
     /// From the earliest to the latest.
     let sessions: [Session]
     let rows: [Row]
@@ -102,6 +121,26 @@ struct BoardSnapshot: Equatable, Sendable {
                 className: isGroup ? student.schoolClass?.name : nil,
                 isArchived: student.isArchived, cells: cells,
                 totals: totalsText(totals), totalsWords: SenseiCore.totalsWords(totals))
+        }
+    }
+
+    // MARK: One session, one student
+
+    func counts(at index: Int) -> Counts {
+        let marks = rows.compactMap { $0.cells[index].mark }
+        let present = marks.filter { $0.status == .present }
+        return Counts(
+            present: present.count, forgottenKits: present.count { $0.forgotKit },
+            absent: marks.count { $0.status == .absent }, exempt: marks.count { $0.status == .exempt })
+    }
+
+    /// The other sessions of a student, from the most recent. An open session is
+    /// left out until something is noted in it: nobody is present there yet.
+    func history(of row: Row, except index: Int) -> [Past] {
+        sessions.indices.reversed().compactMap { other in
+            let cell = row.cells[other]
+            guard other != index, !cell.text.isEmpty else { return nil }
+            return Past(session: sessions[other], cell: cell)
         }
     }
 

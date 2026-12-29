@@ -11,10 +11,28 @@ public func cellText(_ mark: AttendanceMark?, isValidated: Bool) -> String {
     return switch (mark.status, mark.forgotKit) {
     case (.absent, _): "A"
     case (.exempt, false): "D"
-    case (.exempt, true): "D O"
+    case (.exempt, true): "D + O"
     case (.present, true): "O"
     case (.present, false): isValidated ? "✓" : ""
     }
+}
+
+/// One word for a mark, where there is room for it. Nil when the student was not
+/// in the session.
+public func markWord(_ mark: AttendanceMark?) -> String {
+    guard let mark else { return "Non inscrit" }
+    return switch (mark.status, mark.forgotKit) {
+    case (.absent, _): "Absent"
+    case (.exempt, false): "Dispensé"
+    case (.exempt, true): "Dispensé + oubli"
+    case (.present, true): "Oubli"
+    case (.present, false): "Présent"
+    }
+}
+
+/// "dont 2 oublis", under the number of students who are present. Nil for none.
+public func presentKitsText(_ count: Int) -> String? {
+    count > 0 ? "dont \(count) \(count > 1 ? "oublis" : "oubli")" : nil
 }
 
 /// The same mark in words.

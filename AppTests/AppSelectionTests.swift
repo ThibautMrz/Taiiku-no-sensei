@@ -1,4 +1,5 @@
 import Foundation
+import SenseiCore
 import Testing
 
 @testable import Sensei
@@ -97,6 +98,69 @@ struct AppSelectionTests {
         #expect(selection.ownerID == classID)
         #expect(sequence(selection, on: today) == nil)
         #expect(session(selection, on: today) == nil)
+    }
+
+    // MARK: The student of the inspector
+
+    @Test func theStudentStaysWithTheirClassAndSequence() {
+        let selection = opened()
+        let student = DayChoice(UUID(), on: today)
+
+        selection.student = student
+        selection.section = .home
+        selection.section = .classes
+        selection.pickSequence(sequenceID, shown: sequenceID, today: today)
+        #expect(selection.student == student)
+        selection.pickSequence(UUID(), shown: sequenceID, today: today)
+        #expect(selection.student == DayChoice())
+
+        selection.student = student
+        selection.selectOwner(otherClassID)
+        #expect(selection.student == DayChoice())
+    }
+
+    @Test func aSessionOpenedFromHomeShowsTheListOfTheDay() {
+        let selection = opened()
+
+        selection.showsTable = true
+        selection.student = DayChoice(UUID(), on: today)
+        selection.openSession(sessionID, of: sequenceID, ownerID: classID, today: today)
+        #expect(!selection.showsTable)
+        #expect(selection.student == DayChoice())
+    }
+
+    // MARK: The day picked at home
+
+    @Test func theDayPickedAtHomeLastsUntilTheNextDay() {
+        let selection = opened()
+        #expect(selection.homeDay(on: today, calendar: calendar) == nil)
+        #expect(!selection.showsAllLate(on: today, calendar: calendar))
+
+        selection.pickHomeDay(tomorrow, today: today)
+        selection.showAllLate(today: today)
+        #expect(selection.homeDay(on: today, calendar: calendar) == tomorrow)
+        #expect(selection.showsAllLate(on: today, calendar: calendar))
+        // Neither another section nor another class changes what home shows.
+        selection.section = .classes
+        selection.selectOwner(otherClassID)
+        selection.section = .home
+        #expect(selection.homeDay(on: today, calendar: calendar) == tomorrow)
+        #expect(selection.showsAllLate(on: today, calendar: calendar))
+
+        #expect(selection.homeDay(on: tomorrow, calendar: calendar) == nil)
+        #expect(!selection.showsAllLate(on: tomorrow, calendar: calendar))
+        // What was asked yesterday does not come back with a new choice.
+        selection.pickHomeDay(today, today: tomorrow)
+        #expect(selection.homeDay(on: tomorrow, calendar: calendar) == today)
+        #expect(!selection.showsAllLate(on: tomorrow, calendar: calendar))
+    }
+
+    @Test func aRestoreForgetsTheDayPickedAtHome() {
+        let selection = opened()
+
+        selection.pickHomeDay(tomorrow, today: today)
+        selection.forgetChoices()
+        #expect(selection.homeDay(on: today, calendar: calendar) == nil)
     }
 
     @Test func theSidebarFollowsTheSelection() {

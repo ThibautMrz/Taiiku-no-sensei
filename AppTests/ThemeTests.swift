@@ -54,6 +54,7 @@ struct ThemeTests {
         let black = ThemeColor(light: 0x000000, dark: 0x000000)
 
         #expect(contrast(white, Theme.absentButton) >= minimum)
+        #expect(contrast(white, Theme.filledButton) >= minimum)
         #expect(contrast(black, Theme.kitButton) >= minimum)
         for color in Theme.banner + Theme.bannerFloor {
             #expect(contrast(white, color) >= minimum)

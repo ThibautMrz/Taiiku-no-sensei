@@ -57,6 +57,7 @@ struct RosterListView: View {
             } actions: {
                 Button("Coller une liste") { open(.importStudents(schoolClass)) }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledButton.color)
                     .controlSize(.large)
                     .accessibilityIdentifier("paste-list")
                 Button {
@@ -76,6 +77,7 @@ struct RosterListView: View {
             } actions: {
                 Button("Choisir les élèves") { open(.editGroup(group)) }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledButton.color)
                     .controlSize(.large)
                     .accessibilityIdentifier("choose-members")
             }

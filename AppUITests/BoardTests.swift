@@ -211,6 +211,228 @@ final class BoardTests: UITestCase {
         XCTAssertFalse(selectedSession(in: app).label.contains(spokenDay(0)))
     }
 
+    // MARK: Counters, inspector and full table
+
+    func testCountersFollowTheMarks() {
+        let app = launch("-demo")
+        let present = app.staticTexts["count-present"]
+
+        XCTAssertTrue(present.waitForExistence(timeout: 10))
+        XCTAssertEqual(present.label, "27 présents")
+        XCTAssertEqual(app.staticTexts["count-absent"].label, "0 absent")
+        XCTAssertEqual(app.staticTexts["count-exempt"].label, "1 dispensé")
+        let top = app.buttons["absent-Élève B"].frame.minY
+        tap(app.buttons["kit-Élève AA"])
+        tap(app.buttons["absent-Élève B"])
+        XCTAssertEqual(present.label, "26 présents, dont 1 oubli")
+        XCTAssertEqual(app.staticTexts["count-absent"].label, "1 absent")
+        XCTAssertEqual(app.buttons["absent-Élève B"].frame.minY, top, accuracy: 0.5)
+        XCTAssertEqual(
+            app.staticTexts["validation-note"].label, "Brouillon · Les totaux excluent cette séance.")
+    }
+
+    func testTheInspectorChangesTheMark() {
+        guard isPad else { return }
+        var app = launch("-demo")
+        let absent = app.buttons["absent-Élève B"]
+        let kit = app.switches["inspector-kit"]
+        let total = app.staticTexts["total-Élève B"]
+
+        // Open at first in landscape, without any student.
+        XCTAssertTrue(element("inspector-empty", in: app).waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["inspector-place"].label, "Séance 3 sur 6")
+        XCTAssertEqual(app.buttons.matching(identifier: "validate-session").count, 1)
+        capture("suivi-inspecteur-sans-eleve")
+
+        // A mark of another session shows the student in that session.
+        tap(app.staticTexts["mark-Élève B-1"])
+        XCTAssertTrue(app.buttons["inspector-student"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["inspector-student"].label, "Élève B")
+        XCTAssertTrue(app.buttons["board-session-1"].isSelected)
+        XCTAssertEqual(app.staticTexts["inspector-day"].label, spokenDay(-15))
+        XCTAssertTrue(app.buttons["state-absent"].isSelected)
+        XCTAssertTrue(student("Élève B", in: app).isSelected)
+        XCTAssertTrue(app.staticTexts["history-2"].label.contains("absent"))
+        XCTAssertFalse(app.staticTexts["history-1"].exists)
+
+        // A button of the day chooses the student too.
+        tap(app.buttons["board-session-3"])
+        tap(app.buttons["absent-Élève A"])
+        XCTAssertEqual(app.buttons["inspector-student"].label, "Élève A")
+        XCTAssertTrue(app.buttons["state-absent"].isSelected)
+        XCTAssertFalse(kit.isEnabled)
+        XCTAssertTrue(app.staticTexts["Indisponible si absent"].exists || kit.label.contains("Indisponible"))
+        tap(app.buttons["absent-Élève A"])
+        XCTAssertTrue(app.buttons["state-present"].isSelected)
+        XCTAssertTrue(kit.isEnabled)
+
+        // From the inspector to the board.
+        tap(app.staticTexts["mark-Élève B-2"])
+        tap(app.buttons["board-session-3"])
+        XCTAssertEqual(app.buttons["inspector-student"].label, "Élève B")
+        XCTAssertGreaterThanOrEqual(app.buttons["state-exempt"].frame.height, 44)
+        flipSwitch(kit)
+        XCTAssertTrue(app.buttons["kit-Élève B"].isSelected)
+        tap(absent)
+        // A state chosen by hand: "Absent" has nothing to give back any more.
+        tap(app.buttons["state-exempt"])
+        XCTAssertTrue(student("Élève B", "dispensé", in: app).waitForExistence(timeout: 10))
+        tap(app.buttons["state-absent"])
+        XCTAssertTrue(absent.isSelected)
+        tap(absent)
+        XCTAssertFalse(absent.isSelected)
+        XCTAssertFalse(app.buttons["kit-Élève B"].isSelected)
+        tap(app.buttons["state-absent"])
+
+        // Validated, corrected, then opened again.
+        tap(app.buttons["validate-session"])
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+        XCTAssertEqual(total.label, "Élève B, total : 3 absences")
+        capture("suivi-inspecteur")
+        tap(app.buttons["state-present"])
+        XCTAssertEqual(total.label, "Élève B, total : 2 absences")
+        flipSwitch(kit)
+        XCTAssertEqual(total.label, "Élève B, total : 2 absences, 1 oubli")
+        app.terminate()
+        app = launch("-demo-keep")
+        XCTAssertTrue(app.buttons["kit-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["kit-Élève B"].isSelected)
+        XCTAssertFalse(app.buttons["absent-Élève B"].isSelected)
+        XCTAssertEqual(app.staticTexts["count-present"].label, "27 présents, dont 1 oubli")
+    }
+
+    func testTheInspectorClosesAndStaysClosed() {
+        guard isPad else { return }
+        var app = launch("-demo")
+
+        tap(app.buttons["inspector-toggle"])
+        XCTAssertTrue(app.staticTexts["inspector-day"].waitForNonExistence(timeout: 10))
+        // The validation goes to the foot of the board, and is there once.
+        XCTAssertEqual(app.buttons.matching(identifier: "validate-session").count, 1)
+        capture("suivi-sans-inspecteur")
+        app.terminate()
+        app = launch("-demo-keep")
+        XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["inspector-day"].exists)
+        tap(app.buttons["inspector-toggle"])
+        XCTAssertTrue(app.staticTexts["inspector-day"].waitForExistence(timeout: 10))
+    }
+
+    /// The sidebar and the inspector at once, then the upright iPad.
+    func testTheTightBoard() {
+        guard isPad else { return }
+        let app = launch("-demo")
+        let absent = app.buttons["absent-Élève B"]
+
+        tap(absent)
+        openSidebar(app)
+        XCTAssertTrue(element("sidebar-2de 4", in: app).waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        capture("suivi-serre")
+        expectTightBoard(app)
+
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 2)
+        // Closed at first upright. The sidebar covers the board there.
+        let line = element("sidebar-2de 4", in: app)
+        if line.exists && line.isHittable { line.tap() }
+        Thread.sleep(forTimeInterval: 1)
+        tap(app.buttons["inspector-toggle"])
+        XCTAssertTrue(app.staticTexts["inspector-day"].waitForExistence(timeout: 10))
+        capture("suivi-serre-portrait")
+        expectTightBoard(app)
+        XCTAssertTrue(absent.isSelected)
+        tap(absent)
+        XCTAssertFalse(absent.isSelected)
+    }
+
+    private func expectTightBoard(_ app: XCUIApplication) {
+        for button in [app.buttons["absent-Élève B"], app.buttons["kit-Élève AA"]] {
+            XCTAssertTrue(button.isHittable)
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
+        // Read in full, whatever the button shows.
+        XCTAssertEqual(app.buttons["absent-Élève B"].label, "Absent, Élève B")
+        XCTAssertTrue(app.staticTexts["mark-Élève B-2"].isHittable)
+    }
+
+    func testFullTableOnIPhone() {
+        guard !isPad else { return }
+        let app = launch("-demo")
+        let toggle = app.buttons["table-toggle"]
+
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.label, "Tableau")
+        tap(toggle)
+        XCTAssertTrue(app.buttons["board-session-3"].waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.label, "Jour")
+        XCTAssertFalse(app.buttons["absent-Élève B"].exists)
+        XCTAssertFalse(app.buttons["validate-session"].exists)
+        // Between the names and the totals. Not `isHittable`, which is also true of what
+        // is hidden under the names.
+        let names = student("Élève B", in: app).frame
+        let totals = app.staticTexts["total-Élève B"].frame
+        func isShown(_ number: Int) -> Bool {
+            let mark = app.staticTexts["mark-Élève B-\(number)"].frame
+            return mark.width > 40 && mark.minX >= names.maxX - 1 && mark.maxX <= totals.minX + 1
+        }
+        let shown = (1...6).filter { isShown($0) }
+        XCTAssertGreaterThanOrEqual(shown.count, 3, "\(shown)")
+        XCTAssertFalse(shown.contains(1), "\(shown)")
+        capture("suivi-tableau")
+
+        // The marks scroll with their dates, the names stay. The drag starts on a mark:
+        // a swipe over the whole screen can start on the names.
+        let mark = app.staticTexts["mark-Élève B-2"]
+        let left = mark.frame.minX
+        let start = mark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 0)))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(mark.frame.minX, left + 30)
+        XCTAssertTrue(isShown(1))
+        let date = app.buttons["board-session-1"].frame
+        XCTAssertEqual(date.midX, app.staticTexts["mark-Élève B-1"].frame.midX, accuracy: 1)
+        XCTAssertEqual(student("Élève B", in: app).frame.minX, names.minX, accuracy: 0.5)
+        // The dates stay when the students scroll.
+        app.swipeUp()
+        XCTAssertEqual(app.buttons["board-session-1"].frame.minY, date.minY, accuracy: 0.5)
+        capture("suivi-tableau-defile")
+        app.swipeUp()
+
+        // A mark opens the list of its day, on its student.
+        tap(app.staticTexts["mark-Élève Z-2"])
+        XCTAssertTrue(app.buttons["absent-Élève Z"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["session-menu"].label.contains(", 2 sur 6"))
+        XCTAssertTrue(app.buttons["absent-Élève Z"].isHittable)
+        tap(app.buttons["absent-Élève Z"])
+        XCTAssertTrue(app.buttons["absent-Élève Z"].isSelected)
+        tap(toggle)
+        XCTAssertEqual(
+            app.staticTexts["mark-Élève Z-2"].label, "Élève Z, \(spokenDay(-8)), absent")
+        tap(toggle)
+        XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+    }
+
+    func testFullTableOfALongSequence() {
+        guard !isPad else { return }
+        let app = launch("-demo-long")
+
+        tap(app.buttons["table-toggle"])
+        XCTAssertTrue(app.staticTexts["mark-Élève A-20"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["mark-Élève A-20"].isHittable)
+        capture("suivi-tableau-long")
+    }
+
+    func testFullTableInDarkMode() {
+        guard !isPad else { return }
+        let app = launch("-demo", "-dark")
+
+        tap(app.buttons["table-toggle"])
+        XCTAssertTrue(app.buttons["board-session-3"].waitForExistence(timeout: 10))
+        capture("suivi-tableau-sombre")
+    }
+
     func testBoardInDarkMode() {
         let app = launch("-demo", "-dark")
 

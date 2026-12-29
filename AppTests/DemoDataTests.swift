@@ -43,6 +43,20 @@ struct DemoDataTests {
         #expect(exempted.count > 1)
     }
 
+    @Test func demoLateHasALateSessionBeforeTheOneShownFirst() throws {
+        let database = try TestDatabase()
+        let today = try database.day(12, 28, hour: 10)
+
+        try DemoData.load(
+            into: database.context, calendar: database.calendar, today: today, lateCount: 2)
+
+        let sessions = try database.context.fetch(FetchDescriptor<TeachingSequence>())
+            .first { $0.activity == "Badminton" }?.sessionsByDate ?? []
+        #expect(
+            sessions.map { database.store.needsValidation($0, today: today) }
+                == [false, true, true, false, false, false])
+    }
+
     @Test func demoResetsItsOwnStoreAndDemoKeepReopensIt() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

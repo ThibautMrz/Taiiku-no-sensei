@@ -35,6 +35,27 @@ final class HomeTests: UITestCase {
         XCTAssertTrue(late.waitForNonExistence(timeout: 10))
     }
 
+    /// "2de 4" has two late sessions here: the board opens on the one chosen at
+    /// home, the second, and not on the third, which it shows first by itself.
+    func testAnotherSessionThanTheFirstShownOpens() {
+        let app = launch("-demo-late", atHome: true)
+
+        XCTAssertTrue(app.buttons["home-late-2de 4-3"].waitForExistence(timeout: 10))
+        let late = app.buttons["home-late-2de 4-2"]
+        scrollTo(late, in: app)
+        tap(late)
+        XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tab-2de 4"].isSelected)
+        if isPad {
+            XCTAssertTrue(app.buttons["board-session-2"].isSelected)
+            XCTAssertFalse(app.buttons["board-session-3"].isSelected)
+        } else {
+            XCTAssertTrue(app.buttons["session-menu"].label.contains(", 2 sur 6"))
+        }
+        // Absent that day, and present in the third session.
+        XCTAssertTrue(app.buttons["absent-Élève B"].isSelected)
+    }
+
     func testTheSessionOfTheDayOpensItsBoard() {
         let app = launch("-demo-long", atHome: true)
         let session = app.buttons["home-session-1re 2-20"]
@@ -54,6 +75,12 @@ final class HomeTests: UITestCase {
         XCTAssertTrue(other.isSelected)
         XCTAssertEqual(element("home-no-session", in: app).label, "Aucune séance ce jour-là")
         XCTAssertFalse(session.exists)
+        // Another section, then back: still the day that was picked.
+        go(to: "Plus", "section-more", in: app)
+        XCTAssertTrue(app.buttons["more-backup"].waitForExistence(timeout: 10))
+        go(to: "Accueil", "section-home", in: app)
+        XCTAssertTrue(other.waitForExistence(timeout: 10))
+        XCTAssertTrue(other.isSelected)
         tap(today)
 
         tap(session)
@@ -182,6 +209,12 @@ final class HomeTests: UITestCase {
         XCTAssertTrue(absent.waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(line.exists && line.isHittable)
+
+        // The same line again: nothing to open, but the sidebar closes too.
+        openSidebar(app)
+        tap(line)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(line.exists && line.isHittable)
         tap(absent)
         XCTAssertTrue(absent.isSelected)
         capture("classes-portrait")
@@ -224,16 +257,6 @@ final class HomeTests: UITestCase {
         let line = element(id, in: app)
         if !line.exists || !line.isHittable { openSidebar(app) }
         tap(line)
-    }
-
-    /// The button of the system has another name from one version to the next. It
-    /// is the only one on the left of the bar.
-    private func openSidebar(_ app: XCUIApplication) {
-        let button = app.navigationBars.buttons.allElementsBoundByIndex.first {
-            $0.isHittable && $0.frame.minX < 60
-        }
-        XCTAssertNotNil(button, "No button brings the sidebar back")
-        button?.tap()
     }
 
     private func scrollTo(_ button: XCUIElement, in app: XCUIApplication) {

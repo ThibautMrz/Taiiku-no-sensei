@@ -20,18 +20,21 @@ struct MarkCell: View {
         self.name = name
         self.session = session
         self.isSmall = isSmall
-        _minWidth = ScaledMetric(wrappedValue: isSmall ? 28 : 44)
+        _minWidth = ScaledMetric(wrappedValue: isSmall ? 24 : 44)
         _minHeight = ScaledMetric(wrappedValue: isSmall ? 26 : 38)
     }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 7)
+        let colors = cell.colors
         Text(cell.text)
             .font(isSmall ? .subheadline.weight(.bold) : .title3.weight(.bold))
             .foregroundStyle((colors?.text ?? Theme.quietText).color)
             .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, isSmall ? 4 : 8)
+            // In a narrow column, "D + O" gets smaller letters.
+            .minimumScaleFactor(0.6)
+            .fixedSize(horizontal: isSmall, vertical: true)
+            .padding(.horizontal, 4)
             .frame(minWidth: minWidth, minHeight: minHeight)
             .background {
                 if let colors, cell.isValidated {
@@ -45,15 +48,17 @@ struct MarkCell: View {
             .accessibilityAddTraits(.isStaticText)
             .accessibilityIdentifier("mark-\(name)-\(session.number)")
     }
+}
 
+extension BoardSnapshot.Cell {
     /// Nil for a student who was not in the session, and for a presence that is
     /// not validated: it has no letter either.
-    private var colors: Theme.Pair? {
-        guard cell.mark != nil else { return nil }
-        if cell.isAbsent { return Theme.absent }
-        if cell.isExempt { return Theme.exempt }
-        if cell.forgotKit { return Theme.forgottenKit }
-        return cell.isValidated ? Theme.present : nil
+    var colors: Theme.Pair? {
+        guard mark != nil else { return nil }
+        if isAbsent { return Theme.absent }
+        if isExempt { return Theme.exempt }
+        if forgotKit { return Theme.forgottenKit }
+        return isValidated ? Theme.present : nil
     }
 }
 
@@ -64,6 +69,8 @@ struct MarkButtons: View {
     let cell: BoardSnapshot.Cell
     let studentID: UUID
     let sessionID: UUID
+    /// "Absent" and "Oubli", or "A" and "O" in a tight board.
+    var showsWords = true
     let actions: BoardActions
 
     var body: some View {
@@ -92,7 +99,7 @@ struct MarkButtons: View {
     ) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10)
         return Button(action: action) {
-            Text(title)
+            Text(showsWords ? title : String(title.prefix(1)))
                 .font(.body.weight(isOn ? .bold : .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -145,13 +152,16 @@ struct LateBadge: View {
 /// "2 abs. · 1 oubli", cut between two parts only when it needs two lines.
 struct TotalsText: View {
     let row: BoardSnapshot.Row
+    /// In a small place, with "disp." for "dispense".
+    var isSmall = false
+    var lines = 2
 
     var body: some View {
         if !row.totals.isEmpty {
             Text(text)
-                .font(.body.weight(.semibold))
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                .font((isSmall ? Font.caption : .body).weight(.semibold))
+                .lineLimit(lines)
+                .minimumScaleFactor(isSmall ? 0.7 : 0.8)
                 .accessibilityLabel("\(row.name), total : \(row.totalsWords)")
                 .accessibilityIdentifier("total-\(row.name)")
         } else {
@@ -160,7 +170,9 @@ struct TotalsText: View {
     }
 
     private var text: String {
-        row.totals.components(separatedBy: " · ")
+        row.totals
+            .replacingOccurrences(of: "dispense", with: isSmall ? "disp." : "dispense")
+            .components(separatedBy: " · ")
             .map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
             .joined(separator: " · ")
     }

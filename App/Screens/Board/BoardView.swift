@@ -9,8 +9,8 @@ struct BoardView: View {
     let sequence: TeachingSequence
     /// Given again when the day changes.
     let today: Date
-    /// The session chosen by hand today. Without one, that of the day is shown.
-    @Binding var choice: DayChoice
+    /// Holds the session chosen by hand today. Without one, that of the day is shown.
+    let selection: AppSelection
     @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
 
@@ -24,13 +24,13 @@ struct BoardView: View {
     @State private var revision = 0
 
     init(
-        owner: SequenceOwner, sequence: TeachingSequence, today: Date, choice: Binding<DayChoice>,
+        owner: SequenceOwner, sequence: TeachingSequence, today: Date, selection: AppSelection,
         markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void
     ) {
         self.owner = owner
         self.sequence = sequence
         self.today = today
-        _choice = choice
+        self.selection = selection
         _markMemory = markMemory
         self.open = open
     }
@@ -44,7 +44,8 @@ struct BoardView: View {
                 BoardContentView(
                     snapshot: BoardSnapshot(
                         sequence: sequence, store: SenseiStore(context: context), today: today),
-                    today: today, owner: owner, choice: $choice, markMemory: $markMemory, open: open,
+                    today: today, owner: owner, selection: selection, markMemory: $markMemory,
+                    open: open,
                     onChange: { revision += 1 })
             }
         }
@@ -59,6 +60,8 @@ struct BoardView: View {
 /// What the cells of the board can ask, with the ids of the student and session.
 struct BoardActions {
     let select: @MainActor (_ sessionID: UUID) -> Void
+    /// A tap on a mark, in any session.
+    let choose: @MainActor (_ studentID: UUID, _ sessionID: UUID) -> Void
     let toggleAbsence: @MainActor (_ studentID: UUID, _ sessionID: UUID) -> Void
     let toggleKit: @MainActor (_ studentID: UUID, _ sessionID: UUID) -> Void
     let setStatus: @MainActor (AttendanceStatus, _ studentID: UUID, _ sessionID: UUID) -> Void
@@ -67,13 +70,14 @@ struct BoardActions {
     let setArchived: @MainActor (Bool, _ studentID: UUID) -> Void
 }
 
-/// The board itself: all the sessions side by side, or one at a time on a
-/// narrow screen and with very large text.
+/// The board itself: all the sessions side by side, with an inspector on the right,
+/// or one at a time on a narrow screen and with very large text. A narrow screen
+/// has a full table too, to read.
 private struct BoardContentView: View {
     let snapshot: BoardSnapshot
     let today: Date
     let owner: SequenceOwner
-    @Binding var choice: DayChoice
+    let selection: AppSelection
     /// What a second tap on "Absent" gives back. Only "Absent" and the states of
     /// the long press change the mark of an absent student.
     @Binding var markMemory: MarkMemory
@@ -84,21 +88,26 @@ private struct BoardContentView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.windowRoom) private var windowRoom
     /// 100 at the default text size.
     @ScaledMetric private var textSize: CGFloat = 100
     /// Once shown, the line of the late sessions stays: validating the last one
     /// must not move the students under the finger.
     @State private var keepsLateLine: Bool
+    /// Nil until the teacher opens or closes the inspector.
+    @AppStorage(BoardInspectorRoom.key) private var wantsInspector: Bool?
+    /// The student touched in the full table, to find again in the list.
+    @State private var studentFromTable: UUID?
     @State private var isConfirmingUpcoming = false
     @State private var saveFailed = false
 
     init(
-        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner, choice: Binding<DayChoice>,
+        snapshot: BoardSnapshot, today: Date, owner: SequenceOwner, selection: AppSelection,
         markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void, onChange: @escaping () -> Void
     ) {
         self.snapshot = snapshot
         self.today = today
-        _choice = choice
+        self.selection = selection
         _markMemory = markMemory
         self.owner = owner
         self.open = open
@@ -106,17 +115,25 @@ private struct BoardContentView: View {
         _keepsLateLine = State(initialValue: snapshot.lateCount > 0)
     }
 
+    // The rows keep the actions they were first drawn with, so the day is read again
+    // here: `today` could be that of the day before.
     private func choose(_ sessionID: UUID?) {
-        choice = DayChoice(sessionID, on: today)
+        selection.session = DayChoice(sessionID, on: .now)
+    }
+
+    private func chooseStudent(_ studentID: UUID) {
+        selection.student = DayChoice(studentID, on: .now)
     }
 
     var body: some View {
+        // Also read below, in a closure called later.
+        let _ = (selection.student, selection.showsTable)
         Group {
             if snapshot.rows.isEmpty {
                 // Tells how to add students.
                 RosterListView(owner: owner, open: open)
             } else if let index = snapshot.selectedIndex(
-                chosen: choice.id(on: today, calendar: .current))
+                chosen: selection.session.id(on: today, calendar: .current))
             {
                 GeometryReader { geometry in
                     board(index, width: geometry.size.width)
@@ -129,32 +146,81 @@ private struct BoardContentView: View {
         }
     }
 
-    @ViewBuilder
     private func board(_ index: Int, width: CGFloat) -> some View {
         let session = snapshot.sessions[index]
-        let metrics = BoardMetrics(
-            scale: textSize / 100, width: width, sessionCount: snapshot.sessions.count)
-        let showsGrid = metrics.fits && !typeSize.isAccessibilitySize && verticalSizeClass != .compact
-        VStack(spacing: 0) {
-            BackupReminderLine(today: today) { open(.backup) }
-            if snapshot.lateCount > 0 {
-                lateLine(selectedID: session.id)
-                Divider()
-            } else if keepsLateLine {
-                noLateLine
-                Divider()
+        let count = snapshot.sessions.count
+        let scale = textSize / 100
+        let canShowGrid = !typeSize.isAccessibilitySize && verticalSizeClass != .compact
+        let hasInspector = canShowGrid && showsInspector(width: width, scale: scale)
+        let inspectorWidth = hasInspector ? BoardInspectorRoom.width(scale: scale) : 0
+        let grid =
+            canShowGrid
+            ? BoardMetrics.board(scale: scale, width: width - inspectorWidth, sessionCount: count) : nil
+        // Very large, the marks would not fit in a table.
+        let canShowTable = grid == nil && !typeSize.isAccessibilitySize
+        let showsTable = canShowTable && selection.showsTable
+        let studentID = selection.student.id(on: today, calendar: .current)
+        // The sidebar can be closed to make room for the inspector.
+        let canInspect =
+            canShowGrid
+            && BoardInspectorRoom.fits(
+                beside: max(width, windowRoom.size.width), scale: scale, sessionCount: count)
+
+        return HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                BackupReminderLine(today: today) { open(.backup) }
+                if snapshot.lateCount > 0 {
+                    lateLine(selectedID: session.id)
+                    Divider()
+                } else if keepsLateLine {
+                    noLateLine
+                    Divider()
+                }
+                if let grid {
+                    BoardGridView(
+                        snapshot: snapshot, selectedIndex: index, metrics: grid,
+                        canEditStudents: canEditStudents, chosenStudentID: hasInspector ? studentID : nil,
+                        actions: actions)
+                    Divider()
+                    gridFooter(session, width: width - inspectorWidth, hasInspector: hasInspector)
+                } else if showsTable {
+                    BoardGridView(
+                        snapshot: snapshot, selectedIndex: index,
+                        metrics: BoardMetrics(
+                            scale: scale, width: width, sessionCount: count, style: .table),
+                        canEditStudents: false, chosenStudentID: nil, actions: actions)
+                    Divider()
+                    tableFooter
+                } else {
+                    SessionEntryView(
+                        snapshot: snapshot, selectedIndex: index, canEditStudents: canEditStudents,
+                        firstStudentID: studentFromTable, actions: actions)
+                    Divider()
+                    validation(session)
+                        .padding(.horizontal)
+                        .padding(.vertical, 6)
+                }
             }
-            if showsGrid {
-                BoardGridView(
-                    snapshot: snapshot, selectedIndex: index, metrics: metrics,
-                    canEditStudents: canEditStudents, actions: actions)
-            } else {
-                SessionEntryView(
-                    snapshot: snapshot, selectedIndex: index, canEditStudents: canEditStudents,
-                    actions: actions)
+            .frame(width: width - inspectorWidth)
+            if hasInspector {
+                BoardInspectorView(
+                    snapshot: snapshot, selectedIndex: index,
+                    row: snapshot.rows.first { $0.id == studentID }, actions: actions
+                ) {
+                    validation(session)
+                }
+                .frame(width: inspectorWidth)
             }
-            Divider()
-            footer(session, isWide: showsGrid)
+        }
+        .toolbar {
+            if canShowTable {
+                ToolbarItem(placement: .topBarLeading) { tableButton(isOpen: showsTable) }
+            }
+            if canInspect {
+                ToolbarItem(placement: .topBarTrailing) {
+                    inspectorButton(isOpen: hasInspector, width: width, scale: scale)
+                }
+            }
         }
         .alert("Cette séance est à venir. La valider quand même ?", isPresented: $isConfirmingUpcoming) {
             Button("Valider") { validate(session.id, fromAlert: true) }
@@ -162,6 +228,63 @@ private struct BoardContentView: View {
         }
         // The question was about the session shown before.
         .onChange(of: session.id) { isConfirmingUpcoming = false }
+    }
+
+    // MARK: Inspector and full table
+
+    /// Beside the sidebar, the inspector gives way as long as the board has no room
+    /// for both.
+    private func showsInspector(width: CGFloat, scale: CGFloat) -> Bool {
+        (wantsInspector ?? BoardInspectorRoom.isOpenAtFirst(in: windowRoom.size))
+            && BoardInspectorRoom.fits(
+                beside: width, scale: scale, sessionCount: snapshot.sessions.count)
+    }
+
+    private func inspectorButton(isOpen: Bool, width: CGFloat, scale: CGFloat) -> some View {
+        Button {
+            wantsInspector = !isOpen
+            if !isOpen
+                && !BoardInspectorRoom.fits(
+                    beside: width, scale: scale, sessionCount: snapshot.sessions.count)
+            {
+                windowRoom.closeSidebar()
+            }
+        } label: {
+            Label(
+                isOpen ? "Masquer l’inspecteur" : "Afficher l’inspecteur", systemImage: "sidebar.trailing")
+        }
+        .accessibilityIdentifier("inspector-toggle")
+    }
+
+    private func tableButton(isOpen: Bool) -> some View {
+        Button(isOpen ? "Jour" : "Tableau") {
+            studentFromTable = nil
+            selection.showsTable = !isOpen
+        }
+        .accessibilityHint(isOpen ? "Voir la séance choisie" : "Voir toutes les séances")
+        .accessibilityIdentifier("table-toggle")
+    }
+
+    private var tableFooter: some View {
+        VStack(spacing: 2) {
+            legend
+            Text("Touche une case pour ouvrir ce jour et corriger.")
+                .font(.footnote)
+                .foregroundStyle(Theme.quietText.color)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+
+    private var legend: some View {
+        Text("✓ présent   A absent   O oubli   D dispensé")
+            .font(.subheadline)
+            .foregroundStyle(Theme.quietText.color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityHidden(true)
     }
 
     /// As high as `lateLine`, which it replaces.
@@ -172,7 +295,7 @@ private struct BoardContentView: View {
                 .accessibilityHidden(true)
             Text(sessionsToValidateText(0))
                 .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietText.color)
             Spacer()
         }
         .padding(.horizontal)
@@ -192,7 +315,7 @@ private struct BoardContentView: View {
                     .foregroundStyle(Color.primary)
                 Spacer()
                 if selectedID != snapshot.oldestLateID {
-                    Text("Afficher").foregroundStyle(Color.accentColor)
+                    Text("Afficher").foregroundStyle(Theme.link.text.color)
                 }
             }
             .padding(.horizontal)
@@ -206,46 +329,81 @@ private struct BoardContentView: View {
 
     // MARK: Validation
 
-    private func footer(_ session: BoardSnapshot.Session, isWide: Bool) -> some View {
-        HStack(spacing: 16) {
-            if isWide {
-                Text("✓ présent   A absent   O oubli   D dispensé")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Spacer()
-                Text("Séance du \(session.fullDay)")
-                    .font(.headline)
-            }
-            if session.isValidated {
-                Label {
-                    Text("Séance validée")
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+    @ViewBuilder
+    private func gridFooter(
+        _ session: BoardSnapshot.Session, width: CGFloat, hasInspector: Bool
+    ) -> some View {
+        if hasInspector {
+            // The validation is in the inspector.
+            legend
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+        } else {
+            HStack(spacing: 16) {
+                if width >= 900 * textSize / 100 { legend }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Séance du \(session.fullDay)").font(.headline)
+                    validationNote(session)
                 }
-                .font(.headline)
-                .frame(maxWidth: isWide ? nil : .infinity, minHeight: 50)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("session-validated")
-            } else {
-                Button {
-                    if session.isUpcoming {
-                        isConfirmingUpcoming = true
-                    } else {
-                        validate(session.id, fromAlert: false)
-                    }
-                } label: {
-                    Text("Valider la séance")
-                        .font(.headline)
-                        .frame(maxWidth: isWide ? nil : .infinity, minHeight: 30)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .accessibilityIdentifier("validate-session")
+                validationControl(session, isWide: true)
             }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
+    }
+
+    /// The note above the button, in the inspector and under the list of a day. As
+    /// high before the validation as after it.
+    private func validation(_ session: BoardSnapshot.Session) -> some View {
+        VStack(spacing: 4) {
+            validationNote(session)
+            validationControl(session, isWide: false)
+        }
+    }
+
+    private func validationNote(_ session: BoardSnapshot.Session) -> some View {
+        Text(
+            session.isValidated
+                ? "Les totaux comptent cette séance." : "Brouillon · Les totaux excluent cette séance."
+        )
+        .font(.footnote)
+        .foregroundStyle((session.isValidated ? Theme.quietText : Theme.link.text).color)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityIdentifier("validation-note")
+    }
+
+    @ViewBuilder
+    private func validationControl(_ session: BoardSnapshot.Session, isWide: Bool) -> some View {
+        if session.isValidated {
+            Label {
+                Text("Séance validée")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.present.text.color)
+            }
+            .font(.headline)
+            .frame(maxWidth: isWide ? nil : .infinity, minHeight: 50)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("session-validated")
+        } else {
+            Button {
+                if session.isUpcoming {
+                    isConfirmingUpcoming = true
+                } else {
+                    validate(session.id, fromAlert: false)
+                }
+            } label: {
+                Text("Valider la séance")
+                    .font(.headline)
+                    .frame(maxWidth: isWide ? nil : .infinity, minHeight: 30)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.filledButton.color)
+            .controlSize(.large)
+            .accessibilityIdentifier("validate-session")
+        }
     }
 
     private func validate(_ sessionID: UUID, fromAlert: Bool) {
@@ -276,16 +434,29 @@ private struct BoardContentView: View {
 
     private var actions: BoardActions {
         BoardActions(
-            select: { choose($0) },
+            select: { sessionID in
+                choose(sessionID)
+                studentFromTable = nil
+                closeTable()
+            },
+            choose: { studentID, sessionID in
+                choose(sessionID)
+                chooseStudent(studentID)
+                studentFromTable = studentID
+                closeTable()
+            },
             toggleAbsence: { studentID, sessionID in
+                chooseStudent(studentID)
                 change(studentID, sessionID) {
                     try store.toggleAbsence(for: $0, in: $1, memory: &markMemory)
                 }
             },
             toggleKit: { studentID, sessionID in
+                chooseStudent(studentID)
                 change(studentID, sessionID) { try store.toggleKit(for: $0, in: $1) }
             },
             setStatus: { status, studentID, sessionID in
+                chooseStudent(studentID)
                 change(studentID, sessionID) { student, session in
                     let mark = store.mark(for: student, in: session) ?? AttendanceMark()
                     try store.setMark(mark.withStatus(status), for: student, in: session)
@@ -310,6 +481,10 @@ private struct BoardContentView: View {
                 }
                 onChange()
             })
+    }
+
+    private func closeTable() {
+        if selection.showsTable { selection.showsTable = false }
     }
 
     private func change(

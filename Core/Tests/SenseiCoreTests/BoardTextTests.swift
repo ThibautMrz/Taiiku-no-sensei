@@ -21,7 +21,7 @@ struct BoardTextTests {
         #expect(cellText(absent, isValidated: true) == "A")
         #expect(cellText(forgot, isValidated: true) == "O")
         #expect(cellText(exempt, isValidated: true) == "D")
-        #expect(cellText(exemptWithoutKit, isValidated: true) == "D O")
+        #expect(cellText(exemptWithoutKit, isValidated: true) == "D + O")
         #expect(cellText(nil, isValidated: true) == "–")
     }
 
@@ -30,6 +30,21 @@ struct BoardTextTests {
         #expect(cellText(absent, isValidated: false) == "A")
         #expect(cellText(forgot, isValidated: false) == "O")
         #expect(cellText(exempt, isValidated: false) == "D")
+    }
+
+    @Test func aMarkHasAWord() {
+        #expect(markWord(present) == "Présent")
+        #expect(markWord(absent) == "Absent")
+        #expect(markWord(forgot) == "Oubli")
+        #expect(markWord(exempt) == "Dispensé")
+        #expect(markWord(exemptWithoutKit) == "Dispensé + oubli")
+        #expect(markWord(nil) == "Non inscrit")
+    }
+
+    @Test func theForgottenKitsOfThePresentStudentsAreTold() {
+        #expect(presentKitsText(0) == nil)
+        #expect(presentKitsText(1) == "dont 1 oubli")
+        #expect(presentKitsText(3) == "dont 3 oublis")
     }
 
     @Test func cellsAreReadInWords() {

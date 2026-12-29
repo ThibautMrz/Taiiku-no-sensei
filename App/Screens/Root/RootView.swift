@@ -11,7 +11,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection: AppSelection
     @State private var columns: NavigationSplitViewVisibility
-    @State private var isLandscape = true
+    /// Of a wide window, once it is known.
+    @State private var windowSize = CGSize.zero
     @State private var sheet: RosterSheet?
     /// What a second tap on "Absent" gives back. Kept above the boards: they are
     /// made again each time another class, sequence or section is shown.
@@ -66,7 +67,7 @@ struct RootView: View {
 
     private var wide: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SidebarView(selection: selection, today: today)
+            SidebarView(selection: selection, today: today, onChoose: { closeCoveringSidebar() })
                 .id(restoreCount)
                 .navigationSplitViewColumnWidth(280)
         } detail: {
@@ -74,21 +75,24 @@ struct RootView: View {
         }
         .background {
             GeometryReader { geometry in
-                Color.clear.onChange(of: geometry.size.width > geometry.size.height, initial: true) {
-                    isLandscape = $1
-                }
+                Color.clear.onChange(of: geometry.size, initial: true) { windowSize = $1 }
             }
             .ignoresSafeArea()
         }
+        .environment(
+            \.windowRoom, WindowRoom(size: windowSize, closeSidebar: { columns = .detailOnly })
+        )
         // From tabs, this is the first time that there are columns.
         .onAppear { columns = Self.columns(for: selection.section) }
         .onChange(of: selection.section) { _, section in
             if section == .classes { columns = .detailOnly }
         }
-        // In portrait the sidebar covers the screen that was just chosen.
-        .onChange(of: selection.sidebarItem) {
-            if !isLandscape { columns = .detailOnly }
-        }
+        .onChange(of: selection.sidebarItem) { closeCoveringSidebar() }
+    }
+
+    /// In portrait the sidebar covers the screen that was just chosen.
+    private func closeCoveringSidebar() {
+        if windowSize.width < windowSize.height { columns = .detailOnly }
     }
 
     /// The board needs the whole width: the classes open without the sidebar,

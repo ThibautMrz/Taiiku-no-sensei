@@ -19,6 +19,20 @@ enum SidebarItem: Hashable {
     /// Like that of the session, this choice holds until the next day.
     private(set) var sequence = DayChoice()
     var session = DayChoice()
+    /// The student of the inspector.
+    var student = DayChoice()
+    /// On a narrow screen: all the sessions side by side, instead of the list of
+    /// one day.
+    var showsTable = false
+    private var home = HomeChoice()
+
+    /// What was picked at home, for the day of the choice only.
+    private struct HomeChoice {
+        var madeOn = Date.distantPast
+        /// A day of the week. Nil is today.
+        var day: Date?
+        var showsAllLate = false
+    }
 
     init(section: AppSection = .home) {
         self.section = section
@@ -28,12 +42,15 @@ enum SidebarItem: Hashable {
     func selectOwner(_ id: UUID) {
         guard id != ownerID else { return }
         ownerID = id
-        forgetChoices()
+        forgetBoardChoices()
     }
 
     /// Keeps the picked session only when the sequence is the one already shown.
     func pickSequence(_ id: UUID, shown: UUID?, today: Date) {
-        if id != shown { session = DayChoice() }
+        if id != shown {
+            session = DayChoice()
+            student = DayChoice()
+        }
         sequence = DayChoice(id, on: today)
     }
 
@@ -42,14 +59,53 @@ enum SidebarItem: Hashable {
         selectOwner(ownerID)
         sequence = DayChoice(sequenceID, on: today)
         session = DayChoice(id, on: today)
+        student = DayChoice()
+        showsTable = false
         section = .classes
     }
 
     /// After a restore too: the class stays the same one when it is in the backup.
     func forgetChoices() {
+        forgetBoardChoices()
+        home = HomeChoice()
+    }
+
+    private func forgetBoardChoices() {
         sequence = DayChoice()
         session = DayChoice()
+        student = DayChoice()
     }
+
+    // MARK: Home
+
+    func homeDay(on today: Date, calendar: Calendar) -> Date? {
+        homeChoice(on: today, calendar: calendar).day
+    }
+
+    func showsAllLate(on today: Date, calendar: Calendar) -> Bool {
+        homeChoice(on: today, calendar: calendar).showsAllLate
+    }
+
+    func pickHomeDay(_ day: Date, today: Date, calendar: Calendar = .current) {
+        var choice = homeChoice(on: today, calendar: calendar)
+        choice.day = day
+        choice.madeOn = today
+        home = choice
+    }
+
+    func showAllLate(today: Date, calendar: Calendar = .current) {
+        var choice = homeChoice(on: today, calendar: calendar)
+        choice.showsAllLate = true
+        choice.madeOn = today
+        home = choice
+    }
+
+    /// Empty when `today` is another day than that of the choice.
+    private func homeChoice(on today: Date, calendar: Calendar) -> HomeChoice {
+        calendar.isDate(home.madeOn, inSameDayAs: today) ? home : HomeChoice()
+    }
+
+    // MARK: Sidebar
 
     /// The line to highlight: the class itself, once one is shown.
     var sidebarItem: SidebarItem? {

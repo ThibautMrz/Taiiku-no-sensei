@@ -6,6 +6,8 @@ struct SessionEntryView: View {
     let snapshot: BoardSnapshot
     let selectedIndex: Int
     let canEditStudents: Bool
+    /// Brought on screen at first, when coming back from the full table.
+    let firstStudentID: UUID?
     let actions: BoardActions
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -19,30 +21,42 @@ struct SessionEntryView: View {
         let previous = self.previous
         VStack(spacing: 0) {
             if !typeSize.isAccessibilitySize { header }
-            ScrollView {
-                VStack(spacing: 0) {
-                    // Very large, it would leave no room for the students.
-                    if typeSize.isAccessibilitySize { header }
-                    ForEach(snapshot.rows) { row in
-                        SessionEntryRow(
-                            row: row, previous: previous, session: snapshot.sessions[selectedIndex],
-                            canEdit: canEditStudents, actions: actions
-                        )
-                        .equatable()
-                        Divider().padding(.leading)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        // Very large, it would leave no room for the students.
+                        if typeSize.isAccessibilitySize { header }
+                        ForEach(snapshot.rows) { row in
+                            SessionEntryRow(
+                                row: row, previous: previous, session: snapshot.sessions[selectedIndex],
+                                canEdit: canEditStudents, actions: actions
+                            )
+                            .equatable()
+                            Divider().padding(.leading)
+                        }
                     }
                 }
+                .onAppear { show(firstStudentID, proxy) }
+                // Again once the first layout is done.
+                .task { show(firstStudentID, proxy) }
             }
         }
+    }
+
+    private func show(_ studentID: UUID?, _ proxy: ScrollViewProxy) {
+        if let studentID { proxy.scrollTo(studentID, anchor: .center) }
     }
 
     private var header: some View {
         VStack(spacing: 0) {
             sessionPicker
+            BoardCountersView(counts: snapshot.counts(at: selectedIndex), isCompact: true)
+                .padding(.horizontal)
+                .padding(.bottom, 6)
             if !previous.isEmpty {
                 Text("Séances précédentes : \(previous.map(\.day).joined(separator: " · "))")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietText.color)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 6)
                     .padding(.horizontal)
@@ -119,7 +133,7 @@ struct SessionEntryView: View {
     @ViewBuilder
     private func place(of session: BoardSnapshot.Session) -> some View {
         Text("Séance \(session.number) sur \(snapshot.sessions.count)")
-            .foregroundStyle(Color.secondary)
+            .foregroundStyle(Theme.quietText.color)
         if session.isLate { LateBadge() }
     }
 
@@ -129,7 +143,9 @@ struct SessionEntryView: View {
     }
 }
 
-/// One student. Drawn again only when one of its values changes.
+/// One student. Drawn again only when one of its values changes. The place of the
+/// totals is kept while there are none: they come with the validation, which must
+/// not move the students below.
 private struct SessionEntryRow: View, Equatable {
     let row: BoardSnapshot.Row
     /// The sessions before the selected one.
@@ -139,6 +155,8 @@ private struct SessionEntryRow: View, Equatable {
     let actions: BoardActions
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Two lines of small text.
+    @ScaledMetric(relativeTo: .caption) private var marksHeight: CGFloat = 34
 
     init(
         row: BoardSnapshot.Row, previous: [BoardSnapshot.Session], session: BoardSnapshot.Session,
@@ -162,33 +180,29 @@ private struct SessionEntryRow: View, Equatable {
                 VStack(alignment: .leading, spacing: 8) {
                     name
                     history
-                    total
+                    ZStack(alignment: .leading) {
+                        Text(" ").font(.body.weight(.semibold)).accessibilityHidden(true)
+                        if !row.totals.isEmpty { TotalsText(row: row, lines: 1) }
+                    }
                     buttons
                 }
             } else if typeSize >= .xLarge {
                 // The buttons no longer fit beside the marks.
                 VStack(alignment: .leading, spacing: 4) {
                     name
-                    HStack(spacing: 12) {
-                        history
-                        total
-                    }
+                    marks
                     buttons
                 }
             } else {
                 HStack(spacing: 4) {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 1) {
                         StudentNameText(row: row, cell: cell, isTight: true, open: actions.openCard)
                         // To read only: the taps on them go to the name just above.
-                        Group {
-                            history
-                            total
-                        }
-                        .allowsHitTesting(false)
+                        marks.allowsHitTesting(false)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if canEdit { StudentMenu(row: row, actions: actions) }
-                    buttons.frame(width: 160)
+                    buttons.frame(width: 140)
                 }
             }
         }
@@ -209,7 +223,7 @@ private struct SessionEntryRow: View, Equatable {
     @ViewBuilder
     private var history: some View {
         if !previous.isEmpty {
-            HStack(spacing: 4) {
+            HStack(spacing: 3) {
                 ForEach(previous) { session in
                     MarkCell(
                         cell: row.cells[session.number - 1], name: row.name, session: session,
@@ -219,9 +233,13 @@ private struct SessionEntryRow: View, Equatable {
         }
     }
 
-    @ViewBuilder
-    private var total: some View {
-        if !row.totals.isEmpty { TotalsText(row: row) }
+    /// The sessions before, and the totals beside them.
+    private var marks: some View {
+        HStack(spacing: 6) {
+            history
+            if !row.totals.isEmpty { TotalsText(row: row, isSmall: true) }
+        }
+        .frame(minHeight: marksHeight, alignment: .leading)
     }
 
     private var buttons: some View {
