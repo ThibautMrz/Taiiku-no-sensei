@@ -124,8 +124,9 @@ struct BoardGridView: View {
             }
             .frame(width: metrics.sessionsWidth)
             .onAppear { proxy.scrollTo(selectedID, anchor: .center) }
-            // Again once the first layout is done.
-            .task { proxy.scrollTo(selectedID, anchor: .center) }
+            // Again once the first layout is done, and after each new width: the
+            // inspector or the sidebar would otherwise cover the selected session.
+            .task(id: metrics) { proxy.scrollTo(selectedID, anchor: .center) }
             .onChange(of: selectedID) { _, id in
                 withAnimation { proxy.scrollTo(id, anchor: .center) }
             }
