@@ -613,6 +613,10 @@ Avant le lot C :
 - [ ] **Anciennes données** : garder un fichier de base créé par la version installée. Tester que la nouvelle version l’ouvre. Donner un numéro de version au modèle SwiftData.
 - [ ] **Dates en voyage** : une date est gardée comme minuit à Paris. Sur un iPad réglé à l’heure de Londres, elle recule d’un jour. Garder un jour sans heure, ou fixer le fuseau. D’ici là, ne pas changer de date à l’étranger.
 
+Plus tard :
+
+- [ ] **Retirer un élève d’une séance** : « Présent » touché par erreur sur un « – » ajoute l’élève. Proposer « Retirer de cette séance » dans l’appui long et dans l’inspecteur.
+
 Les lots :
 
 - [ ] **C, planning et préparation** : heures et lieux par migration additive, vues semaine, mois et liste, créneaux A et B, vacances, phases de séance, copie de séquence, inventaire du matériel.
