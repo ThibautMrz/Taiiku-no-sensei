@@ -60,6 +60,7 @@ private func texts(_ names: [String], inClass: [String] = [], archived: [String]
 @Test(arguments: ["Total 2", "TOTAL", "Total : deux", "Effectif", "Effectifs", "nombre d'élèves", "28 élèves", "6A", "Élève 4",
     "15 filles", "13 garçons", "1 élève", "2 dispensés", "15 Filles", "28 Élèves Présents",
     "15 Filles Dispensées", "12 Garçons Inaptes", "1 Fille Dispensée", "1 Garçon Inapte", "Filles : quinze",
+    "3 Absents Excusés", "1 Absente Excusée", "2 Dispensées Longue Durée", "Présents : 26", "Inapte", "Absentes",
 ])
 func aLineThatIsNotANameIsLeftOutUnlessChosen(line: String) {
     let list = importedNames(parseStudentNames(line), inClass: [], archived: [])
@@ -70,12 +71,21 @@ func aLineThatIsNotANameIsLeftOutUnlessChosen(line: String) {
 }
 
 @Test func ordinaryNamesAreNeverTakenForATotal() {
-    let demo = ["Élève A", "Élève AJ", "Élève F Prénom-Composé", "Élève d'une autre classe", "TOTALLI Zoé", "Zoé Total"]
+    let demo = ["Élève A", "Élève AJ", "Élève F Prénom-Composé", "Élève d'une autre classe", "TOTALLI Zoé", "Zoé Total",
+        "PRÉSENTIN Zoé", "ABSENTI Léa", "Dispensac Bruno", "INAPTEL Ana", "Zoé Présent",
+    ]
     #expect(texts(demo).allSatisfy { $0 == nil })
     // The numbers of a pasted list are not a part of the names.
     let pasted = parseStudentNames("1. Élève A\n2) Élève B\n3 Élève C\n4\tÉlève D\n- Élève E")
     #expect(pasted == ["Élève A", "Élève B", "Élève C", "Élève D", "Élève E"])
     #expect(texts(pasted).allSatisfy { $0 == nil })
+}
+
+/// Pasted alone, two counts look like a numbered list.
+@Test func countsPastedAloneAddNobody() {
+    let list = importedNames(parseStudentNames("12 Absents\n15 Présents"), inClass: [], archived: [])
+    #expect(list.count == 2)
+    #expect(namesToAdd(list, choices: [:]) == [])
 }
 
 @Test func aChoiceStaysOnItsNameWhenAnotherLineIsAdded() {

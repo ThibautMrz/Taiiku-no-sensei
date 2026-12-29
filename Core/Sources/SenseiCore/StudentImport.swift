@@ -100,6 +100,8 @@ private func isUnlikelyName(_ name: String) -> Bool {
     return name.contains(where: \.isNumber)
         || [
             "total", "totaux", "effectif", "effectifs", "nombre", "eleves", "fille", "filles", "garcon", "garcons",
+            "absent", "absents", "absente", "absentes", "present", "presents", "presente", "presentes",
+            "dispense", "dispenses", "dispensee", "dispensees", "inapte", "inaptes",
         ].contains(first)
 }
 
