@@ -10,6 +10,8 @@ struct ThemeTests {
     private let backgrounds = [
         ThemeColor(light: 0xFFFFFF, dark: 0x000000), ThemeColor(light: 0xFFFFFF, dark: 0x1C1C1E),
         ThemeColor(light: 0xF2F2F7, dark: 0x000000),
+        // The same page and card, lighter in a dark sheet.
+        ThemeColor(light: 0xF2F2F7, dark: 0x1C1C1E), ThemeColor(light: 0xFFFFFF, dark: 0x2C2C2E),
     ]
 
     private func luminance(_ hex: UInt32) -> Double {

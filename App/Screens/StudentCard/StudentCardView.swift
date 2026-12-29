@@ -12,10 +12,20 @@ struct StudentCardView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Changes when the snapshot has to be made again.
     @State private var revision = 0
+    @State private var scope = Scope.year
+    /// Nil for the current sequence.
+    @State private var chosenSequenceID: UUID?
     @State private var sheet: CardSheet?
     @State private var deletion: StudentCardSnapshot.ExemptionPeriod?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
+
+    private let noSessionText = "Aucune séance validée."
+
+    private enum Scope {
+        case year
+        case sequence
+    }
 
     private enum CardSheet: Identifiable {
         case rename
@@ -61,9 +71,11 @@ struct StudentCardView: View {
             case .rename:
                 StudentEditorView(mode: .rename(student))
             case .addExemption:
-                ExemptionEditorView(mode: .add(student)) { revision += 1 }
+                ExemptionEditorView(student: student, mode: .add) { revision += 1 }
             case .editExemption(let exemption):
-                ExemptionEditorView(mode: .edit(id: exemption.id, range: exemption.range)) {
+                ExemptionEditorView(
+                    student: student, mode: .edit(id: exemption.id, range: exemption.range)
+                ) {
                     revision += 1
                 }
             }
@@ -80,19 +92,33 @@ struct StudentCardView: View {
     }
 
     private func content(_ card: StudentCardSnapshot) -> some View {
-        List {
-            identity(card)
-            yearTotals(card.year)
-            sequences(card.sequences)
-            events(card.events)
-            exemptions(card.exemptions)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                identity(card)
+                scopeControl
+                switch scope {
+                case .year:
+                    StudentTotalsTiles(totals: card.year, idPrefix: "year")
+                    exemptions(card.exemptions)
+                    events(card.events, emptyText: noEventText)
+                    sequences(card.sequences)
+                    if !card.pastYears.isEmpty { pastYears(card.pastYears) }
+                case .sequence:
+                    sequence(card)
+                }
+            }
+            .padding(Theme.margin)
         }
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    // MARK: Sections
+    // MARK: Identity
 
     private func identity(_ card: StudentCardSnapshot) -> some View {
-        Section {
+        HStack(alignment: .top, spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                InitialsCircle(name: card.name, colors: Theme.link)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(card.name)
                     .font(.title2.bold())
@@ -100,116 +126,234 @@ struct StudentCardView: View {
                     .accessibilityIdentifier("card-name")
                 if card.isArchived {
                     Text("Archivé")
-                        .foregroundStyle(.secondary)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Theme.quietText.color)
                         .accessibilityIdentifier("card-archived")
                 }
+                if let className = card.className {
+                    Text(className)
+                        .font(.headline)
+                        .spoken("Classe : \(className)", id: "card-class")
+                }
+                if !card.groupNames.isEmpty {
+                    let title = card.groupNames.count > 1 ? "Groupes" : "Groupe"
+                    let names = card.groupNames.joined(separator: ", ")
+                    Text(names)
+                        .spoken("\(title) : \(names)", id: "card-groups")
+                }
+                Text("Année \(card.schoolYear)")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.quietText.color)
+                    .accessibilityIdentifier("card-year")
             }
-            if let className = card.className {
-                LabeledContent("Classe", value: className)
-                    .spoken("Classe : \(className)", id: "card-class")
-            }
-            if !card.groupNames.isEmpty {
-                let title = card.groupNames.count > 1 ? "Groupes" : "Groupe"
-                let names = card.groupNames.joined(separator: ", ")
-                LabeledContent(title, value: names)
-                    .spoken("\(title) : \(names)", id: "card-groups")
-            }
+            Spacer(minLength: 0)
         }
+        .padding(Theme.margin)
+        .background(CardBackground())
     }
 
-    private func yearTotals(_ totals: AttendanceTotals) -> some View {
-        Section {
-            total("Absences", totals.absences, id: "year-absences")
-            total("Oublis de matériel", totals.forgottenKits, id: "year-kits")
-            total("Séances dispensées", totals.exemptions, id: "year-exemptions")
-        } header: {
-            header("Cette année")
+    // MARK: Year or sequence
+
+    private var scopeControl: some View {
+        HStack(spacing: 4) {
+            scopeButton("Année", .year, id: "scope-year")
+            scopeButton("Séquence", .sequence, id: "scope-sequence")
         }
+        .padding(4)
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func total(_ title: String, _ count: Int, id: String) -> some View {
-        LabeledContent {
-            Text("\(count)")
-                .fontWeight(.semibold)
-                .foregroundStyle(count > 0 ? Color.primary : Color.secondary)
+    /// The control of the system is less than 44 points high.
+    private func scopeButton(_ title: String, _ value: Scope, id: String) -> some View {
+        let isOn = scope == value
+        let shape = RoundedRectangle(cornerRadius: 10)
+        return Button {
+            scope = value
         } label: {
             Text(title)
+                .font(.body.weight(isOn ? .bold : .medium))
+                .foregroundStyle(isOn ? Theme.link.text.color : Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(isOn ? Theme.link.tint.color : .clear, in: shape)
+                .overlay {
+                    if isOn { shape.strokeBorder(Theme.link.text.color, lineWidth: 1.5) }
+                }
+                .contentShape(shape)
         }
-        .spoken("\(title) : \(count)", id: id)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
+
+    @ViewBuilder
+    private func sequence(_ card: StudentCardSnapshot) -> some View {
+        if let shown = card.sequence(chosen: chosenSequenceID) {
+            sequenceChoice(shown, among: card.followed)
+            StudentTotalsTiles(totals: shown.totals, idPrefix: "sequence")
+            events(
+                shown.events, emptyText: shown.hasValidatedSession ? noEventText : noSessionText)
+        } else {
+            empty(noSessionText, id: "no-sequence")
+                .padding(.horizontal, Theme.margin)
+                .background(CardBackground())
+        }
+    }
+
+    /// A menu, except when there is only one sequence.
+    @ViewBuilder
+    private func sequenceChoice(
+        _ shown: StudentCardSnapshot.FollowedSequence,
+        among followed: [StudentCardSnapshot.FollowedSequence]
+    ) -> some View {
+        if followed.count > 1 {
+            Menu {
+                ForEach(followed) { sequence in
+                    Button {
+                        chosenSequenceID = sequence.id
+                    } label: {
+                        Text(sequence.activity)
+                        Text(sequence.details)
+                        if sequence.id == shown.id { Image(systemName: "checkmark") }
+                    }
+                }
+            } label: {
+                sequenceName(shown, isMenu: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Séquence : \(shown.words)")
+            .accessibilityHint("Choisir une autre séquence")
+            .accessibilityIdentifier("sequence-menu")
+        } else {
+            sequenceName(shown, isMenu: false)
+                .spoken("Séquence : \(shown.words)", id: "sequence-shown")
+        }
+    }
+
+    private func sequenceName(
+        _ sequence: StudentCardSnapshot.FollowedSequence, isMenu: Bool
+    ) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(sequence.activity)
+                    .font(.headline)
+                    .foregroundStyle(Color.primary)
+                Text(sequence.details)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.quietText.color)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if isMenu {
+                Image(systemName: "chevron.up.chevron.down")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Theme.link.text.color)
+            }
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 60)
+        .background(CardBackground())
+        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+    }
+
+    // MARK: Totals
 
     private func sequences(_ sequences: [StudentCardSnapshot.SequenceTotals]) -> some View {
-        Section {
+        TitledCard(title: "Par séquence") {
             if sequences.isEmpty {
-                empty("Aucune séance validée.", id: "no-sequence-totals")
+                empty(noSessionText, id: "no-sequence-totals")
             }
             ForEach(Array(sequences.enumerated()), id: \.element.id) { index, sequence in
+                if index > 0 { Divider() }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sequence.activity)
-                        .fontWeight(.medium)
+                        .fontWeight(.semibold)
                     Text(sequence.details)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietText.color)
                     Text(sequence.totals)
                 }
+                .padding(.vertical, 8)
                 .spoken(sequence.words, id: "card-sequence-\(index + 1)")
             }
-        } header: {
-            header("Par séquence")
         }
     }
 
-    private func events(_ events: [StudentCardSnapshot.Event]) -> some View {
-        Section {
+    private func pastYears(_ years: [StudentCardSnapshot.PastYear]) -> some View {
+        TitledCard(title: "Années précédentes") {
+            ForEach(Array(years.enumerated()), id: \.element.id) { index, year in
+                if index > 0 { Divider() }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(year.title)
+                        .fontWeight(.semibold)
+                    Text(year.totals)
+                }
+                .padding(.vertical, 8)
+                .spoken(year.words, id: "past-year-\(index + 1)")
+            }
+        }
+    }
+
+    // MARK: Absences and forgotten kits
+
+    private func events(_ events: [StudentCardSnapshot.Event], emptyText: String) -> some View {
+        TitledCard(title: "Absences et oublis") {
             if events.isEmpty {
-                empty(noEventText, id: "no-event")
+                empty(emptyText, id: "no-event")
             }
             ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                HStack(spacing: 12) {
-                    Image(systemName: "circle.fill")
-                        .imageScale(.small)
-                        .foregroundStyle((event.isAbsence ? Theme.absent : Theme.forgottenKit).text.color)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(event.text)
-                            .fontWeight(.medium)
-                        Text(event.activity)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        // Very large, it no longer fits on the right.
-                        if typeSize.isAccessibilitySize { dayText(of: event) }
-                    }
-                    Spacer()
-                    if !typeSize.isAccessibilitySize { dayText(of: event) }
-                }
-                .spoken("\(event.text), \(event.activity), \(event.spokenDay)", id: "event-\(index + 1)")
+                if index > 0 { Divider() }
+                row(event)
+                    .spoken(
+                        "\(event.text), \(event.activity), \(event.spokenDay)", id: "event-\(index + 1)")
             }
-        } header: {
-            header("Absences et oublis")
         }
     }
 
-    private func dayText(of event: StudentCardSnapshot.Event) -> some View {
-        Text(event.day).foregroundStyle(.secondary)
+    private func row(_ event: StudentCardSnapshot.Event) -> some View {
+        // Very large, the state no longer fits on the right.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.day)
+                    .fontWeight(.semibold)
+                Text(event.place)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.quietText.color)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            StateChip(
+                word: event.isAbsence ? "Absence" : "Oubli",
+                colors: event.isAbsence ? Theme.absent : Theme.forgottenKit)
+        }
+        .padding(.vertical, 8)
     }
 
+    // MARK: Exemptions
+
     private func exemptions(_ exemptions: [StudentCardSnapshot.ExemptionPeriod]) -> some View {
-        Section {
+        TitledCard(title: "Dispenses") {
             if exemptions.isEmpty {
                 empty("Aucune dispense.", id: "no-exemption")
             }
             ForEach(Array(exemptions.enumerated()), id: \.element.id) { index, exemption in
+                if index > 0 { Divider() }
                 row(exemption, number: index + 1)
             }
+            Divider()
             Button {
                 sheet = .addExemption
             } label: {
                 Label("Ajouter une dispense", systemImage: "plus")
+                    .foregroundStyle(Theme.link.text.color)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("add-exemption")
-        } header: {
-            header("Dispenses")
         }
     }
 
@@ -222,8 +366,9 @@ struct StudentCardView: View {
                     Text(exemption.text)
                         .foregroundStyle(Color.primary)
                         .multilineTextAlignment(.leading)
-                    Spacer()
+                    Spacer(minLength: 8)
                     Image(systemName: "calendar")
+                        .foregroundStyle(Theme.link.text.color)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -237,23 +382,20 @@ struct StudentCardView: View {
                 isConfirmingDeletion = true
             } label: {
                 Image(systemName: "trash")
+                    .foregroundStyle(Theme.absent.text.color)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Supprimer la dispense \(exemption.words)")
             .accessibilityIdentifier("delete-exemption-\(number)")
         }
-        // Two buttons in one row: each one takes its own taps only.
-        .buttonStyle(.borderless)
-    }
-
-    private func header(_ title: String) -> some View {
-        Text(title).textCase(nil)
+        .buttonStyle(.plain)
     }
 
     private func empty(_ sentence: String, id: String) -> some View {
         Text(sentence)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietText.color)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityIdentifier(id)
     }
 
@@ -293,15 +435,5 @@ struct StudentCardView: View {
             try store.delete(exemption)
         }
         revision += 1
-    }
-}
-
-extension View {
-    /// Read as one sentence by VoiceOver.
-    fileprivate func spoken(_ words: String, id: String) -> some View {
-        accessibilityElement(children: .ignore)
-            .accessibilityLabel(words)
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityIdentifier(id)
     }
 }
