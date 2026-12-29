@@ -6,7 +6,7 @@ public func shortDayText(_ date: Date, today: Date, calendar: Calendar) -> Strin
     let gregorian = gregorianCalendar(in: calendar.timeZone)
     let style = frenchStyle(gregorian).weekday(.abbreviated).day().month(.abbreviated)
     let isThisSchoolYear =
-        defaultSchoolYear(on: date, calendar: gregorian) == defaultSchoolYear(on: today, calendar: gregorian)
+        schoolYear(of: date, calendar: calendar) == schoolYear(of: today, calendar: calendar)
     return firstAsOrdinal(date.formatted(isThisSchoolYear ? style : style.year()))
 }
 

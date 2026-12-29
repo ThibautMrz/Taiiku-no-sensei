@@ -40,6 +40,11 @@ public func defaultSchoolYear(on date: Date, calendar: Calendar) -> String {
     return "\(first)-\(first + 1)"
 }
 
+/// The school year of a day, by the same rule, whatever the calendar of the device.
+public func schoolYear(of day: Date, calendar: Calendar) -> String {
+    defaultSchoolYear(on: day, calendar: gregorianCalendar(in: calendar.timeZone))
+}
+
 /// From the first to the last of these dates, in whole days.
 public func dayRange(covering dates: [Date], calendar: Calendar) -> DayRange? {
     guard let first = dates.min(), let last = dates.max() else { return nil }
