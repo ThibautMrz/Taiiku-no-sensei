@@ -47,6 +47,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: $(SENSEI_DISPLAY_NAME)
         # The blue of the system is too light for a text on white.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # There is no icon yet: the build must not look for one.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID ouvre l'appli et ne sert à rien d'autre.
         # Landscape comes first on iPad; every orientation is allowed.
