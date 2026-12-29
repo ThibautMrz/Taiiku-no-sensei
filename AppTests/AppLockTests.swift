@@ -57,6 +57,54 @@ struct AppLockTests {
         return lock
     }
 
+    // MARK: Before the recovery key
+
+    /// What `checkOwner` answered.
+    private final class Answers {
+        var all: [AuthenticationResult] = []
+    }
+
+    @Test func theOwnerIsAskedForOnlyWhenTheLockIsOn() async {
+        let results = Answers()
+        let off = launch(on: false)
+        off.checkOwner(reason: "Voir la clé") { results.all.append($0) }
+        #expect(results.all == [.success])
+        #expect(device.askCount == 0)
+
+        let lock = await unlocked()
+        for result in [AuthenticationResult.failure, .cancelled, .success] {
+            results.all = []
+            lock.checkOwner(reason: "Voir la clé") { results.all.append($0) }
+            #expect(results.all.isEmpty)
+            await answer(result, to: lock)
+            #expect(results.all == [result])
+        }
+        #expect(lock.isEnabled)
+        #expect(!lock.isLocked)
+    }
+
+    @Test func theAnswerIsForgottenOnceTheAppIsLocked() async {
+        let lock = await unlocked()
+        let results = Answers()
+        lock.checkOwner(reason: "Voir la clé") { results.all.append($0) }
+        lock.phaseChanged(to: .background)
+        await answer(.success, to: lock)
+        #expect(results.all.isEmpty)
+        #expect(lock.isLocked)
+        lock.checkOwner(reason: "Voir la clé") { results.all.append($0) }
+        #expect(results.all.isEmpty)
+    }
+
+    @Test func aRemovedPasscodeIsToldBeforeTheKey() async {
+        let lock = await unlocked()
+        device.canAuthenticate = false
+        let results = Answers()
+        lock.checkOwner(reason: "Voir la clé") { results.all.append($0) }
+        #expect(results.all.isEmpty)
+        #expect(lock.cover == .passcodeRemoved)
+        #expect(!lock.isEnabled)
+    }
+
     // MARK: The setting
 
     @Test func theLockIsOffAtFirst() {

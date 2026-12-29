@@ -105,7 +105,7 @@ enum AuthenticationResult: Sendable {
         }
         requestedSetting = new
         authenticate(reason: new ? "Activer le verrouillage de l'appli" : "Désactiver le verrouillage de l'appli") {
-            self.save(new)
+            if $0 == .success { self.save(new) }
         }
     }
 
@@ -115,7 +115,22 @@ enum AuthenticationResult: Sendable {
             giveUpLock()
             return
         }
-        authenticate(reason: "Ouvrir l'appli") { self.isLocked = false }
+        authenticate(reason: "Ouvrir l'appli") { if $0 == .success { self.isLocked = false } }
+    }
+
+    /// Asks who holds the device before something more private than the app. It asks
+    /// nothing while the lock is off, and answers nothing once the app is locked.
+    func checkOwner(reason: String, then answer: @escaping @MainActor (AuthenticationResult) -> Void) {
+        guard !isLocked, !isAuthenticating else { return }
+        guard isEnabled else {
+            answer(.success)
+            return
+        }
+        guard canAuthenticate else {
+            giveUpLock()
+            return
+        }
+        authenticate(reason: reason, then: answer)
     }
 
     func acknowledgeRemovedPasscode() {
@@ -128,7 +143,9 @@ enum AuthenticationResult: Sendable {
         unlock()
     }
 
-    private func authenticate(reason: String, onSuccess: @escaping @MainActor () -> Void) {
+    private func authenticate(
+        reason: String, then answer: @escaping @MainActor (AuthenticationResult) -> Void
+    ) {
         isAuthenticating = true
         hasFailed = false
         let count = backgroundCount
@@ -138,7 +155,7 @@ enum AuthenticationResult: Sendable {
             requestedSetting = nil
             if count == backgroundCount {
                 hasFailed = result == .failure
-                if result == .success { onSuccess() }
+                answer(result)
             }
             askIfNeeded()
         }

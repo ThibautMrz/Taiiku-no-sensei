@@ -111,6 +111,22 @@ final class LockTests: UITestCase {
         waitForValue("0", of: app.switches["lock-setting"])
     }
 
+    /// The key opens every backup: an unlocked app left on a table does not show it.
+    func testTheRecoveryKeyIsShownToTheOwnerOnly() {
+        let app = launch("-demo", "-lock-on", "-auth-ok", "-auth-fails", "-auth-ok")
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Sauvegarde"])
+        tap(app.buttons["show-key"])
+        let refusal = element("backup-success", in: app)
+        XCTAssertTrue(refusal.waitForExistence(timeout: 10))
+        XCTAssertTrue(refusal.label.contains("Authentification échouée"), refusal.label)
+        XCTAssertFalse(app.staticTexts["recovery-key"].exists)
+        capture("verrouillage-cle-refusee")
+
+        tap(app.buttons["show-key"])
+        XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
+    }
+
     // MARK: Steps
 
     private func openLock(in app: XCUIApplication) {
