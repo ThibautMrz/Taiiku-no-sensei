@@ -11,6 +11,7 @@ struct BackupView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppLock.self) private var lock
     // Only counted, to know if there is something to back up.
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
@@ -26,6 +27,8 @@ struct BackupView: View {
     @State private var isImporting = false
     /// The slow work under way, in words.
     @State private var activity: String?
+    /// The data is about to be replaced: nothing else can start.
+    @State private var isRestoring = false
     @State private var notice: Notice?
 
     /// A page above the first one. It holds what it shows, so that leaving it, in
@@ -90,6 +93,7 @@ struct BackupView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fermer") { dismiss() }
+                        .disabled(isRestoring)
                         .accessibilityIdentifier("close-backup")
                 }
             }
@@ -100,7 +104,7 @@ struct BackupView: View {
             }
         }
         // A swipe would lose a key being typed.
-        .interactiveDismissDisabled(!path.isEmpty)
+        .interactiveDismissDisabled(!path.isEmpty || isRestoring)
         .fileExporter(
             isPresented: $isExporting, document: document, contentTypes: [.senseiBackup],
             defaultFilename: backupFileName(
@@ -125,7 +129,8 @@ struct BackupView: View {
                 request: request, open: { await open(envelope, with: $0, for: request, from: step) },
                 cancel: { path = [] })
         case .check(let backup):
-            RestoreCheckView(backup: backup, restore: { restore(backup) }, cancel: { path = [] })
+            RestoreCheckView(
+                backup: backup, lastBackup: lastBackupText, restore: { restore(backup) }, cancel: { path = [] })
         }
     }
 
@@ -163,8 +168,8 @@ struct BackupView: View {
                 .accessibilityIdentifier("last-backup")
             action("Créer une sauvegarde", image: "square.and.arrow.up", id: "create-backup") { create() }
                 .disabled(!hasData || activity != nil)
-            action("Voir la clé de récupération", image: "key", id: "show-key") { showKey() }
-                .disabled(activity != nil)
+            action("Voir la clé de récupération", image: "key", id: "show-key") { askToShowKey() }
+                .disabled(activity != nil || lock.isAuthenticating)
         } footer: {
             Text(
                 hasData
@@ -216,6 +221,19 @@ struct BackupView: View {
             }
         } catch {
             fail(.keyUnavailable, error)
+        }
+    }
+
+    /// With the lock on, a device left open does not give the key away.
+    private func askToShowKey() {
+        notice = nil
+        lock.checkOwner(reason: "Voir la clé de récupération") { result in
+            switch result {
+            case .success: showKey()
+            case .failure:
+                notice = Notice(kind: .warning, text: "Authentification échouée. Réessaie.")
+            case .cancelled: break
+            }
         }
     }
 
@@ -372,9 +390,22 @@ struct BackupView: View {
         path.append(Step(.check(CheckedBackup(file: file, device: device, keyToKeep: keyToKeep))))
     }
 
+    /// Told before it starts: the data is replaced in one go on the main thread, and
+    /// the screen does not move meanwhile.
     private func restore(_ backup: CheckedBackup) {
         // Also forgets the content of the file, whatever happens next.
         path = []
+        notice = nil
+        activity = "Restauration…"
+        isRestoring = true
+        afterDismissal {
+            replaceData(with: backup)
+            activity = nil
+            isRestoring = false
+        }
+    }
+
+    private func replaceData(with backup: CheckedBackup) {
         do {
             try BackupService(context: context).restore(backup.file.content)
         } catch {

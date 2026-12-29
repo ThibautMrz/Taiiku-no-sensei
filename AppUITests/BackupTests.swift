@@ -86,6 +86,9 @@ final class BackupTests: UITestCase {
         tap(app.buttons["restore-backup"])
         XCTAssertTrue(app.staticTexts["restore-warning"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["restore-warning"].label, restoreWarning)
+        let lastCopy = element("device-last-backup", in: app)
+        XCTAssertTrue(lastCopy.label.hasPrefix("Dernière sauvegarde de cet appareil"), lastCopy.label)
+        XCTAssertTrue(lastCopy.label.hasSuffix("Vérifiée"), lastCopy.label)
         XCTAssertEqual(element("count-Séances", in: app).label, "Séances, ce fichier : 10, cet appareil : 10")
         XCTAssertGreaterThanOrEqual(app.buttons["confirm-restore"].frame.height, minimumTarget)
         tap(app.buttons["confirm-restore"])
@@ -152,6 +155,7 @@ final class BackupTests: UITestCase {
 
         // "Annuler" changes nothing, and forgets the file and its key.
         XCTAssertTrue(app.buttons["confirm-restore"].waitForExistence(timeout: 10))
+        XCTAssertFalse(element("device-last-backup", in: app).exists)
         XCTAssertEqual(element("count-Élèves", in: app).label, "Élèves, ce fichier : 36, cet appareil : 0")
         capture("sauvegarde-controle")
         tap(app.buttons["cancel-step"])

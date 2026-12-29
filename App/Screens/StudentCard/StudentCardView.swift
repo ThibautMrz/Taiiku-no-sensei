@@ -86,7 +86,7 @@ struct StudentCardView: View {
             Button("Supprimer", role: .destructive) { delete(exemption.id) }
             Button("Annuler", role: .cancel) {}
         } message: { exemption in
-            Text(exemption.text)
+            Text("\(exemption.text)\nLes corrections faites à la main sont conservées.")
         }
         .storeErrorAlert(isPresented: $saveFailed)
     }

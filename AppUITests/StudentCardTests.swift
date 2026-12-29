@@ -40,6 +40,10 @@ final class StudentCardTests: UITestCase {
         XCTAssertGreaterThanOrEqual(app.buttons["delete-exemption-1"].frame.height, minimumTarget)
         tap(app.buttons["delete-exemption-1"])
         XCTAssertTrue(app.alerts.staticTexts["Supprimer cette dispense ?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.alerts.staticTexts.matching(
+                NSPredicate(format: "label ENDSWITH %@", "Les corrections faites à la main sont conservées.")
+            ).firstMatch.exists)
         capture("fiche-dispense-suppression")
         tap(app.alerts.buttons["Supprimer"])
         XCTAssertTrue(app.buttons["exemption-2"].waitForNonExistence(timeout: 10))

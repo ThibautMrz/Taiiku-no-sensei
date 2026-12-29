@@ -1,4 +1,3 @@
-import OSLog
 import SwiftData
 import SwiftUI
 
@@ -12,8 +11,7 @@ struct SenseiApp: App {
         do {
             container = try Self.openDatabase()
         } catch {
-            Logger(subsystem: Bundle.main.bundleIdentifier ?? "Sensei", category: "database")
-                .error("Cannot open the database: \(String(describing: error), privacy: .public)")
+            logFailure("Database", error)
             container = nil
         }
         lock = Self.makeLock()
@@ -83,8 +81,8 @@ private struct DatabaseErrorView: View {
             "Impossible d'ouvrir les données",
             systemImage: "exclamationmark.triangle",
             description: Text(
-                "Rien n'a été effacé. Fermez complètement l'application puis rouvrez-la. "
-                    + "Si le problème continue, ne la supprimez pas : vos données y sont encore."
+                "Rien n'a été effacé. Ferme complètement l'appli, puis rouvre-la. "
+                    + "Si le problème continue, ne la supprime pas : tes données y sont encore."
             )
             .foregroundStyle(Theme.quietText.color))
     }

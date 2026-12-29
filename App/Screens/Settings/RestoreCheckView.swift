@@ -13,6 +13,8 @@ struct CheckedBackup {
 /// The last step before a restore: what the file holds, next to what it replaces.
 struct RestoreCheckView: View {
     let backup: CheckedBackup
+    /// The line about the last copy of the data to replace.
+    let lastBackup: String
     let restore: @MainActor () -> Void
     let cancel: @MainActor () -> Void
 
@@ -27,9 +29,11 @@ struct RestoreCheckView: View {
     }
 
     init(
-        backup: CheckedBackup, restore: @escaping @MainActor () -> Void, cancel: @escaping @MainActor () -> Void
+        backup: CheckedBackup, lastBackup: String, restore: @escaping @MainActor () -> Void,
+        cancel: @escaping @MainActor () -> Void
     ) {
         self.backup = backup
+        self.lastBackup = lastBackup
         self.restore = restore
         self.cancel = cancel
     }
@@ -59,6 +63,17 @@ struct RestoreCheckView: View {
             Section {
                 Text("La restauration remplace toutes les données actuelles.")
                     .accessibilityIdentifier("restore-warning")
+                // An empty device has nothing to lose.
+                if backup.device.schoolClasses + backup.device.groups > 0 {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dernière sauvegarde de cet appareil")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.quietText.color)
+                        Text(lastBackup)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("device-last-backup")
+                }
                 Button(role: .destructive, action: restore) {
                     Text("Remplacer les données")
                         .fontWeight(.semibold)
