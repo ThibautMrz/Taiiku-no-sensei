@@ -565,6 +565,10 @@ final class BoardTests: UITestCase {
         tap(app.buttons["kit-Élève AA"])
         XCTAssertTrue(app.buttons["kit-Élève AA"].isSelected)
         capture("suivi-sombre")
+        guard isPad else { return }
+        tap(app.buttons["inspector-toggle"])
+        XCTAssertTrue(app.staticTexts["inspector-day"].waitForNonExistence(timeout: 10))
+        capture("suivi-sans-inspecteur-sombre")
     }
 
     func testBoardWithLargeText() {
