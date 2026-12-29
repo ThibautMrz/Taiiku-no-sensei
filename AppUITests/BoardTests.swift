@@ -200,8 +200,16 @@ final class BoardTests: UITestCase {
         // The 20th session of 30, on screen without scrolling.
         XCTAssertTrue(app.buttons["absent-Élève A"].isHittable)
         XCTAssertTrue(selectedSession(in: app).label.contains(spokenDay(0)))
+        XCTAssertEqual(app.staticTexts["count-present"].label, "35 présents")
         capture("suivi-long")
-        app.swipeUp()
+        // The last of the 35 students is marked as the first ones.
+        let last = app.buttons["absent-Élève Z"]
+        for _ in 0..<8 where !last.isHittable { app.swipeUp() }
+        XCTAssertTrue(last.isHittable)
+        tap(last)
+        XCTAssertTrue(last.isSelected)
+        XCTAssertEqual(app.staticTexts["count-present"].label, "34 présents")
+        XCTAssertEqual(app.staticTexts["count-absent"].label, "1 absent")
         if isPad { app.swipeRight() }
         capture("suivi-long-defile")
         guard isPad else { return }

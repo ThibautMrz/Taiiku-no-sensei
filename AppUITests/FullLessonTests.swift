@@ -37,9 +37,10 @@ final class FullLessonTests: UITestCase {
         XCTAssertTrue(app.buttons["validate-session"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["absent-Élève B"].isSelected)
 
-        // An absence, a forgotten kit and an exemption.
+        // An absence, two forgotten kits and an exemption.
         tap(absentA)
         tap(app.buttons["kit-Élève AA"])
+        tap(app.buttons["kit-Élève AC"])
         tap(student("Élève AB", in: app))
         scroll(to: app.buttons["add-exemption"], in: app)
         tap(app.buttons["add-exemption"])
@@ -48,7 +49,7 @@ final class FullLessonTests: UITestCase {
         XCTAssertTrue(app.buttons["exemption-1"].waitForExistence(timeout: 10))
         closeCard(in: app)
         XCTAssertTrue(student("Élève AB", "dispensé", in: app).waitForExistence(timeout: 10))
-        expectCounts("28 présents, dont 1 oubli", "1 absent", "1 dispensé", in: app)
+        expectCounts("28 présents, dont 2 oublis", "1 absent", "1 dispensé", in: app)
         capture("cours-saisie")
 
         tap(app.buttons["validate-session"])
@@ -60,7 +61,7 @@ final class FullLessonTests: UITestCase {
         // Corrected once validated: "Élève AA" was not there.
         tap(app.buttons["absent-Élève AA"])
         XCTAssertEqual(app.staticTexts["total-Élève AA"].label, "Élève AA, total : 1 absence")
-        expectCounts("27 présents", "2 absents", "1 dispensé", in: app)
+        expectCounts("27 présents, dont 1 oubli", "2 absents", "1 dispensé", in: app)
 
         app.terminate()
         app = launch("-demo-keep", atHome: true)
@@ -70,9 +71,11 @@ final class FullLessonTests: UITestCase {
         XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(absentA.isSelected)
         XCTAssertTrue(app.buttons["absent-Élève AA"].isSelected)
+        XCTAssertTrue(app.buttons["kit-Élève AC"].isSelected)
         XCTAssertTrue(student("Élève AB", "dispensé", in: app).exists)
-        expectCounts("27 présents", "2 absents", "1 dispensé", in: app)
+        expectCounts("27 présents, dont 1 oubli", "2 absents", "1 dispensé", in: app)
         XCTAssertEqual(app.staticTexts["total-Élève AA"].label, "Élève AA, total : 1 absence")
+        XCTAssertEqual(app.staticTexts["total-Élève AC"].label, "Élève AC, total : 1 oubli")
         XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 2 absences")
         capture("cours-relance")
         tap(student("Élève AB", in: app))
@@ -159,6 +162,20 @@ final class FullLessonTests: UITestCase {
         XCTAssertEqual(app.staticTexts["sequence-activity"].label, "Escalade")
         XCTAssertFalse(app.buttons["validate-session"].exists)
         capture("limite-sans-eleve")
+    }
+
+    /// The largest text before the accessibility sizes: the long title stays whole.
+    func testALongTitleWithLargerText() {
+        let app = launch("-demo-limits", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL")
+
+        tap(app.buttons["tab-2de 1"])
+        let title = app.staticTexts["sequence-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertTrue(title.label.hasSuffix("près du filet"), title.label)
+        // Three lines at least on a phone. The capture shows the end of the title.
+        if !isPad { XCTAssertGreaterThan(title.frame.height, 60) }
+        XCTAssertTrue(app.buttons["absent-Élève Prénom-Composé De La Particule-Interminable"].isHittable)
+        capture("limite-titre-grand-texte")
     }
 
     /// Beside another app, an iPad gives the app the width of a phone.
