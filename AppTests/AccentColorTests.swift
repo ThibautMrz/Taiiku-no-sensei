@@ -18,7 +18,11 @@ struct AccentColorTests {
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func theAccentReadsOnCards(_ style: UIUserInterfaceStyle) throws {
-        let traits = UITraitCollection(userInterfaceStyle: style)
+        // In dark mode, a sheet is lighter than the screen below it.
+        let traits = UITraitCollection {
+            $0.userInterfaceStyle = style
+            $0.userInterfaceLevel = .elevated
+        }
         let accent = luminance(try #require(UIColor(named: "AccentColor")).resolvedColor(with: traits))
         for background in [UIColor.secondarySystemGroupedBackground, .systemGroupedBackground, .systemBackground]
         {
