@@ -71,6 +71,31 @@ struct DemoDataTests {
         #expect(card.followed.map(\.activity) == ["Badminton", "Handball"])
     }
 
+    @Test func demoLessonHasThirtyStudentsToday() throws {
+        let database = try TestDatabase()
+        let today = try database.day(12, 15, hour: 10)
+        try DemoData.loadLesson(into: database.context, calendar: database.calendar, today: today)
+
+        let sequence = try #require(try database.context.fetch(FetchDescriptor<TeachingSequence>()).first)
+        let board = BoardSnapshot(sequence: sequence, store: database.store, today: today)
+        #expect(board.rows.count == 30)
+        #expect(board.sessions.map(\.isValidated) == [true, true, false, false, false, false])
+        #expect(board.selectedIndex(chosen: nil) == 2)
+        #expect(board.lateCount == 0)
+    }
+
+    @Test func demoLimitsHasOneStudentAndNone() throws {
+        let database = try TestDatabase()
+        let today = try database.day(12, 15, hour: 10)
+        try DemoData.loadLimits(into: database.context, calendar: database.calendar, today: today)
+
+        let sequences = try database.context.fetch(FetchDescriptor<TeachingSequence>())
+        let counts = sequences.map {
+            BoardSnapshot(sequence: $0, store: database.store, today: today).rows.count
+        }
+        #expect(counts.sorted() == [0, 1])
+    }
+
     @Test func demoResetsItsOwnStoreAndDemoKeepReopensIt() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

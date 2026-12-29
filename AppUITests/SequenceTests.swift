@@ -32,7 +32,7 @@ final class SequenceTests: UITestCase {
         XCTAssertEqual(
             app.staticTexts["sequence-dates"].label,
             "4 séances · du \(shortDay(0)) au \(shortDay(21))")
-        XCTAssertGreaterThanOrEqual(app.buttons["sequence-menu"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["sequence-menu"].frame.height, minimumTarget)
         capture("sequence")
 
         openDates(app)
@@ -107,7 +107,7 @@ final class SequenceTests: UITestCase {
         openDates(app)
         capture("sequence-dates")
 
-        XCTAssertGreaterThanOrEqual(app.buttons["delete-session-1"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["delete-session-1"].frame.height, minimumTarget)
         tap(app.buttons["delete-session-1"])
         let question = "Supprimer la séance et son suivi ?"
         XCTAssertTrue(app.alerts.staticTexts[question].waitForExistence(timeout: 10))
@@ -186,7 +186,7 @@ final class SequenceTests: UITestCase {
     private func shortDay(_ offset: Int) -> String {
         let date = day(offset)
         let style = french.weekday(.abbreviated).day().month(.abbreviated)
-        let isThisSchoolYear = schoolYear(of: date) == schoolYear(of: .now)
+        let isThisSchoolYear = schoolYear(of: date) == schoolYear(of: today)
         return ordinal(date.formatted(isThisSchoolYear ? style : style.year()))
     }
 
@@ -195,7 +195,7 @@ final class SequenceTests: UITestCase {
     }
 
     private func day(_ offset: Int) -> Date {
-        Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now
+        Calendar.current.date(byAdding: .day, value: offset, to: today) ?? today
     }
 
     private var french: Date.FormatStyle {

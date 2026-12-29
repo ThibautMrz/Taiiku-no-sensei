@@ -3,13 +3,29 @@ import XCTest
 /// Launching and capturing, shared by the UI tests.
 @MainActor
 class UITestCase: XCTestCase {
+    /// Today for the demo data, a Tuesday. Never the real day: from 1 to 15 August,
+    /// the sessions of the demo would be in two school years.
+    private static let demoDay = DateComponents(year: 2026, month: 12, day: 15)
+
+    var today: Date {
+        var noon = Self.demoDay
+        noon.hour = 12
+        return Calendar(identifier: .gregorian).date(from: noon) ?? .distantPast
+    }
+
+    /// 44 points, less the rounding of a frame read as 43.99999999999997.
+    let minimumTarget: CGFloat = 43.99
+
     /// Launches the app, in landscape on iPad. It opens on the classes, or at home
     /// as for the teacher when `atHome` is true.
     func launch(_ arguments: String..., atHome: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         let app = XCUIApplication()
-        app.launchArguments = arguments + (atHome ? [] : ["-open-classes"])
+        let day = Self.demoDay
+        app.launchArguments =
+            arguments + ["-demo-today", "\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)"]
+            + (atHome ? [] : ["-open-classes"])
         app.launch()
         return app
     }

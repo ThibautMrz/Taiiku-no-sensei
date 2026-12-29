@@ -52,7 +52,7 @@ struct StudentCardView: View {
                 if student.isGone {
                     Color.clear
                 } else {
-                    let card = StudentCardSnapshot(student: student, store: store, today: .now)
+                    let card = StudentCardSnapshot(student: student, store: store, today: AppClock.now)
                     content(card)
                         .toolbar { actionsMenu(isArchived: card.isArchived) }
                 }

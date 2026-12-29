@@ -8,8 +8,8 @@ final class StudentCardTests: UITestCase {
         let app = launch("-demo")
         XCTAssertTrue(student("Élève D", in: app).waitForExistence(timeout: 10))
         // With a badge under the name, and without.
-        XCTAssertGreaterThanOrEqual(student("Élève D", in: app).frame.height, 44)
-        XCTAssertGreaterThanOrEqual(student("Élève A", in: app).frame.height, 44)
+        XCTAssertGreaterThanOrEqual(student("Élève D", in: app).frame.height, minimumTarget)
+        XCTAssertGreaterThanOrEqual(student("Élève A", in: app).frame.height, minimumTarget)
         showFifthSession(in: app)
         XCTAssertTrue(app.staticTexts["mark-Élève D-5"].waitForExistence(timeout: 10))
         XCTAssertFalse(exemptMark("Élève D", 5, in: app).exists)
@@ -37,7 +37,7 @@ final class StudentCardTests: UITestCase {
         // The most recent one is first in the list.
         openCard(of: "Élève D", in: app)
         scroll(to: app.buttons["delete-exemption-1"], in: app)
-        XCTAssertGreaterThanOrEqual(app.buttons["delete-exemption-1"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["delete-exemption-1"].frame.height, minimumTarget)
         tap(app.buttons["delete-exemption-1"])
         XCTAssertTrue(app.alerts.staticTexts["Supprimer cette dispense ?"].waitForExistence(timeout: 10))
         capture("fiche-dispense-suppression")
@@ -134,7 +134,7 @@ final class StudentCardTests: UITestCase {
         openCard(of: "Élève B", in: app)
 
         XCTAssertTrue(app.buttons["scope-year"].isSelected)
-        XCTAssertGreaterThanOrEqual(app.buttons["scope-year"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["scope-year"].frame.height, minimumTarget)
         XCTAssertEqual(element("year-absences", in: app).label, "Absences : 2")
         XCTAssertEqual(element("year-kits", in: app).label, "Oublis de matériel : 0")
         let pastYear = element("past-year-1", in: app)
@@ -293,7 +293,7 @@ final class StudentCardTests: UITestCase {
 
     /// This number of days after today.
     private func day(_ offset: Int) -> Date {
-        Calendar(identifier: .gregorian).date(byAdding: .day, value: offset, to: .now) ?? .now
+        Calendar(identifier: .gregorian).date(byAdding: .day, value: offset, to: today) ?? today
     }
 
     /// Picks `day` in the calendar of a date that shows `shown`, as a finger does:

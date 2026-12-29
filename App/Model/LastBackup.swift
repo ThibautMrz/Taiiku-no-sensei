@@ -71,10 +71,10 @@ enum LastBackup {
     /// The demo data comes with a backup made today, so that no reminder shows.
     /// `-old-backup` makes it 8 days old and `-no-backup` removes it.
     /// `-demo-keep` leaves it as it was.
-    static func prepareDemo(for arguments: [String], in defaults: UserDefaults = .standard, now: Date = .now) {
+    static func prepareDemo(for arguments: [String], in defaults: UserDefaults = .standard, now: Date = AppClock.now) {
         switch DemoData.mode(for: arguments) {
         case .off, .keep: return
-        case .reset, .late, .years, .empty, .long: break
+        case .reset, .late, .years, .empty, .long, .lesson, .limits: break
         }
         if arguments.contains("-no-backup") {
             defaults.removeObject(forKey: demoKey)

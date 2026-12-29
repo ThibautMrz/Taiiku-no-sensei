@@ -19,7 +19,7 @@ struct SequenceEditorView: View {
     @State private var activity: String
     @State private var title: String
     @State private var objective: String
-    @State private var start = Date.now
+    @State private var start = AppClock.now
     @State private var sessionCount = 6
     @State private var refusal: String?
     @State private var saveFailed = false

@@ -12,22 +12,44 @@ enum DemoData {
         case years
         case empty
         case long
+        case lesson
+        case limits
         case keep
     }
 
     /// `-demo` resets the separate test database and fills it, `-demo-empty`
     /// only resets it, `-demo-long` fills it with one large class and a long
     /// sequence, `-demo-late` leaves two sessions to validate instead of one,
-    /// `-demo-years` adds a sequence of the year before to "2de 4", `-demo-keep`
-    /// reopens it. `-demo-keep` wins, so that nothing is erased by mistake.
+    /// `-demo-years` adds a sequence of the year before to "2de 4", `-demo-lesson`
+    /// has a lesson today with 30 students, `-demo-limits` a class of one student
+    /// and an empty one, `-demo-keep` reopens it. `-demo-keep` wins, so that nothing is erased by mistake.
     static func mode(for arguments: [String]) -> Mode {
         if arguments.contains("-demo-keep") { return .keep }
         if arguments.contains("-demo-empty") { return .empty }
         if arguments.contains("-demo-long") { return .long }
         if arguments.contains("-demo-late") { return .late }
         if arguments.contains("-demo-years") { return .years }
+        if arguments.contains("-demo-lesson") { return .lesson }
+        if arguments.contains("-demo-limits") { return .limits }
         if arguments.contains("-demo") { return .reset }
         return .off
+    }
+
+    /// `-demo-today 2026-12-15` makes that day today, with demo data only: the
+    /// sessions follow today, and in August they would be in two school years.
+    static func daysToDemoDay(
+        for arguments: [String], now: Date = .now, timeZone: TimeZone = .current
+    ) -> Int {
+        guard mode(for: arguments) != .off, let index = arguments.firstIndex(of: "-demo-today"),
+            arguments.indices.contains(index + 1)
+        else { return 0 }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = arguments[index + 1].split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+            let day = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        else { return 0 }
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: day).day ?? 0
     }
 
     /// Opens the test database, a file of its own in `directory`. The real one
@@ -54,6 +76,10 @@ enum DemoData {
             try addLastYear(to: container.mainContext)
         } else if mode == .long {
             try loadLong(into: container.mainContext)
+        } else if mode == .lesson {
+            try loadLesson(into: container.mainContext)
+        } else if mode == .limits {
+            try loadLimits(into: container.mainContext)
         }
         return container
     }
@@ -63,7 +89,7 @@ enum DemoData {
     /// another one comes after it. With a `lateCount` of 2, the second one too.
     @MainActor
     static func load(
-        into context: ModelContext, calendar: Calendar = .current, today: Date = .now, lateCount: Int = 1
+        into context: ModelContext, calendar: Calendar = .current, today: Date = AppClock.now, lateCount: Int = 1
     ) throws {
         let store = SenseiStore(context: context, calendar: calendar)
         let schoolYear = defaultSchoolYear(on: today, calendar: calendar)
@@ -109,7 +135,7 @@ enum DemoData {
     /// before. "Élève B" was absent once and forgot their kit once.
     @MainActor
     static func addLastYear(
-        to context: ModelContext, calendar: Calendar = .current, today: Date = .now
+        to context: ModelContext, calendar: Calendar = .current, today: Date = AppClock.now
     ) throws {
         let store = SenseiStore(context: context, calendar: calendar)
         let gregorian = Calendar(identifier: .gregorian)
@@ -131,7 +157,7 @@ enum DemoData {
     /// 35 students and 30 weekly sessions, the 20th of them today: the largest
     /// board to expect.
     @MainActor
-    static func loadLong(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws
+    static func loadLong(into context: ModelContext, calendar: Calendar = .current, today: Date = AppClock.now) throws
     {
         let store = SenseiStore(context: context, calendar: calendar)
         let schoolClass = SchoolClass(
@@ -157,6 +183,52 @@ enum DemoData {
             }
             try store.validate(session)
         }
+    }
+
+    /// "2de 4" with 30 students, and the third of six sessions of badminton today.
+    /// "Élève B" was absent in the two sessions before, both validated.
+    @MainActor
+    static func loadLesson(
+        into context: ModelContext, calendar: Calendar = .current, today: Date = AppClock.now
+    ) throws {
+        let store = SenseiStore(context: context, calendar: calendar)
+        let schoolClass = SchoolClass(
+            name: "2de 4", level: .seconde, track: .gt,
+            schoolYear: defaultSchoolYear(on: today, calendar: calendar))
+        context.insert(schoolClass)
+        let students = try store.addStudents((0..<30).map(studentName), to: schoolClass)
+        let start = calendar.date(byAdding: .day, value: -14, to: today) ?? today
+        let sequence = try store.createSequence(
+            title: "Badminton", activity: "Badminton", objective: "", start: start, sessionCount: 6,
+            owner: .schoolClass(schoolClass))
+        for session in (sequence.sessions ?? []).sorted(by: { $0.date < $1.date }).prefix(2) {
+            try store.setMark(AttendanceMark(status: .absent), for: students[1], in: session)
+            try store.validate(session)
+        }
+    }
+
+    static let longName = "Élève Prénom-Composé De La Particule-Interminable"
+    static let longTitle = "Construire le point en déplaçant l'adversaire, puis conclure près du filet"
+
+    /// "2de 1" has one student with a long name, in a sequence with a long title.
+    /// "2de 0" has a sequence and no student. Both have a session today.
+    @MainActor
+    static func loadLimits(
+        into context: ModelContext, calendar: Calendar = .current, today: Date = AppClock.now
+    ) throws {
+        let store = SenseiStore(context: context, calendar: calendar)
+        let schoolYear = defaultSchoolYear(on: today, calendar: calendar)
+        let alone = SchoolClass(name: "2de 1", level: .seconde, track: .gt, schoolYear: schoolYear)
+        let empty = SchoolClass(name: "2de 0", level: .seconde, track: .gt, schoolYear: schoolYear)
+        context.insert(alone)
+        context.insert(empty)
+        _ = try store.addStudents([longName], to: alone)
+        _ = try store.createSequence(
+            title: longTitle, activity: "Badminton", objective: "", start: today, sessionCount: 4,
+            owner: .schoolClass(alone))
+        _ = try store.createSequence(
+            title: "", activity: "Escalade", objective: "", start: today, sessionCount: 4,
+            owner: .schoolClass(empty))
     }
 
     /// "Élève A" to "Élève Z", then "Élève AA", "Élève AB"...

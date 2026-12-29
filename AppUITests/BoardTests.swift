@@ -10,8 +10,8 @@ final class BoardTests: UITestCase {
         XCTAssertEqual(total.label, "Élève B, total : 2 absences")
 
         let absent = app.buttons["absent-Élève B"]
-        XCTAssertGreaterThanOrEqual(absent.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(absent.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(absent.frame.height, minimumTarget)
+        XCTAssertGreaterThanOrEqual(absent.frame.width, minimumTarget)
         tap(absent)
         XCTAssertTrue(absent.isSelected)
         // Counted once the session is validated.
@@ -274,7 +274,7 @@ final class BoardTests: UITestCase {
         tap(app.staticTexts["mark-Élève B-2"])
         tap(app.buttons["board-session-3"])
         XCTAssertEqual(app.buttons["inspector-student"].label, "Élève B")
-        XCTAssertGreaterThanOrEqual(app.buttons["state-exempt"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["state-exempt"].frame.height, minimumTarget)
         flipSwitch(kit)
         XCTAssertTrue(app.buttons["kit-Élève B"].isSelected)
         tap(absent)
@@ -464,8 +464,8 @@ final class BoardTests: UITestCase {
     private func expectTightBoard(_ app: XCUIApplication) {
         for button in [app.buttons["absent-Élève B"], app.buttons["kit-Élève AA"]] {
             XCTAssertTrue(button.isHittable)
-            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
-            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.width, minimumTarget)
+            XCTAssertGreaterThanOrEqual(button.frame.height, minimumTarget)
         }
         // Read in full, whatever the button shows.
         XCTAssertEqual(app.buttons["absent-Élève B"].label, "Absent, Élève B")
@@ -597,7 +597,7 @@ final class BoardTests: UITestCase {
 
     /// "8 décembre", days from today.
     private func spokenDay(_ offset: Int) -> String {
-        let date = Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now
+        let date = Calendar.current.date(byAdding: .day, value: offset, to: today) ?? today
         let style = Date.FormatStyle(
             locale: Locale(identifier: "fr_FR"), calendar: Calendar(identifier: .gregorian))
         let text = date.formatted(style.day().month(.wide))

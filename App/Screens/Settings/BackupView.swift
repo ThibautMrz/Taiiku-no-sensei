@@ -104,7 +104,7 @@ struct BackupView: View {
         .fileExporter(
             isPresented: $isExporting, document: document, contentTypes: [.senseiBackup],
             defaultFilename: backupFileName(
-                appName: appName, on: prepared?.createdAt ?? .now, calendar: .current),
+                appName: appName, on: prepared?.createdAt ?? AppClock.now, calendar: .current),
             onCompletion: { finishExport($0) }, onCancellation: { forgetExport() })
     }
 
@@ -236,7 +236,7 @@ struct BackupView: View {
         activity = "Création du fichier…"
         Task {
             do {
-                let new = try await prepareBackup(service.content(), createdAt: .now, key: key)
+                let new = try await prepareBackup(service.content(), createdAt: AppClock.now, key: key)
                 activity = nil
                 prepared = new
                 #if DEBUG
@@ -378,7 +378,7 @@ struct BackupView: View {
             fail(.notRestored, error)
             return
         }
-        LastBackup.recordRestore(of: backup.file.createdAt, now: .now)
+        LastBackup.recordRestore(of: backup.file.createdAt, now: AppClock.now)
         notice = Notice(kind: .success, text: "Sauvegarde restaurée.")
         if let key = backup.keyToKeep {
             do {

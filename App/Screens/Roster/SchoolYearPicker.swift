@@ -21,7 +21,7 @@ struct SchoolYearPicker: View {
 
     private static func year(offset: Int) -> String {
         let calendar = Calendar(identifier: .gregorian)
-        let date = calendar.date(byAdding: .year, value: offset, to: .now) ?? .now
+        let date = calendar.date(byAdding: .year, value: offset, to: AppClock.now) ?? AppClock.now
         return defaultSchoolYear(on: date, calendar: calendar)
     }
 }

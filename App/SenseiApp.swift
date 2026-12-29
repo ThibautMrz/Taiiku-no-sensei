@@ -22,7 +22,7 @@ struct SenseiApp: App {
     var body: some Scene {
         WindowGroup {
             if let container {
-                RootView()
+                rootView
                     .modelContainer(container)
                     .environment(lock)
                     .covered(by: lock, colorScheme: forcedColorScheme)
@@ -31,6 +31,14 @@ struct SenseiApp: App {
                 DatabaseErrorView()
             }
         }
+    }
+
+    private var rootView: some View {
+        #if DEBUG
+        RootView().demoWindow(for: ProcessInfo.processInfo.arguments)
+        #else
+        RootView()
+        #endif
     }
 
     /// `-dark` shows the dark appearance in screenshots, as the simulator

@@ -120,11 +120,11 @@ private struct BoardContentView: View {
     // The rows keep the actions they were first drawn with, so the day is read again
     // here: `today` could be that of the day before.
     private func choose(_ sessionID: UUID?) {
-        selection.session = DayChoice(sessionID, on: .now)
+        selection.session = DayChoice(sessionID, on: AppClock.now)
     }
 
     private func chooseStudent(_ studentID: UUID) {
-        selection.student = DayChoice(studentID, on: .now)
+        selection.student = DayChoice(studentID, on: AppClock.now)
     }
 
     var body: some View {
@@ -374,7 +374,8 @@ private struct BoardContentView: View {
     }
 
     /// The same under the list of a phone, with the note inside the button: a line
-    /// more for the students. The note stays an element of its own for VoiceOver.
+    /// more for the students. VoiceOver reads the note as the value of the button: as an
+    /// element of its own it would lie on the button, and a double tap would validate.
     private func lowValidation(_ session: BoardSnapshot.Session) -> some View {
         ZStack(alignment: .bottom) {
             if session.isValidated {

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import Sensei
@@ -25,6 +26,27 @@ struct LaunchModeTests {
 
     @Test func demoYearsArgumentAddsTheYearBefore() {
         #expect(DemoData.mode(for: ["Sensei", "-demo-years"]) == .years)
+    }
+
+    @Test func demoLessonAndDemoLimitsHaveTheirOwnData() {
+        #expect(DemoData.mode(for: ["Sensei", "-demo-lesson"]) == .lesson)
+        #expect(DemoData.mode(for: ["Sensei", "-demo-limits"]) == .limits)
+    }
+
+    @Test func theDayOfTheDemoNeedsTheDemoData() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Paris"))
+        // 5 August 2027 at 23:00 in Paris.
+        let now = Date(timeIntervalSince1970: 1_817_499_600)
+        func days(_ arguments: String...) -> Int {
+            DemoData.daysToDemoDay(for: ["Sensei"] + arguments, now: now, timeZone: zone)
+        }
+
+        #expect(days("-demo", "-demo-today", "2027-08-07") == 2)
+        #expect(days("-demo-keep", "-demo-today", "2026-08-05") == -365)
+        #expect(days("-demo-today", "2027-08-07") == 0)
+        #expect(days("-demo") == 0)
+        #expect(days("-demo", "-demo-today") == 0)
+        #expect(days("-demo", "-demo-today", "demain") == 0)
     }
 
     @Test func noDemoArgumentMeansRealData() {

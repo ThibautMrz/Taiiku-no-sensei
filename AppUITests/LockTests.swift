@@ -9,7 +9,7 @@ final class LockTests: UITestCase {
         openLock(in: app)
         let setting = app.switches["lock-setting"]
         XCTAssertTrue(setting.waitForExistence(timeout: 10))
-        XCTAssertGreaterThanOrEqual(setting.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(setting.frame.height, minimumTarget)
         waitForValue("0", of: setting)
         flip(setting)
         waitForValue("1", of: setting)
@@ -40,7 +40,7 @@ final class LockTests: UITestCase {
         let app = launch("-demo", "-lock-on", "-auth-fails", "-auth-ok")
         XCTAssertTrue(app.buttons["unlock"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["authentication-failed"].exists)
-        XCTAssertGreaterThanOrEqual(app.buttons["unlock"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["unlock"].frame.height, minimumTarget)
         XCTAssertFalse(app.buttons["tab-2de 4"].exists)
         capture("verrouillage")
 

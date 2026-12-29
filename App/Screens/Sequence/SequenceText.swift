@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A day as shown on the screens of sequences, such as "mar. 8 déc.".
 func dayText(_ date: Date) -> String {
-    shortDayText(date, today: .now, calendar: .current)
+    shortDayText(date, today: AppClock.now, calendar: .current)
 }
 
 /// "1 séance", "6 séances".

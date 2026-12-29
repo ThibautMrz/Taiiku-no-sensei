@@ -29,11 +29,11 @@ struct ExemptionEditorView: View {
         self.onSave = onSave
         let range: DayRange? =
             switch mode {
-            case .add: proposedExemption(from: .now, calendar: .current)
+            case .add: proposedExemption(from: AppClock.now, calendar: .current)
             case .edit(_, let range): range
             }
-        _start = State(initialValue: range?.start ?? .now)
-        _end = State(initialValue: range?.end ?? .now)
+        _start = State(initialValue: range?.start ?? AppClock.now)
+        _end = State(initialValue: range?.end ?? AppClock.now)
     }
 
     private var title: String {
@@ -117,7 +117,7 @@ struct ExemptionEditorView: View {
 
     private func sessions(in range: DayRange) -> some View {
         let sessions = ExemptionSession.list(
-            for: student, in: range, store: SenseiStore(context: context), today: .now)
+            for: student, in: range, store: SenseiStore(context: context), today: AppClock.now)
         return Section {
             if sessions.isEmpty {
                 Text("Aucune séance dans cette période.")

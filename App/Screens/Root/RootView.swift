@@ -21,7 +21,7 @@ struct RootView: View {
     /// those before: without it, the screens would keep what they held of them.
     @State private var restoreCount = 0
     /// Read again when the app comes back and when the day changes.
-    @State private var today = Date.now
+    @State private var today = AppClock.now
 
     init() {
         let section = AppSection.first(for: ProcessInfo.processInfo.arguments)
@@ -41,13 +41,13 @@ struct RootView: View {
         }
         .sheet(item: $sheet) { sheetContent($0) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { today = .now }
+            if phase == .active { today = AppClock.now }
         }
         .onReceive(
             NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
                 .receive(on: DispatchQueue.main)
         ) { _ in
-            today = .now
+            today = AppClock.now
         }
     }
 

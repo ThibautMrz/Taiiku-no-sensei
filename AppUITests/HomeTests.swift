@@ -12,7 +12,7 @@ final class HomeTests: UITestCase {
         XCTAssertEqual(app.staticTexts["home-title"].label, "EPS Lycée")
         XCTAssertEqual(element("home-no-session", in: app).label, "Aucune séance aujourd’hui")
         XCTAssertTrue(app.staticTexts["1 séance à valider"].exists)
-        XCTAssertGreaterThanOrEqual(app.buttons["tile-classes"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["tile-classes"].frame.height, minimumTarget)
         XCTAssertFalse(app.buttons["backup-reminder"].exists)
         capture("accueil")
 
@@ -20,7 +20,7 @@ final class HomeTests: UITestCase {
         XCTAssertTrue(late.waitForExistence(timeout: 10))
         XCTAssertTrue(late.label.contains("Badminton · Séance 3/6"))
         XCTAssertTrue(late.label.contains("à valider"))
-        XCTAssertGreaterThanOrEqual(late.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(late.frame.height, minimumTarget)
         scrollTo(late, in: app)
         late.tap()
         XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
@@ -69,8 +69,8 @@ final class HomeTests: UITestCase {
         let today = days.matching(NSPredicate(format: "label CONTAINS 'aujourd’hui'")).firstMatch
         let other = days.matching(NSPredicate(format: "NOT label CONTAINS 'aujourd’hui'")).firstMatch
         XCTAssertTrue(today.isSelected)
-        XCTAssertGreaterThanOrEqual(today.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(today.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(today.frame.height, minimumTarget)
+        XCTAssertGreaterThanOrEqual(today.frame.width, minimumTarget)
         tap(other)
         XCTAssertTrue(other.isSelected)
         XCTAssertEqual(element("home-no-session", in: app).label, "Aucune séance ce jour-là")
@@ -152,7 +152,7 @@ final class HomeTests: UITestCase {
         XCTAssertTrue(backup.waitForExistence(timeout: 10))
         XCTAssertTrue(backup.label.contains("Copie du "))
         XCTAssertTrue(app.buttons["more-lock"].label.contains("Désactivé"))
-        XCTAssertGreaterThanOrEqual(app.buttons["more-lock"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["more-lock"].frame.height, minimumTarget)
         capture("plus")
 
         tap(app.buttons["more-archives"])
