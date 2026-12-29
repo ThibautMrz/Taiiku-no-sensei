@@ -79,30 +79,46 @@ struct SequenceHeaderView: View {
     }
 
     private func summary(of sequence: TeachingSequence) -> some View {
-        // The title is beside the activity on a phone, else under it.
-        let names =
-            isLow
-            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-        return VStack(alignment: .leading, spacing: isLow ? 0 : 2) {
-            names {
-                Text(sequence.activity)
-                    .font(.headline)
-                    .layoutPriority(1)
-                    .accessibilityIdentifier("sequence-activity")
-                if !sequence.title.isEmpty && sequence.title != sequence.activity {
-                    Text(sequence.title)
-                        .font(.subheadline)
-                        .accessibilityIdentifier("sequence-title")
+        VStack(alignment: .leading, spacing: isLow ? 0 : 2) {
+            if isLow {
+                // The title is beside the activity when it fits, to leave the room to
+                // the students. Else it is under it, to be read.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        activity(of: sequence).lineLimit(1)
+                        title(of: sequence).lineLimit(1)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        activity(of: sequence).lineLimit(1)
+                        title(of: sequence).lineLimit(3)
+                    }
                 }
+            } else {
+                activity(of: sequence)
+                title(of: sequence)
             }
             Text(dates(of: sequence))
                 .font(isLow ? .footnote : .subheadline)
                 .foregroundStyle(Theme.quietText.color)
+                .lineLimit(isLow ? 1 : nil)
                 .minimumScaleFactor(isLow ? 0.8 : 1)
                 .accessibilityIdentifier("sequence-dates")
         }
-        .lineLimit(isLow ? 1 : nil)
+    }
+
+    private func activity(of sequence: TeachingSequence) -> some View {
+        Text(sequence.activity)
+            .font(.headline)
+            .accessibilityIdentifier("sequence-activity")
+    }
+
+    @ViewBuilder
+    private func title(of sequence: TeachingSequence) -> some View {
+        if !sequence.title.isEmpty && sequence.title != sequence.activity {
+            Text(sequence.title)
+                .font(.subheadline)
+                .accessibilityIdentifier("sequence-title")
+        }
     }
 
     /// "6 séances · du mar. 8 déc. au mar. 12 janv."
