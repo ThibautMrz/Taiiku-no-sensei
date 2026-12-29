@@ -184,8 +184,7 @@ final class RosterTests: UITestCase {
         XCTAssertFalse(app.buttons["import-confirm"].isEnabled)
         let column = element("csv-full-name", in: app)
         scrollTo(column, in: app)
-        column.tap()
-        tap(app.buttons["Colonne 1 (M)"])
+        choose("Colonne 1 (M)", in: column, of: app)
         XCTAssertTrue(nothing.waitForNonExistence(timeout: 10))
         XCTAssertEqual(app.buttons["import-confirm"].label, "Ajouter 2 élèves")
         // The first of the two lines is now a title.
@@ -216,8 +215,7 @@ final class RosterTests: UITestCase {
         XCTAssertFalse(confirm.isEnabled)
         let choice = element("import-class", in: app)
         for _ in 0..<3 where !choice.isHittable { app.swipeDown() }
-        choice.tap()
-        tap(app.buttons["Tle 6"])
+        choose("Tle 6", in: choice, of: app)
         XCTAssertEqual(confirm.label, "Ajouter 1 élève")
         confirm.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 10))
@@ -270,6 +268,18 @@ final class RosterTests: UITestCase {
         capture("classe-import-csv-\(suffix)")
         scrollTo(app.buttons["check-skip-4"], in: app)
         capture("classe-import-a-verifier-\(suffix)")
+    }
+
+    /// Picks a value of a menu. A busy simulator can lose a tap: it is given again,
+    /// and a capture then shows that the first one opened nothing.
+    private func choose(_ value: String, in menu: XCUIElement, of app: XCUIApplication) {
+        let item = app.buttons[value]
+        menu.tap()
+        for _ in 0..<2 where !item.waitForExistence(timeout: 5) {
+            capture("menu-reste-ferme")
+            menu.tap()
+        }
+        tap(item)
     }
 
     /// The lines of the import are made only once they come near the screen, and
