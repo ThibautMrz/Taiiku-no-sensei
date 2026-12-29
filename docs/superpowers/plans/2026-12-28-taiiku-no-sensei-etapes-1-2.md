@@ -474,11 +474,11 @@ struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) thr
 - Le rappel dépend du dernier enregistrement réussi. Texte à 7 jours pile : « Dernière sauvegarde : il y a 7 jours ou plus ».
 - Le travail lent ne bloque pas l’écran. Les données lues ne restent pas en mémoire après une annulation.
 
-- [ ] Ajouter `ci/unit` à `select-tests.sh` : tests unitaires sur iPad, sans test d’interface.
-- [ ] Écrire les tests de `RecoveryKey` et de l’enveloppe. Constater l’échec, écrire le code, constater le succès.
-- [ ] Écrire les tests de l’appli : aller-retour chiffré, clé erronée, octet modifié, fichier tronqué, version future, ancien fichier en clair, sel différent à chaque copie, base temporaire sans effet sur la base réelle, export puis nouvelle base puis comparaison des liens, des marques manuelles, des archives et des dispenses.
-- [ ] Écrire les tests de l’écran : première copie avec la clé, restauration avec une clé saisie, clé erronée, annulation, manque d’espace. Capturer `sauvegarde`, `sauvegarde-cle`, `sauvegarde-controle`.
-- [ ] Lancer les tests, vérifier les captures, puis valider : `feat: sauvegarde chiffrée`.
+- [x] Ajouter `ci/unit` à `select-tests.sh` : tests unitaires sur iPad, sans test d’interface.
+- [x] Écrire les tests de `RecoveryKey` et de l’enveloppe. Constater l’échec, écrire le code, constater le succès.
+- [x] Écrire les tests de l’appli : aller-retour chiffré, clé erronée, octet modifié, fichier tronqué, version future, ancien fichier en clair, sel différent à chaque copie, base temporaire sans effet sur la base réelle, export puis nouvelle base puis comparaison des liens, des marques manuelles, des archives et des dispenses.
+- [x] Écrire les tests de l’écran : première copie avec la clé, restauration avec une clé saisie, clé erronée, annulation, manque d’espace. Capturer `sauvegarde`, `sauvegarde-cle`, `sauvegarde-controle`.
+- [x] Lancer les tests, vérifier les captures, puis valider : `feat: sauvegarde chiffrée`.
 
 ## Task 12: verrouillage local
 
@@ -490,9 +490,9 @@ struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) thr
 - L’appli se verrouille quand elle passe en arrière-plan. Elle masque son contenu dans le sélecteur d’applis, même si une feuille est ouverte.
 - Le verrouillage ne perd ni la saisie, ni l’écran affiché. Il ne remplace pas la clé de récupération.
 
-- [ ] Écrire les tests de `AppLock` avec un faux authentificateur : succès, échec, annulation, retour au premier plan, appareil sans code.
-- [ ] Écrire le code et l’écran. Capturer `verrouillage`.
-- [ ] Lancer les tests, puis valider : `feat: verrouillage local`.
+- [x] Écrire les tests de `AppLock` avec un faux authentificateur : succès, échec, annulation, retour au premier plan, appareil sans code.
+- [x] Écrire le code et l’écran. Capturer `verrouillage`.
+- [x] Lancer les tests, puis valider : `feat: verrouillage local`.
 
 ## Task 13: accueil et navigation
 
@@ -511,9 +511,9 @@ struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) thr
 - `Theme` contient les couleurs des états, les rayons de 14 à 18 et les marges de 16. Chaque couleur a une version sombre. Contraste du texte : 4,5 pour 1 au minimum.
 - Les tests existants arrivent directement aux classes par l’argument de test `-open-classes`, réservé aux versions de test.
 
-- [ ] Écrire les tests de `HomeSnapshot` : jour sans séance, deux séances le même jour, séance de groupe, classe archivée exclue, ordre des retards, changement d’heure.
-- [ ] Écrire `HomeTests` : ouvrir le tableau depuis l’accueil en deux actions, aller-retour entre les sections sans perdre la classe, base vide. Capturer `accueil`, `accueil-sombre`, `accueil-vide`, `plus`.
-- [ ] Écrire le code, lancer les tests, puis valider : `feat: accueil et navigation`.
+- [x] Écrire les tests de `HomeSnapshot` : jour sans séance, deux séances le même jour, séance de groupe, classe archivée exclue, ordre des retards, changement d’heure.
+- [x] Écrire `HomeTests` : ouvrir le tableau depuis l’accueil en deux actions, aller-retour entre les sections sans perdre la classe, base vide. Capturer `accueil`, `accueil-sombre`, `accueil-vide`, `plus`.
+- [x] Écrire le code, lancer les tests, puis valider : `feat: accueil et navigation`.
 
 ## Task 14: tableau avec inspecteur, suivi compact et tableau complet
 
@@ -530,9 +530,9 @@ struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) thr
 - iPhone : les trois compteurs au-dessus de la liste du jour. Un bouton « Tableau » ouvre le tableau complet, avec noms et dates fixes. « Jour » revient à la liste.
 - D et O s’affichent ensemble : « D + O ».
 
-- [ ] Écrire les tests de mesure et de compteurs. Constater l’échec.
-- [ ] Écrire les tests d’écran : changer l’état dans l’inspecteur et voir la case, valider, corriger, rouvrir ; tableau complet sur iPhone. Capturer `suivi`, `suivi-sombre`, `suivi-tableau`.
-- [ ] Écrire le code, lancer les tests, puis valider : `feat: tableau avec inspecteur`.
+- [x] Écrire les tests de mesure et de compteurs. Constater l’échec.
+- [x] Écrire les tests d’écran : changer l’état dans l’inspecteur et voir la case, valider, corriger, rouvrir ; tableau complet sur iPhone. Capturer `suivi`, `suivi-sombre`, `suivi-tableau`.
+- [x] Écrire le code, lancer les tests, puis valider : `feat: tableau avec inspecteur`.
 
 ## Task 15: fiche de l’élève et dispense
 
@@ -544,9 +544,9 @@ struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) thr
 - L’éditeur de dispense liste les séances touchées, avec « Validée » ou « Brouillon ». Il écrit : « Les corrections faites à la main sont conservées. »
 - « N’écris pas le motif médical. » reste.
 
-- [ ] Écrire les tests : élève suivi deux années, dispense qui touche une séance validée et une à venir, dispense sans séance.
-- [ ] Ajouter le test d’écran qui change la date d’une dispense, et celui du bouton « Enregistrer » inactif. Capturer `fiche-eleve`, `fiche-eleve-sombre`, `fiche-dispense`.
-- [ ] Écrire le code, lancer les tests, puis valider : `feat: fiche de l'élève par année et séquence`.
+- [x] Écrire les tests : élève suivi deux années, dispense qui touche une séance validée et une à venir, dispense sans séance.
+- [x] Ajouter le test d’écran qui change la date d’une dispense, et celui du bouton « Enregistrer » inactif. Capturer `fiche-eleve`, `fiche-eleve-sombre`, `fiche-dispense`.
+- [x] Écrire le code, lancer les tests, puis valider : `feat: fiche de l'élève par année et séquence`.
 
 ## Task 16: liste des classes, recherche et import CSV
 
@@ -569,19 +569,37 @@ public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String
 - La liste des classes a les choix Classes, Groupes et Archives, et une recherche de classe ou d’élève. Les onglets restent en haut du suivi.
 - Archiver est l’action proposée d’abord. La suppression définitive dit combien d’élèves et de séances elle efface.
 
-- [ ] Écrire les tests du lecteur CSV. Constater l’échec, écrire le code, constater le succès.
-- [ ] Écrire les tests d’écran : import CSV avec un homonyme, recherche d’un élève. Capturer `classes`, `classe-import-csv`.
-- [ ] Écrire le code, lancer les tests, puis valider : `feat: liste des classes et import CSV`.
+- [x] Écrire les tests du lecteur CSV. Constater l’échec, écrire le code, constater le succès.
+- [x] Écrire les tests d’écran : import CSV avec un homonyme, recherche d’un élève. Capturer `classes`, `classe-import-csv`.
+- [x] Écrire le code, lancer les tests, puis valider : `feat: liste des classes et import CSV`.
 
 ## Task 17: contrôle complet des lots A et B
 
 - [ ] Tester 0, 1 et 35 élèves, un nom long, un retour après interruption, les grands caractères, le mode sombre et l’iPad en fenêtre étroite.
 - [ ] Écrire `testFullLesson` : avec 30 élèves, retrouver la séance d’avant, saisir une absence, un oubli et une dispense, valider, corriger, relancer l’appli et retrouver les données.
 - [ ] Lancer `ci/app` : tous les tests, iPad et iPhone.
-- [ ] Comparer les captures aux écrans de référence. Écrire les écarts dans ce plan.
+- [x] Comparer les captures aux écrans de référence. Écrire les écarts dans ce plan.
 - [ ] Envoyer à Thibaut les captures iPad paysage et iPhone, en clair et en sombre.
 
 Sortie A : restaurer une année fictive sur une base vide, modifier une séance, relancer l’appli. Sortie B : ouvrir le suivi depuis l’accueil en deux actions au plus.
+
+### Écarts avec les écrans de référence
+
+| Écran | Écart | Raison |
+| --- | --- | --- |
+| 01, 21 | L’accueil a deux tuiles, sans heures ni accès rapides. | Le planning et les activités sont dans les lots C à F. |
+| 01, 21 | La barre a trois entrées au lieu de cinq. | L’appli ne montre pas de section vide. |
+| 21 | Il n’y a pas de colonne « En cours ». | Le mode terrain est dans le lot D. |
+| 04 | Les pastilles ont toutes la même couleur. | Une couleur différente ne dirait rien de plus. |
+| 05 | Il n’y a pas de page « Élèves » séparée. | Toucher une classe ouvre son tableau, qui montre tous les élèves. |
+| 06 | Il n’y a ni courbe ni note. | L’évaluation est dans le lot E. |
+| 07 | Chaque ligne a deux boutons au lieu d’une pastille. Il n’y a pas de filtre ni de lieu. | L’appel se fait en un toucher. |
+| 18 | L’inspecteur commence sous les onglets. La barre latérale est fermée au départ. | Le tableau garde plus de place. |
+| 18 | La colonne du jour a deux boutons. Il n’y a pas de recherche dans le tableau. | La recherche est dans la liste des classes. |
+| 16 | Il n’y a ni matériel, ni bilans, ni iCloud, ni préférences. | Ces parties sont dans les lots C à F. |
+| 17 | L’écran ne montre pas la taille des données. | Il n’y a pas encore de vidéos ni de documents. |
+| 23 | La phrase sur le motif médical est avant les séances. | Elle reste visible quand la liste est longue. |
+| 24 | Chaque homonyme a son choix, « Ajouter » ou « Ignorer ». | L’appli ne fusionne jamais deux élèves. |
 
 La tâche 10 reste en attente. Elle demande l’accord de Thibaut et un compte Apple.
 
