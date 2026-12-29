@@ -377,35 +377,39 @@ private struct BoardContentView: View {
     /// more for the students. VoiceOver reads the note as the value of the button: as an
     /// element of its own it would lie on the button, and a double tap would validate.
     private func lowValidation(_ session: BoardSnapshot.Session) -> some View {
-        ZStack(alignment: .bottom) {
+        Group {
             if session.isValidated {
-                validatedLabel
-                    .padding(.top, 7)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("session-validated")
+                VStack(spacing: 0) {
+                    validatedLabel
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("session-validated")
+                    Spacer(minLength: 0)
+                    validationNote(session)
+                }
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Button {
                     askToValidate(session)
                 } label: {
-                    Text("Valider la séance")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .padding(.top, 7)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .background(
-                            Theme.filledButton.color, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
-                        .contentShape(Rectangle())
+                    VStack(spacing: 0) {
+                        Text("Valider la séance").font(.headline)
+                        Spacer(minLength: 0)
+                        noteLine(session)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.vertical, 7)
+                    .padding(.horizontal)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(
+                        Theme.filledButton.color, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Valider la séance")
                 .accessibilityValue(noteText(session))
                 .accessibilityIdentifier("validate-session")
             }
-            validationNote(session, color: session.isValidated ? Theme.quietText.color : .white)
-                .accessibilityHidden(!session.isValidated)
-                .padding(.horizontal)
-                .padding(.bottom, 7)
-                .allowsHitTesting(false)
         }
         // The same before the validation as after it.
         .frame(height: lowValidationHeight)
@@ -416,13 +420,17 @@ private struct BoardContentView: View {
             ? "Les totaux comptent cette séance." : "Brouillon · Les totaux excluent cette séance."
     }
 
-    private func validationNote(_ session: BoardSnapshot.Session, color: Color? = nil) -> some View {
+    private func validationNote(_ session: BoardSnapshot.Session) -> some View {
+        noteLine(session)
+            .foregroundStyle((session.isValidated ? Theme.quietText : Theme.link.text).color)
+            .accessibilityIdentifier("validation-note")
+    }
+
+    private func noteLine(_ session: BoardSnapshot.Session) -> some View {
         Text(noteText(session))
             .font(.footnote)
-            .foregroundStyle(color ?? (session.isValidated ? Theme.quietText : Theme.link.text).color)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .accessibilityIdentifier("validation-note")
     }
 
     @ViewBuilder

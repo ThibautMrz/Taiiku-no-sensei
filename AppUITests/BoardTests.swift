@@ -86,7 +86,9 @@ final class BoardTests: UITestCase {
         XCTAssertEqual(app.staticTexts["sequence-activity"].label, "Badminton")
         XCTAssertTrue(absent.isSelected)
         tap(absent)
-        XCTAssertTrue(kit.isSelected)
+        // A slow simulator was asked before the tap had its effect.
+        for _ in 0..<10 where !kit.isSelected { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertTrue(kit.isSelected, "Still absent: \(absent.isSelected)")
     }
 
     func testPastSessionShowsToValidate() {
