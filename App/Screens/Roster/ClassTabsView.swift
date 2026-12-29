@@ -11,7 +11,8 @@ enum RosterSheet: Identifiable {
     case addStudent(SchoolClass)
     case renameStudent(Student)
     case studentCard(Student)
-    case importStudents(SchoolClass)
+    /// Without a class, it is chosen in the sheet.
+    case importStudents(SchoolClass?)
     case newSequence(SequenceOwner)
     case editSequence(TeachingSequence)
     case archives
@@ -27,7 +28,7 @@ enum RosterSheet: Identifiable {
         case .addStudent(let schoolClass): "addStudent-\(schoolClass.id)"
         case .renameStudent(let student): "renameStudent-\(student.id)"
         case .studentCard(let student): "studentCard-\(student.id)"
-        case .importStudents(let schoolClass): "importStudents-\(schoolClass.id)"
+        case .importStudents(let schoolClass): "importStudents-\(schoolClass?.id.uuidString ?? "")"
         case .newSequence(let owner): "newSequence-\(owner.id)"
         case .editSequence(let sequence): "editSequence-\(sequence.id)"
         case .archives: "archives"
@@ -67,7 +68,8 @@ struct ClassTabsView: View {
     /// The name is copied, as the model cannot be read once deleted.
     private struct Deletion {
         let owner: SequenceOwner
-        let name: String
+        /// The name, then how many students and sessions are lost.
+        let message: String
     }
 
     // Read from the bundle so the name stays defined in project.yml only.
@@ -117,7 +119,7 @@ struct ClassTabsView: View {
                 Button("Supprimer", role: .destructive) { delete(deletion.owner) }
                 Button("Annuler", role: .cancel) {}
             } message: { deletion in
-                Text(deletion.name)
+                Text(deletion.message)
             }
             .storeErrorAlert(isPresented: $saveFailed)
     }
@@ -126,7 +128,10 @@ struct ClassTabsView: View {
     private var content: some View {
         if let selected {
             VStack(spacing: 0) {
-                tabBar
+                HStack(spacing: 0) {
+                    AllClassesButton { selection.showClassList() }
+                    tabBar
+                }
                 Divider()
                 ClassContentView(
                     owner: selected, selection: selection, today: today, markMemory: $markMemory,
@@ -203,7 +208,7 @@ struct ClassTabsView: View {
                     Button("Ajouter un élève", systemImage: "person.badge.plus") {
                         open(.addStudent(schoolClass))
                     }
-                    Button("Coller une liste", systemImage: "list.clipboard") {
+                    Button("Ajouter une liste", systemImage: "list.clipboard") {
                         open(.importStudents(schoolClass))
                     }
                 }
@@ -262,8 +267,13 @@ struct ClassTabsView: View {
     }
 
     private func confirmDeletion(of owner: SequenceOwner) {
-        deletion = Deletion(owner: owner, name: owner.name)
-        isConfirmingDeletion = true
+        attempt($saveFailed) {
+            let erased = try SenseiStore(context: context).erasedCounts(with: owner)
+            let text = erasedText(students: erased.students, sessions: erased.sessions)
+            deletion = Deletion(
+                owner: owner, message: [owner.name, text].compactMap { $0 }.joined(separator: "\n"))
+            isConfirmingDeletion = true
+        }
     }
 
     private func archive(_ owner: SequenceOwner, fromAlert: Bool = false) {

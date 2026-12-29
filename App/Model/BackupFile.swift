@@ -120,31 +120,10 @@ func rehearseRestore(_ file: BackupFileContent) async throws {
     else { throw BackupError.corrupt }
 }
 
-/// In iCloud Drive or another service, the file may first have to be downloaded.
 func readBackupFile(at url: URL, maximumSize: Int = maximumBackupSize) async throws -> Data {
-    try coordinatedContents(of: url, maximumSize: maximumSize)
-}
-
-private func coordinatedContents(of url: URL, maximumSize: Int) throws -> Data {
-    // Before the coordination, which may download it.
-    try refuse(url, over: maximumSize)
-    var coordinationError: NSError?
-    var contents: Result<Data, any Error> = .failure(CocoaError(.fileReadUnknown))
-    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { url in
-        contents = Result {
-            try refuse(url, over: maximumSize)
-            return try Data(contentsOf: url)
-        }
-    }
-    if let coordinationError { throw coordinationError }
-    return try contents.get()
-}
-
-/// A size that cannot be told is not a reason to refuse: reading will tell.
-private func refuse(_ url: URL, over maximumSize: Int) throws {
-    var url = url
-    url.removeAllCachedResourceValues()
-    if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > maximumSize {
+    do {
+        return try await readFile(at: url, maximumSize: maximumSize)
+    } catch is FileTooLarge {
         throw BackupError.corrupt
     }
 }

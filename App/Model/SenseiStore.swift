@@ -241,6 +241,18 @@ enum StoreError: Error, Equatable {
 
     // MARK: Classes and groups
 
+    /// What the deletion of a class or a group erases for good. The students of a
+    /// group stay.
+    func erasedCounts(with owner: SequenceOwner) throws -> (students: Int, sessions: Int) {
+        // Read as `delete` does, so that the counts are those of what goes.
+        let sessions = try context.fetch(FetchDescriptor<ClassSession>())
+            .count { $0.sequence?.owner?.id == owner.id }
+        guard case .schoolClass(let schoolClass) = owner else { return (0, sessions) }
+        let students = try context.fetch(FetchDescriptor<Student>())
+            .count { $0.schoolClass?.id == schoolClass.id }
+        return (students, sessions)
+    }
+
     /// Deletes the class with its students and sequences, and what its students
     /// did in groups. Groups stay.
     func delete(_ schoolClass: SchoolClass) throws {

@@ -130,6 +130,35 @@ func recognisesAHeader(title: String) throws {
     #expect(csv.rows.count == 2)
 }
 
+@Test(arguments: [
+    "Liste 6A\nNom;Prénom\nExemple;Alice\n", "Classe;6A\n;\nNom;Prénom\nExemple;Alice\n",
+    "Collège Test\nListe du 01/09\nNom;Prénom\nExemple;Alice\n",
+])
+func findsTheHeaderUnderTitleLines(text: String) throws {
+    let csv = try table(text)
+    #expect(csv == CSVTable(header: ["Nom", "Prénom"], rows: [["Exemple", "Alice"]]))
+    #expect(try names(text) == ["Exemple Alice"])
+}
+
+/// "élève" is here the profile of each person, not a title.
+@Test func aTitleRepeatedUnderItselfIsNotAHeader() throws {
+    let csv = try table("élève;Exemple;Alice\nélève;Modèle;Bruno\n")
+    #expect(csv.header == nil)
+    #expect(csv.rows.count == 2)
+    #expect(try table("parent;Exemple;Alice\nélève;Modèle;Bruno\n").rows.count == 2)
+}
+
+@Test func theFirstLineCanBeReadAsTitlesOrNot() throws {
+    let csv = try table("Nom;Prénom\nExemple;Alice\n")
+    let without = csv.withHeader(false)
+    #expect(without == CSVTable(header: nil, rows: [["Nom", "Prénom"], ["Exemple", "Alice"]]))
+    #expect(without.withHeader(true) == csv)
+    // Nothing to change.
+    #expect(csv.withHeader(true) == csv)
+    #expect(without.withHeader(false) == without)
+    #expect(CSVTable(header: nil, rows: []).withHeader(true) == CSVTable(header: nil, rows: []))
+}
+
 // MARK: Name columns
 
 @Test(arguments: [
@@ -162,6 +191,12 @@ func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throw
 
 @Test func guessesFromTheRowsWhenTheHeaderNamesNoNameColumn() throws {
     #expect(guessNameColumns(try table("Classe;Identité\n6A;Élève A\n")) == CSVNameColumns(fullName: 1))
+}
+
+@Test func columnsAreCalledByTheirTitleOrByWhatTheyHold() throws {
+    #expect(columnTitles(try table("Nom; ;Prénom\nExemple;6A;Alice\n")) == ["Nom", "Colonne 2 (6A)", "Prénom"])
+    #expect(columnTitles(try table("Exemple;\n;Alice\n")) == ["Colonne 1 (Exemple)", "Colonne 2 (Alice)"])
+    #expect(columnTitles(CSVTable(header: ["", "Nom"], rows: [])) == ["Colonne 1", "Nom"])
 }
 
 // MARK: Names
