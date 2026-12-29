@@ -62,16 +62,29 @@ struct StudentNameText: View {
     }
 
     private var texts: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(row.name)
-                .font((isInTable ? Font.subheadline : .body).weight(isChosen ? .bold : .medium))
-                .lineLimit(hasNotes ? 1 : 2)
-                .minimumScaleFactor(isInTable ? 0.65 : 0.8)
-                .multilineTextAlignment(.leading)
-            if hasNotes { notes }
+        ViewThatFits(in: .horizontal) {
+            // A tight row stays as low as the others when there is room.
+            if isTight && hasNotes {
+                HStack(spacing: 6) {
+                    name
+                    notes
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                if hasNotes { notes }
+            }
         }
         // Smaller letters for a long name only, never for lack of height.
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var name: some View {
+        Text(row.name)
+            .font((isInTable ? Font.subheadline : .body).weight(isChosen ? .bold : .medium))
+            .lineLimit(hasNotes ? 1 : 2)
+            .minimumScaleFactor(isInTable ? 0.65 : 0.8)
+            .multilineTextAlignment(.leading)
     }
 
     private var hasNotes: Bool {

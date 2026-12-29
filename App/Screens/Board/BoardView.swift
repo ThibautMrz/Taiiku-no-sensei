@@ -91,6 +91,8 @@ private struct BoardContentView: View {
     @Environment(\.windowRoom) private var windowRoom
     /// 100 at the default text size.
     @ScaledMetric private var textSize: CGFloat = 100
+    /// Two lines of text and the space around them.
+    @ScaledMetric private var lowValidationHeight: CGFloat = 54
     /// Once shown, the line of the late sessions stays: validating the last one
     /// must not move the students under the finger.
     @State private var keepsLateLine: Bool
@@ -194,11 +196,19 @@ private struct BoardContentView: View {
                 } else {
                     SessionEntryView(
                         snapshot: snapshot, selectedIndex: index, canEditStudents: canEditStudents,
-                        firstStudentID: studentFromTable, actions: actions)
+                        firstStudentID: studentFromTable,
+                        // Used once: the list must not go back there later.
+                        onShown: { studentFromTable = nil }, actions: actions)
                     Divider()
-                    validation(session)
-                        .padding(.horizontal)
-                        .padding(.vertical, 6)
+                    Group {
+                        if typeSize.isAccessibilitySize {
+                            validation(session)
+                        } else {
+                            lowValidation(session)
+                        }
+                    }
+                    .padding(.horizontal)
+                    .padding(.vertical, 4)
                 }
             }
             .frame(width: width - inspectorWidth)
@@ -363,37 +373,65 @@ private struct BoardContentView: View {
         }
     }
 
-    private func validationNote(_ session: BoardSnapshot.Session) -> some View {
-        Text(
-            session.isValidated
-                ? "Les totaux comptent cette séance." : "Brouillon · Les totaux excluent cette séance."
-        )
-        .font(.footnote)
-        .foregroundStyle((session.isValidated ? Theme.quietText : Theme.link.text).color)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .accessibilityIdentifier("validation-note")
+    /// The same under the list of a phone, with the note inside the button: a line
+    /// more for the students. The note stays an element of its own for VoiceOver.
+    private func lowValidation(_ session: BoardSnapshot.Session) -> some View {
+        ZStack(alignment: .bottom) {
+            if session.isValidated {
+                validatedLabel
+                    .padding(.top, 7)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("session-validated")
+            } else {
+                Button {
+                    askToValidate(session)
+                } label: {
+                    Text("Valider la séance")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .padding(.top, 7)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .background(
+                            Theme.filledButton.color, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("validate-session")
+            }
+            validationNote(session, color: session.isValidated ? Theme.quietText.color : .white)
+                .padding(.horizontal)
+                .padding(.bottom, 7)
+                .allowsHitTesting(false)
+        }
+        // The same before the validation as after it.
+        .frame(height: lowValidationHeight)
+    }
+
+    private func noteText(_ session: BoardSnapshot.Session) -> String {
+        session.isValidated
+            ? "Les totaux comptent cette séance." : "Brouillon · Les totaux excluent cette séance."
+    }
+
+    private func validationNote(_ session: BoardSnapshot.Session, color: Color? = nil) -> some View {
+        Text(noteText(session))
+            .font(.footnote)
+            .foregroundStyle(color ?? (session.isValidated ? Theme.quietText : Theme.link.text).color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityIdentifier("validation-note")
     }
 
     @ViewBuilder
     private func validationControl(_ session: BoardSnapshot.Session, isWide: Bool) -> some View {
         if session.isValidated {
-            Label {
-                Text("Séance validée")
-            } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.present.text.color)
-            }
-            .font(.headline)
-            .frame(maxWidth: isWide ? nil : .infinity, minHeight: 50)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("session-validated")
+            validatedLabel
+                .frame(maxWidth: isWide ? nil : .infinity, minHeight: 50)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("session-validated")
         } else {
             Button {
-                if session.isUpcoming {
-                    isConfirmingUpcoming = true
-                } else {
-                    validate(session.id, fromAlert: false)
-                }
+                askToValidate(session)
             } label: {
                 Text("Valider la séance")
                     .font(.headline)
@@ -403,6 +441,23 @@ private struct BoardContentView: View {
             .tint(Theme.filledButton.color)
             .controlSize(.large)
             .accessibilityIdentifier("validate-session")
+        }
+    }
+
+    private var validatedLabel: some View {
+        Label {
+            Text("Séance validée")
+        } icon: {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.present.text.color)
+        }
+        .font(.headline)
+    }
+
+    private func askToValidate(_ session: BoardSnapshot.Session) {
+        if session.isUpcoming {
+            isConfirmingUpcoming = true
+        } else {
+            validate(session.id, fromAlert: false)
         }
     }
 

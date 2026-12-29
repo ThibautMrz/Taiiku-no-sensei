@@ -27,14 +27,16 @@ struct MarkCell: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 7)
         let colors = cell.colors
-        Text(cell.text)
-            .font(isSmall ? .subheadline.weight(.bold) : .title3.weight(.bold))
+        // Two marks in one small cell: narrower, to leave its place to the totals.
+        let isDouble = isSmall && cell.text.count > 1
+        Text(isDouble ? cell.text.replacingOccurrences(of: " ", with: "") : cell.text)
+            .font((isDouble ? Font.caption : isSmall ? .subheadline : .title3).weight(.bold))
             .foregroundStyle((colors?.text ?? Theme.quietText).color)
             .lineLimit(1)
             // In a narrow column, "D + O" gets smaller letters.
             .minimumScaleFactor(0.6)
             .fixedSize(horizontal: isSmall, vertical: true)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, isDouble ? 2 : 4)
             .frame(minWidth: minWidth, minHeight: minHeight)
             .background {
                 if let colors, cell.isValidated {
@@ -149,7 +151,25 @@ struct LateBadge: View {
     }
 }
 
-/// "2 abs. · 1 oubli", cut between two parts only when it needs two lines.
+/// "2 abs. · 1 oubli" in one line beside the marks of a phone.
+struct ShortTotalsText: View {
+    let row: BoardSnapshot.Row
+    /// "2 A · 1 O" when there are several parts and too many marks beside them. One
+    /// part alone always keeps its word.
+    let isNarrow: Bool
+
+    var body: some View {
+        let words = row.totals.replacingOccurrences(of: "dispense", with: "disp.")
+        Text(isNarrow && words.contains(" · ") ? row.totalsLetters : words)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityLabel("\(row.name), total : \(row.totalsWords)")
+            .accessibilityIdentifier("total-\(row.name)")
+    }
+}
+
+/// "2 abs. · 1 oubli", cut between two parts only when it needs several lines.
 struct TotalsText: View {
     let row: BoardSnapshot.Row
     /// In a small place, with "disp." for "dispense".

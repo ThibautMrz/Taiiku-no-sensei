@@ -8,6 +8,8 @@ struct SessionEntryView: View {
     let canEditStudents: Bool
     /// Brought on screen at first, when coming back from the full table.
     let firstStudentID: UUID?
+    /// Called once that is done.
+    let onShown: () -> Void
     let actions: BoardActions
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -38,7 +40,10 @@ struct SessionEntryView: View {
                 }
                 .onAppear { show(firstStudentID, proxy) }
                 // Again once the first layout is done.
-                .task { show(firstStudentID, proxy) }
+                .task {
+                    show(firstStudentID, proxy)
+                    if firstStudentID != nil { onShown() }
+                }
             }
         }
     }
@@ -50,15 +55,16 @@ struct SessionEntryView: View {
     private var header: some View {
         VStack(spacing: 0) {
             sessionPicker
+                .padding(.bottom, 3)
             BoardCountersView(counts: snapshot.counts(at: selectedIndex), isCompact: true)
                 .padding(.horizontal)
-                .padding(.bottom, 6)
+                .padding(.bottom, 4)
             if !previous.isEmpty {
                 Text("Séances précédentes : \(previous.map(\.day).joined(separator: " · "))")
                     .font(.footnote)
                     .foregroundStyle(Theme.quietText.color)
                     .multilineTextAlignment(.center)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 4)
                     .padding(.horizontal)
                     .accessibilityHidden(true)
             }
@@ -84,7 +90,7 @@ struct SessionEntryView: View {
         } label: {
             Image(systemName: image)
                 .font(.title3.weight(.semibold))
-                .frame(width: 52, height: 52)
+                .frame(width: 52, height: 44)
                 .contentShape(Rectangle())
         }
         .disabled(!exists)
@@ -108,7 +114,7 @@ struct SessionEntryView: View {
                 }
             }
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 HStack(spacing: 6) {
                     Text(session.fullDay).font(.title3.weight(.semibold))
                     Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
@@ -120,7 +126,7 @@ struct SessionEntryView: View {
                 }
                 .font(.footnote)
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .accessibilityLabel(
@@ -155,8 +161,8 @@ private struct SessionEntryRow: View, Equatable {
     let actions: BoardActions
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Two lines of small text.
-    @ScaledMetric(relativeTo: .caption) private var marksHeight: CGFloat = 34
+    /// That of a small mark.
+    @ScaledMetric private var marksHeight: CGFloat = 26
 
     init(
         row: BoardSnapshot.Row, previous: [BoardSnapshot.Session], session: BoardSnapshot.Session,
@@ -207,7 +213,7 @@ private struct SessionEntryRow: View, Equatable {
             }
         }
         .padding(.horizontal)
-        .padding(.vertical, 6)
+        .padding(.vertical, typeSize >= .xLarge ? 6 : 4)
     }
 
     private var cell: BoardSnapshot.Cell {
@@ -236,8 +242,10 @@ private struct SessionEntryRow: View, Equatable {
     /// The sessions before, and the totals beside them.
     private var marks: some View {
         HStack(spacing: 6) {
-            history
-            if !row.totals.isEmpty { TotalsText(row: row, isSmall: true) }
+            history.layoutPriority(1)
+            if !row.totals.isEmpty {
+                ShortTotalsText(row: row, isNarrow: previous.count > 2 && typeSize < .xLarge)
+            }
         }
         .frame(minHeight: marksHeight, alignment: .leading)
     }

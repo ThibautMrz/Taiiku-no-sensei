@@ -51,6 +51,13 @@ struct ThemeTests {
         }
     }
 
+    /// The unselected tabs and "Séquence", on what the system
+    /// makes of their tint, as captured, and on its grey.
+    @Test(arguments: [ThemeColor(light: 0xD3E0F4, dark: 0x242F40), ThemeColor(light: 0xE9E9EB, dark: 0x3A3A3C)])
+    func linksReadOnAButtonOfTheSystem(_ background: ThemeColor) {
+        #expect(contrast(Theme.link.text, background) >= minimum)
+    }
+
     @Test func buttonsAndBannerRead() {
         let white = ThemeColor(light: 0xFFFFFF, dark: 0xFFFFFF)
         let black = ThemeColor(light: 0x000000, dark: 0x000000)

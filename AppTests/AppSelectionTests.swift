@@ -119,6 +119,14 @@ struct AppSelectionTests {
         #expect(selection.student == DayChoice())
     }
 
+    @Test func aRestoreForgetsTheStudent() {
+        let selection = opened()
+
+        selection.student = DayChoice(UUID(), on: today)
+        selection.forgetChoices()
+        #expect(selection.student == DayChoice())
+    }
+
     @Test func aSessionOpenedFromHomeShowsTheListOfTheDay() {
         let selection = opened()
 
