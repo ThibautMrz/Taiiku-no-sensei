@@ -11,6 +11,8 @@ while [ "$written" -lt 3 ] && sleep 10; do
   pid="$(pgrep -n -x Sensei)" || { busy=0; continue; }
   # Processor time used since the start, in seconds, from [[hours:]minutes:]seconds.
   used="$(ps -o time= -p "$pid" | awk -F: '{ t = 0; for (i = 1; i <= NF; i++) t = t * 60 + $i; print int(t) }')"
+  # Little time for the app and a high load: a slow Mac. Little time and a low load: it waits.
+  echo "$(date -u +%T) pid=$pid cpu=${used:-?} load=$(sysctl -n vm.loadavg)" >> "$out/watch.txt"
   if [ "$pid" = "$last_pid" ] && [ "$((${used:-0} - last))" -ge 6 ]; then busy=$((busy + 1)); else busy=0; fi
   last_pid="$pid" last="${used:-0}"
   if [ "$busy" -ge 4 ]; then
