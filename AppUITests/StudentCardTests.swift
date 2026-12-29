@@ -142,11 +142,12 @@ final class StudentCardTests: UITestCase {
         XCTAssertFalse(element("card-sequence-2", in: app).exists)
         scroll(to: pastYear, in: app)
         capture("fiche-annees-precedentes")
-        for _ in 0..<4 where !app.buttons["scope-sequence"].isHittable { app.swipeDown() }
 
+        // From the top again: swiping down too far would close the sheet.
+        closeCard(in: app)
+        openCard(of: "Élève B", in: app)
         tap(app.buttons["scope-sequence"])
-        // The menu and the button inside it have the same identifier.
-        let menu = app.buttons["sequence-menu"].firstMatch
+        let menu = app.buttons["card-sequence-menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         XCTAssertTrue(menu.label.contains("Badminton"), menu.label)
         XCTAssertEqual(element("sequence-absences", in: app).label, "Absences : 2")

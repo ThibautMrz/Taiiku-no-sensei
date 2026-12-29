@@ -222,10 +222,10 @@ struct StudentCardView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Séquence : \(shown.words)")
             .accessibilityHint("Choisir une autre séquence")
-            .accessibilityIdentifier("sequence-menu")
+            .accessibilityIdentifier("card-sequence-menu")
         } else {
             sequenceName(shown, isMenu: false)
-                .spoken("Séquence : \(shown.words)", id: "sequence-shown")
+                .spoken("Séquence : \(shown.words)", id: "card-sequence-shown")
         }
     }
 
