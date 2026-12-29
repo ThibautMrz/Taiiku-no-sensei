@@ -26,6 +26,9 @@ enum Theme {
     static let quietText = ThemeColor(light: 0x565B66, dark: 0xAEB3BD)
     /// Under white letters.
     static let absentButton = ThemeColor(light: 0xB3203F, dark: 0xC22749)
+    /// The main action of a screen, under white letters: the accent of the system
+    /// is too light for them.
+    static let filledButton = ThemeColor(light: 0x0A55C4, dark: 0x1F66DB)
     /// Under black letters.
     static let kitButton = ThemeColor(light: 0xFF9500, dark: 0xFF9F0A)
 

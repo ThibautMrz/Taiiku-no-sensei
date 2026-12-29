@@ -148,7 +148,7 @@ struct BoardSnapshotTests {
         #expect(first.totals == "1 abs. · 1 oubli")
         #expect(first.totalsWords == "1 absence, 1 oubli")
         let second = try row(eleveB, in: board)
-        #expect(second.cells.map(\.text) == ["✓", "D O", "D", ""])
+        #expect(second.cells.map(\.text) == ["✓", "D + O", "D", ""])
         #expect(second.totals == "1 oubli · dispense")
         #expect(try row(eleveC, in: board).totals == "")
     }
@@ -208,6 +208,71 @@ struct BoardSnapshotTests {
             #expect(shown.cells.map(\.mark) == sessions.map { store.mark(for: student, in: $0) })
             #expect(shown.totals == totalsText(store.totals(for: student, in: sequence)))
         }
+    }
+
+    // MARK: Counters
+
+    @Test func anOpenSessionCountsEveryoneAsPresentAtFirst() throws {
+        let counts = try snapshot().counts(at: 0)
+
+        #expect(counts == BoardSnapshot.Counts(present: 3, forgottenKits: 0, absent: 0, exempt: 0))
+    }
+
+    @Test func aForgottenKitIsStillPresent() throws {
+        try store.setMark(AttendanceMark(forgotKit: true), for: eleveA, in: sessions[0])
+        try store.setMark(AttendanceMark(status: .absent), for: eleveB, in: sessions[0])
+        try store.setMark(AttendanceMark(status: .exempt), for: eleveC, in: sessions[0])
+        let board = try snapshot()
+
+        #expect(
+            board.counts(at: 0) == BoardSnapshot.Counts(present: 1, forgottenKits: 1, absent: 1, exempt: 1))
+        // Each session has its own.
+        #expect(
+            board.counts(at: 1) == BoardSnapshot.Counts(present: 3, forgottenKits: 0, absent: 0, exempt: 0))
+    }
+
+    @Test func theKitOfAnExemptStudentIsNotAmongThePresent() throws {
+        try store.setMark(AttendanceMark(status: .exempt, forgotKit: true), for: eleveA, in: sessions[0])
+
+        #expect(
+            try snapshot().counts(at: 0)
+                == BoardSnapshot.Counts(present: 2, forgottenKits: 0, absent: 0, exempt: 1))
+    }
+
+    @Test func aStudentWhoWasNotInTheSessionIsNotCounted() throws {
+        try store.validate(sessions[0])
+        _ = try store.addStudents(["Élève D"], to: classe)
+        let board = try snapshot()
+
+        #expect(board.counts(at: 0).present == 3)
+        #expect(board.counts(at: 1).present == 4)
+    }
+
+    // MARK: The other sessions of a student
+
+    @Test func theHistoryStartsWithTheMostRecent() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: sessions[0])
+        try store.setMark(AttendanceMark(forgotKit: true), for: eleveA, in: sessions[2])
+        try store.validate(sessions[0])
+        try store.validate(sessions[1])
+        let board = try snapshot()
+
+        let history = board.history(of: try row(eleveA, in: board), except: 1)
+        #expect(history.map(\.word) == ["Oubli", "Absent"])
+        #expect(history.map(\.session.spokenDay) == ["21 septembre", "7 septembre"])
+        #expect(history.map(\.cell.isValidated) == [false, true])
+        // The presence of a validated session is told, not that of an open one.
+        #expect(
+            board.history(of: try row(eleveB, in: board), except: 3).map(\.word) == ["Présent", "Présent"])
+        #expect(board.history(of: try row(eleveB, in: board), except: 0).map(\.session.number) == [2])
+    }
+
+    @Test func theHistoryTellsWhereTheStudentWasNotInTheSession() throws {
+        try store.validate(sessions[0])
+        let late = try #require(try store.addStudents(["Élève D"], to: classe).first)
+        let board = try snapshot()
+
+        #expect(board.history(of: try row(late, in: board), except: 2).map(\.word) == ["Non inscrit"])
     }
 
     // MARK: The two buttons

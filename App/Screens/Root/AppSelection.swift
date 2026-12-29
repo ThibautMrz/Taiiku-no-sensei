@@ -19,6 +19,11 @@ enum SidebarItem: Hashable {
     /// Like that of the session, this choice holds until the next day.
     private(set) var sequence = DayChoice()
     var session = DayChoice()
+    /// The student of the inspector.
+    var student = DayChoice()
+    /// On a narrow screen: all the sessions side by side, instead of the list of
+    /// one day.
+    var showsTable = false
     private var home = HomeChoice()
 
     /// What was picked at home, for the day of the choice only.
@@ -42,7 +47,10 @@ enum SidebarItem: Hashable {
 
     /// Keeps the picked session only when the sequence is the one already shown.
     func pickSequence(_ id: UUID, shown: UUID?, today: Date) {
-        if id != shown { session = DayChoice() }
+        if id != shown {
+            session = DayChoice()
+            student = DayChoice()
+        }
         sequence = DayChoice(id, on: today)
     }
 
@@ -51,6 +59,8 @@ enum SidebarItem: Hashable {
         selectOwner(ownerID)
         sequence = DayChoice(sequenceID, on: today)
         session = DayChoice(id, on: today)
+        student = DayChoice()
+        showsTable = false
         section = .classes
     }
 
@@ -63,6 +73,7 @@ enum SidebarItem: Hashable {
     private func forgetBoardChoices() {
         sequence = DayChoice()
         session = DayChoice()
+        student = DayChoice()
     }
 
     // MARK: Home
