@@ -248,6 +248,55 @@ struct BoardSnapshotTests {
         #expect(board.counts(at: 1).present == 4)
     }
 
+    /// An archived student and one removed from a group stay in the rows for their
+    /// records, but nobody expects them in a session still to validate.
+    @Test func aStudentWhoLeftIsNotCountedInADraft() throws {
+        let group = database.group("Natation", students: [eleveA, eleveC])
+        let swimming = try database.sequence(
+            "Natation", owner: .group(group), dates: [database.day(9, 8), database.day(9, 15)])
+        let inGroup = swimming.sessionsByDate
+        try store.validate(sessions[0])
+        try store.validate(inGroup[0])
+        try store.setArchived(true, for: eleveB)
+        group.students = [eleveA]
+        try context.save()
+
+        let board = try snapshot()
+        #expect(board.rows.count == 3)
+        #expect(board.counts(at: 0).present == 3)
+        #expect(board.counts(at: 1).present == 2)
+        #expect(try row(eleveB, in: board).cells.map(\.mark) == [AttendanceMark(), nil, nil, nil])
+        #expect(store.mark(for: eleveB, in: sessions[1]) == nil)
+        // The sessions held without them are not told one by one.
+        #expect(board.history(of: try row(eleveB, in: board), except: 1).map(\.word) == ["Présent"])
+
+        let swim = BoardSnapshot(sequence: swimming, store: store, today: try database.day(9, 15))
+        #expect(swim.rows.count == 2)
+        #expect(swim.counts(at: 0).present == 2)
+        #expect(swim.counts(at: 1).present == 1)
+        #expect(store.mark(for: eleveC, in: inGroup[1]) == nil)
+
+        // The number stays the same once the session is validated.
+        try store.validate(sessions[1])
+        #expect(try snapshot().counts(at: 1).present == 2)
+    }
+
+    @Test func aStudentWhoLeftCanStillBeMarkedInADraft() throws {
+        try store.validate(sessions[0])
+        try store.setArchived(true, for: eleveB)
+
+        try store.toggleAbsence(for: eleveB, in: sessions[1])
+        #expect(store.mark(for: eleveB, in: sessions[1])?.status == .absent)
+        #expect(try snapshot().counts(at: 1).absent == 1)
+        try store.toggleAbsence(for: eleveB, in: sessions[1])
+        #expect(store.mark(for: eleveB, in: sessions[1]) == nil)
+        // "Present" is really written: nothing else would tell it.
+        try store.setStatus(.absent, for: eleveB, in: sessions[1])
+        try store.setStatus(.present, for: eleveB, in: sessions[1])
+        #expect(store.mark(for: eleveB, in: sessions[1]) == AttendanceMark())
+        #expect(try snapshot().counts(at: 1).present == 3)
+    }
+
     // MARK: The other sessions of a student
 
     @Test func theHistoryStartsWithTheMostRecent() throws {
@@ -374,6 +423,68 @@ struct BoardSnapshotTests {
         try store.toggleAbsence(for: late, in: sessions[0])
 
         #expect(store.mark(for: late, in: sessions[0]) == AttendanceMark())
+    }
+
+    // MARK: A state chosen in the inspector or with the long press
+
+    @Test func absentCorrectedWithPresentFollowsALaterExemption() throws {
+        // One corrected before the validation, the other after.
+        try store.setStatus(.absent, for: eleveA, in: sessions[0])
+        try store.setStatus(.present, for: eleveA, in: sessions[0])
+        #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 0)
+        try store.validate(sessions[0])
+        try store.toggleAbsence(for: eleveB, in: sessions[0])
+        try store.setStatus(.present, for: eleveB, in: sessions[0])
+        // Already present: choosing it again writes nothing by hand.
+        try store.setStatus(.present, for: eleveC, in: sessions[0])
+        #expect(sessions[0].attendances?.count == 3)
+        for student in [eleveA, eleveB, eleveC] { try exempt(student, sessions[0]) }
+
+        for student in [eleveA, eleveB, eleveC] {
+            #expect(try row(student, in: snapshot()).cells[0].text == "D")
+            #expect(store.totals(for: student, in: sequence).exemptions == 1)
+        }
+    }
+
+    @Test func presentOnADayOfExemptionStaysAMarkByHand() throws {
+        try exempt(eleveA, sessions[0])
+        try store.setStatus(.present, for: eleveA, in: sessions[0])
+        try store.validate(sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+
+        // Back to the exemption: it follows it again.
+        try store.setStatus(.exempt, for: eleveA, in: sessions[0])
+        try store.delete(try #require(eleveA.exemptions?.first))
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark())
+        #expect(store.totals(for: eleveA, in: sequence).exemptions == 0)
+    }
+
+    @Test func aChosenStateKeepsTheForgottenKit() throws {
+        try store.toggleKit(for: eleveA, in: sessions[0])
+        try store.setStatus(.exempt, for: eleveA, in: sessions[0])
+        #expect(
+            store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(status: .exempt, forgotKit: true))
+        try store.setStatus(.present, for: eleveA, in: sessions[0])
+        #expect(store.mark(for: eleveA, in: sessions[0]) == AttendanceMark(forgotKit: true))
+    }
+
+    /// A wrong long press on "–" can be undone.
+    @Test func aStateChosenForAStudentWhoWasNotThereCanBeUndone() throws {
+        try store.validate(sessions[0])
+        let late = try #require(try store.addStudents(["Élève D"], to: classe).first)
+
+        try store.setStatus(.absent, for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0])?.status == .absent)
+        try store.toggleAbsence(for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == nil)
+
+        // "Present" adds them for good, until the kit is tapped twice.
+        try store.setStatus(.present, for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == AttendanceMark())
+        try store.toggleKit(for: late, in: sessions[0])
+        try store.toggleKit(for: late, in: sessions[0])
+        #expect(store.mark(for: late, in: sessions[0]) == nil)
+        #expect(sessions[0].attendances?.count == 3)
     }
 
     // MARK: The mark before "Absent"

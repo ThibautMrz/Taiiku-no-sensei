@@ -41,7 +41,7 @@ struct BoardSnapshot: Equatable, Sendable {
 
     /// One student in one session.
     struct Cell: Equatable, Sendable {
-        /// Nil when the student was not in the session.
+        /// Nil when the student was not in the session, or left before it.
         let mark: AttendanceMark?
         let isValidated: Bool
 
@@ -108,10 +108,12 @@ struct BoardSnapshot: Equatable, Sendable {
         rows = store.rows(for: sequence).map { student in
             let studentID = student.id
             let exemptions = store.exemptionRanges(of: student)
+            let isExpected = store.isExpected(student, in: sequence)
             let cells = ordered.indices.map { index in
                 Cell(
                     mark: store.mark(
-                        of: records[index][studentID], in: ordered[index], exemptions: exemptions),
+                        of: records[index][studentID], in: ordered[index], exemptions: exemptions,
+                        isExpected: isExpected),
                     isValidated: ordered[index].isValidated)
             }
             let totals = AttendanceTotals(
@@ -138,11 +140,13 @@ struct BoardSnapshot: Equatable, Sendable {
     }
 
     /// The other sessions of a student, from the most recent. An open session is
-    /// left out until something is noted in it: nobody is present there yet.
+    /// left out until something is noted in it: nobody is present there yet, and a
+    /// student who left is not expected there.
     func history(of row: Row, except index: Int) -> [Past] {
         sessions.indices.reversed().compactMap { other in
             let cell = row.cells[other]
-            guard other != index, !cell.text.isEmpty else { return nil }
+            guard other != index, !cell.text.isEmpty, cell.isValidated || cell.mark != nil
+            else { return nil }
             return Past(session: sessions[other], cell: cell)
         }
     }

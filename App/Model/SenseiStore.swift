@@ -101,20 +101,29 @@ enum StoreError: Error, Equatable {
 
     // MARK: Attendance
 
-    /// The mark to show, or nil when the session was validated without this student.
+    /// The mark to show. Nil when the session was validated without this student, or
+    /// when it is still open and the student has left the class or the group.
     func mark(for student: Student, in session: ClassSession) -> AttendanceMark? {
-        mark(of: record(for: student, in: session), in: session, exemptions: exemptionRanges(of: student))
+        mark(
+            of: record(for: student, in: session), in: session, exemptions: exemptionRanges(of: student),
+            isExpected: isExpected(student, in: session.sequence))
     }
 
     /// The same rule for a caller that already has the record of the student in
-    /// this session and the exemptions of the student.
+    /// this session and the exemptions of the student. `isExpected` counts only
+    /// without a record.
     func mark(
-        of record: Attendance?, in session: ClassSession, exemptions: [DayRange]
+        of record: Attendance?, in session: ClassSession, exemptions: [DayRange], isExpected: Bool
     ) -> AttendanceMark? {
         if let record, record.isManual { return record.mark }
-        if record == nil && session.isValidated { return nil }
+        if record == nil && (session.isValidated || !isExpected) { return nil }
         // Computed at each read, so that a later change of exemption applies.
         return SenseiCore.defaultMark(on: session.date, exemptions: exemptions, calendar: calendar)
+    }
+
+    /// Those the validation records: the active students of the class or group.
+    func isExpected(_ student: Student, in sequence: TeachingSequence?) -> Bool {
+        !student.isArchived && (sequence?.owner?.students ?? []).contains { $0.id == student.id }
     }
 
     func exemptionRanges(of student: Student) -> [DayRange] {
@@ -124,6 +133,18 @@ enum StoreError: Error, Equatable {
     /// Sets a mark by hand: a later change of exemption leaves it as it is.
     func setMark(_ mark: AttendanceMark, for student: Student, in session: ClassSession) throws {
         try write(mark, isManual: true, isLateAddition: false, for: student, in: session)
+    }
+
+    /// The state chosen by the teacher, with the kit as it was. One that the app
+    /// would show by itself is not kept as a mark by hand, so that a later change
+    /// of exemption applies.
+    func setStatus(_ status: AttendanceStatus, for student: Student, in session: ClassSession) throws {
+        let new = (mark(for: student, in: session) ?? AttendanceMark()).withStatus(status)
+        if new == markWithoutTaps(for: student, in: session) {
+            try undoMark(for: student, in: session)
+        } else {
+            try writeTap(new, for: student, in: session)
+        }
     }
 
     /// Marks the student absent. A student already absent gets back the mark they
@@ -213,7 +234,7 @@ enum StoreError: Error, Equatable {
             guard let session = record.session,
                 sequence == nil || session.sequence?.id == sequence?.id,
                 year == nil || schoolYear(of: session.date, calendar: calendar) == year,
-                let mark = mark(of: record, in: session, exemptions: ranges)
+                let mark = mark(of: record, in: session, exemptions: ranges, isExpected: true)
             else { return nil }
             return AttendanceEntry(mark: mark, isValidated: session.isValidated)
         }
@@ -356,6 +377,15 @@ enum StoreError: Error, Equatable {
                 record.session = session
             }
         }
+    }
+
+    /// What `undoMark` would leave.
+    private func markWithoutTaps(for student: Student, in session: ClassSession) -> AttendanceMark? {
+        let wasThere =
+            session.isValidated
+            ? record(for: student, in: session).map { !$0.isLateAddition } ?? false
+            : isExpected(student, in: session.sequence)
+        return wasThere ? defaultMark(for: student, in: session) : nil
     }
 
     private func write(

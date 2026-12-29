@@ -115,7 +115,7 @@ struct StudentCardSnapshot: Equatable, Sendable {
         let ranges = store.exemptionRanges(of: student)
         let entries = (student.attendances ?? []).compactMap { record -> Entry? in
             guard let session = record.session, session.isValidated, let sequence = session.sequence,
-                let mark = store.mark(of: record, in: session, exemptions: ranges)
+                let mark = store.mark(of: record, in: session, exemptions: ranges, isExpected: true)
             else { return nil }
             return Entry(
                 recordID: record.id, session: session, mark: mark, sequence: sequence,

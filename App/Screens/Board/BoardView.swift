@@ -524,8 +524,7 @@ private struct BoardContentView: View {
             setStatus: { status, studentID, sessionID in
                 chooseStudent(studentID)
                 change(studentID, sessionID) { student, session in
-                    let mark = store.mark(for: student, in: session) ?? AttendanceMark()
-                    try store.setMark(mark.withStatus(status), for: student, in: session)
+                    try store.setStatus(status, for: student, in: session)
                     // Chosen by hand: a tap on "Absent" no longer has anything to give back.
                     markMemory.forget(studentID, in: sessionID)
                 }
