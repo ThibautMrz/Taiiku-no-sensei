@@ -21,16 +21,24 @@ public enum CSVError: Error, Equatable {
     case unreadable, empty, tooManyRows
 }
 
-/// The columns holding the names, by index.
+/// The columns holding the names, by index. A fallback is read in the rows where its
+/// column is blank, and goes when that column is chosen again.
 public struct CSVNameColumns: Equatable, Sendable {
-    public var lastName: Int?
-    public var firstName: Int?
+    public var lastName: Int? { didSet { lastNameFallback = nil } }
+    public var firstName: Int? { didSet { firstNameFallback = nil } }
     public var fullName: Int?
+    public private(set) var lastNameFallback: Int?
+    public private(set) var firstNameFallback: Int?
 
-    public init(lastName: Int? = nil, firstName: Int? = nil, fullName: Int? = nil) {
+    public init(
+        lastName: Int? = nil, firstName: Int? = nil, fullName: Int? = nil,
+        lastNameFallback: Int? = nil, firstNameFallback: Int? = nil
+    ) {
         self.lastName = lastName
         self.firstName = firstName
         self.fullName = fullName
+        self.lastNameFallback = lastNameFallback
+        self.firstNameFallback = firstNameFallback
     }
 }
 
@@ -63,23 +71,33 @@ public func readCSV(_ data: Data) throws -> CSVTable {
 public func guessNameColumns(_ table: CSVTable) -> CSVNameColumns {
     if let header = table.header {
         let titles = header.map(foldTitle)
-        // A usual name is often filled only when it is another one: the column with
-        // the most names comes first, then the name used in class.
-        func best(_ known: Set<String>, usual: Set<String>, birth: Set<String> = []) -> Int? {
-            func rank(_ column: Int) -> (Int, Int, Int) {
-                let filled = table.rows.count { !fold($0[column]).isEmpty }
-                let title = titles[column]
-                return (filled, usual.contains(title) ? 2 : birth.contains(title) ? 0 : 1, -column)
+        /// The name used in class first, that of birth last. The next one replaces it
+        /// in the rows where it is blank; not one of the same kind, which can be a parent's.
+        func best(_ known: Set<String>, usual: Set<String>, birth: Set<String> = []) -> (Int?, fallback: Int?) {
+            func rank(_ column: Int) -> Int {
+                usual.contains(titles[column]) ? 0 : birth.contains(titles[column]) ? 2 : 1
             }
-            return titles.indices.filter { known.contains(titles[$0]) }.max { rank($0) < rank($1) }
+            let columns = titles.indices.filter { known.contains(titles[$0]) }
+            guard let first = columns.min(by: { (rank($0), $0) < (rank($1), $1) }) else { return (nil, nil) }
+            let others = columns.filter { rank($0) > rank(first) }
+            return (first, others.min { (rank($0), $0) < (rank($1), $1) })
         }
-        let last = best(lastNameTitles, usual: ["nom d'usage", "nom usuel"], birth: ["nom de naissance"])
-        let first = best(firstNameTitles, usual: ["prenom usuel", "prenom d'usage"])
+        let (last, lastFallback) = best(
+            lastNameTitles, usual: ["nom d'usage", "nom usuel"], birth: ["nom de naissance"])
+        let (first, firstFallback) = best(firstNameTitles, usual: ["prenom usuel", "prenom d'usage"])
         let full = titles.firstIndex { fullNameTitles.contains($0) }
-        if let last, let first { return CSVNameColumns(lastName: last, firstName: first) }
+        if let last, let first {
+            return CSVNameColumns(
+                lastName: last, firstName: first, lastNameFallback: lastFallback, firstNameFallback: firstFallback)
+        }
+        if full == nil, let last, let lastFallback {
+            return CSVNameColumns(lastName: last, lastNameFallback: lastFallback)
+        }
         if let column = full ?? last { return CSVNameColumns(fullName: column) }
         if let first {
-            return CSVNameColumns(lastName: nameLikeColumns(table).first { $0 != first }, firstName: first)
+            return CSVNameColumns(
+                lastName: nameLikeColumns(table).first { !firstNameTitles.contains(titles[$0]) },
+                firstName: first, firstNameFallback: firstFallback)
         }
     }
 
@@ -108,14 +126,22 @@ public func columnTitles(_ table: CSVTable) -> [String] {
 
 /// The names to add, "LAST First" as Pronote prints them, in the order of the file. Namesakes are kept.
 public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String] {
-    let indices = columns.fullName.map { [$0] } ?? [columns.lastName, columns.firstName].compactMap { $0 }
-    return table.rows.compactMap { row in
-        // "EXEMPLE, Zoé" is a last name then a first name.
-        let name = indices.filter(row.indices.contains).map { row[$0] }.joined(separator: " ")
-            .replacing(",", with: " ")
-        // A cell may hold line breaks; the rest is cleaned like a pasted line.
-        return parseStudentNames(name.split(whereSeparator: \.isNewline).joined(separator: " ")).first
+    let parts: [(column: Int?, fallback: Int?)] =
+        columns.fullName.map { [($0, nil)] }
+        ?? [(columns.lastName, columns.lastNameFallback), (columns.firstName, columns.firstNameFallback)]
+    let lines = table.rows.map { row in
+        func cell(_ column: Int?) -> String {
+            guard let column, row.indices.contains(column) else { return "" }
+            // A cell may hold line breaks; "EXEMPLE, Zoé" is a last name then a first name.
+            return row[column].replacing(",", with: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        return parts.map { part in
+            let name = cell(part.column)
+            return name.isEmpty ? cell(part.fallback) : name
+        }.joined(separator: " ")
     }
+    // The rest is cleaned like a pasted list.
+    return parseStudentNames(lines.joined(separator: "\n"))
 }
 
 // MARK: - Encoding

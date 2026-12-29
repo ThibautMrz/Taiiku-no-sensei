@@ -209,19 +209,56 @@ func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throw
 func prefersTheUsualName(header: String) throws {
     let csv = try table(header + "\nExemple;Modèle;Alice\n")
     let usual = try #require(csv.header?.firstIndex { $0.hasPrefix("Nom d'usage") || $0 == "Nom usuel" })
-    #expect(guessNameColumns(csv) == CSVNameColumns(lastName: usual, firstName: 2))
+    #expect(
+        guessNameColumns(csv) == CSVNameColumns(lastName: usual, firstName: 2, lastNameFallback: 1 - usual))
 }
 
 @Test func prefersTheUsualFirstNameAndTheNameToThatOfBirth() throws {
     #expect(
         guessNameColumns(try table("Nom de naissance;Nom;Prénom;Prénom usuel\nTest;Exemple;Alice;Ali\n"))
-            == CSVNameColumns(lastName: 1, firstName: 3))
+            == CSVNameColumns(lastName: 1, firstName: 3, lastNameFallback: 0, firstNameFallback: 2))
 }
 
-/// Many files fill the usual name only when it is another one.
-@Test func aUsualNameLeftBlankIsNotPreferred() throws {
-    let text = "Nom de naissance;Nom d'usage;Prénom\nExemple;;Alice\nModèle;Test;Bruno\n"
-    #expect(try names(text) == ["Exemple Alice", "Modèle Bruno"])
+/// Many files fill the usual name only when it is another one. Each row then
+/// takes its own: no line decides for the class.
+@Test(arguments: [
+    // Filled only when it is another one.
+    ("Exemple;;Alice\nModèle;Test;Bruno\nEssai; ;Chloé", ["Exemple Alice", "Test Bruno", "Essai Chloé"]),
+    // One blank cell.
+    ("Exemple;Usage;Alice\nModèle;Test;Bruno\nEssai;;Chloé", ["Usage Alice", "Test Bruno", "Essai Chloé"]),
+    // A line under the list.
+    ("Exemple;Usage;Alice\nModèle;Test;Bruno\nTotal;;", ["Usage Alice", "Test Bruno", "Total"]),
+])
+func aBlankUsualNameIsReplacedInItsRowOnly(rows: String, expected: [String]) throws {
+    #expect(try names("Nom de naissance;Nom d'usage;Prénom\n" + rows + "\n") == expected)
+}
+
+@Test func aBlankUsualFirstNameIsReplacedInItsRowOnly() throws {
+    let text = "Nom;Prénom;Prénom usuel\nExemple;Alice;\nModèle;Bruno;Nono\n"
+    #expect(try names(text) == ["Exemple Alice", "Modèle Nono"])
+}
+
+/// Without a first name column too.
+@Test func aBlankUsualNameAloneIsReplacedInItsRow() throws {
+    #expect(try names("Nom;Nom d'usage\nExemple Alice;\nModèle Bruno;Test Bruno\n") == ["Exemple Alice", "Test Bruno"])
+    // The other first name is not a last name.
+    #expect(try names("Prénom;Prénom usuel;Identité\nAlice;;Exemple\nBruno;Nono;Modèle\n") == ["Exemple Alice", "Modèle Nono"])
+}
+
+/// Two columns with the same title can be those of a parent.
+@Test func aSecondColumnOfTheSameKindReplacesNothing() throws {
+    #expect(try names("Nom;Prénom;Nom;Prénom\nExemple;;Modèle;Bruno\n") == ["Exemple"])
+}
+
+@Test func aColumnChosenByHandIsTheOnlyOneRead() throws {
+    let csv = try table("Nom de naissance;Nom d'usage;Prénom;Prénom usuel\nExemple;;Alice;\nModèle;Test;Bruno;Nono\n")
+    var columns = guessNameColumns(csv)
+    #expect(studentNames(in: csv, columns: columns) == ["Exemple Alice", "Test Nono"])
+    columns.lastName = 1
+    #expect(columns == CSVNameColumns(lastName: 1, firstName: 3, firstNameFallback: 2))
+    columns.firstName = 3
+    #expect(columns == CSVNameColumns(lastName: 1, firstName: 3))
+    #expect(studentNames(in: csv, columns: columns) == ["Test Nono"])
 }
 
 /// Alone, a first name would lose the last one.

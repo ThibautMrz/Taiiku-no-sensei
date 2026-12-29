@@ -93,11 +93,14 @@ private func unorderedKey(_ name: String) -> String {
     nameKey(name.replacing(",", with: " ")).split(separator: " ").sorted().joined(separator: " ")
 }
 
-/// A digit, or a first word such as "Total" or the rest of "28 élèves": the line of a count, not a student.
+/// A digit, or a first word such as "Total" or "Filles", what is left of "15 Filles Dispensées":
+/// the line of a count, not a student.
 private func isUnlikelyName(_ name: String) -> Bool {
     let first = nameKey(name).prefix(while: \.isLetter)
     return name.contains(where: \.isNumber)
-        || ["total", "totaux", "effectif", "effectifs", "nombre", "eleves"].contains(first)
+        || [
+            "total", "totaux", "effectif", "effectifs", "nombre", "eleves", "fille", "filles", "garcon", "garcons",
+        ].contains(first)
 }
 
 /// `choices` holds what was decided by hand: true to add, false to leave out.

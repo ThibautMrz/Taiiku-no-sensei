@@ -59,6 +59,7 @@ private func texts(_ names: [String], inClass: [String] = [], archived: [String]
 
 @Test(arguments: ["Total 2", "TOTAL", "Total : deux", "Effectif", "Effectifs", "nombre d'élèves", "28 élèves", "6A", "Élève 4",
     "15 filles", "13 garçons", "1 élève", "2 dispensés", "15 Filles", "28 Élèves Présents",
+    "15 Filles Dispensées", "12 Garçons Inaptes", "1 Fille Dispensée", "1 Garçon Inapte", "Filles : quinze",
 ])
 func aLineThatIsNotANameIsLeftOutUnlessChosen(line: String) {
     let list = importedNames(parseStudentNames(line), inClass: [], archived: [])

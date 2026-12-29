@@ -38,6 +38,17 @@ import Testing
   #expect(parseStudentNames("15 filles\n1 élève\n15 Filles et garçons") == ["15 filles", "1 élève", "15 Filles et garçons"])
 }
 
+@Test func stripsTheNumbersOfAListInOrder() {
+    #expect(parseStudentNames("1 Dupont\n2 Zoé\n3 Élève C") == ["Dupont", "Zoé", "Élève C"])
+    // Under the list or above it, a count keeps its number.
+    #expect(
+        parseStudentNames("Classe\n1 Dupont\n2 Zoé\n5 Exemple\n2 Dispensés\n9 absents")
+            == ["Classe", "Dupont", "Zoé", "Exemple", "2 Dispensés", "9 absents"])
+    // Counts alone, or a few numbers among names, are not such a list.
+    #expect(parseStudentNames("15 Filles\n13 Garçons") == ["15 Filles", "13 Garçons"])
+    #expect(parseStudentNames("Zoé\nLéa\n1 Dupont\n2 Exemple") == ["Zoé", "Léa", "1 Dupont", "2 Exemple"])
+}
+
 // MARK: Search
 
 @Test(arguments: [
