@@ -255,10 +255,13 @@ final class RosterTests: UITestCase {
         capture("classe-import-a-verifier-\(suffix)")
     }
 
-    /// The lines of a form are made only once they come near the screen.
-    private func scrollTo(_ button: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(button.exists, "\(button) is missing")
+    /// The lines of the import are made only once they come near the screen, and
+    /// the button at the bottom covers those that pass under it.
+    private func scrollTo(_ line: XCUIElement, in app: XCUIApplication) {
+        let bottom = app.buttons["import-confirm"].frame.minY
+        func isInView() -> Bool { line.exists && line.isHittable && line.frame.maxY <= bottom }
+        for _ in 0..<8 where !isInView() { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(isInView(), "\(line) is missing")
     }
 
     // MARK: Classes and groups

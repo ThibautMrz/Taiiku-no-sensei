@@ -38,7 +38,7 @@ struct RosterListView: View {
                     Section {
                         ForEach(listed) { row($0) }
                     } header: {
-                        Text(summary(count: listed.count)).textCase(nil)
+                        Text(summary(count: listed.count)).textCase(nil).foregroundStyle(Theme.quietText.color)
                     }
                 }
             }
@@ -111,7 +111,7 @@ struct RosterListView: View {
             .accessibilityIdentifier("student-\(student.fullName)")
             if case .group = owner {
                 Text(student.schoolClass?.name ?? "")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietText.color)
             } else {
                 actions(for: student)
             }

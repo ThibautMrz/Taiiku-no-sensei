@@ -103,6 +103,7 @@ struct StudentImportView: View {
                     if target == nil { Text("Choisir").tag(UUID?.none) }
                     ForEach(classes) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
+                .tint(Theme.link.text.color)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("import-class")
                 // What is shown is also what is chosen.
@@ -388,7 +389,6 @@ struct StudentImportView: View {
     private func addButton(_ names: [String], to target: SchoolClass?) -> some View {
         let isReady = target != nil && !names.isEmpty
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius)
-        // The prominent style of the system is almost invisible once disabled.
         return Button {
             if let target { save(names, to: target) }
         } label: {
@@ -400,7 +400,7 @@ struct StudentImportView: View {
                 .background(isReady ? Theme.filledButton.color : Color(uiColor: .systemFill), in: shape)
                 .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ReadableButtonStyle())
         .disabled(!isReady)
         .accessibilityIdentifier("import-confirm")
         .padding(.horizontal, Theme.margin)
@@ -413,5 +413,13 @@ struct StudentImportView: View {
             _ = try SenseiStore(context: context).addStudents(names, to: target)
         }
         if saved { dismiss() }
+    }
+}
+
+/// The styles of the system fade a disabled button: its text, which tells what is
+/// missing, could no longer be read.
+private struct ReadableButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

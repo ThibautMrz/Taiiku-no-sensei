@@ -222,7 +222,7 @@ struct ClassListView: View {
             layout {
                 if !isLarge {
                     SymbolCircle(
-                        systemName: line.isGroup ? "person.2" : "person.3",
+                        systemName: line.isGroup ? "person.2" : "figure.run",
                         colors: line.isGroup ? Theme.exempt : Theme.link)
                 }
                 texts(line.name, detail: line.detail.replacingOccurrences(of: "Séance ", with: "Séance\u{00A0}"))
