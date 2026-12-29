@@ -349,6 +349,7 @@ struct StudentCardView: View {
             } label: {
                 Label("Ajouter une dispense", systemImage: "plus")
                     .foregroundStyle(Theme.link.text.color)
+                    .padding(.vertical, 4)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -383,7 +384,7 @@ struct StudentCardView: View {
             } label: {
                 Image(systemName: "trash")
                     .foregroundStyle(Theme.absent.text.color)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: 48, minHeight: 48)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Supprimer la dispense \(exemption.words)")
@@ -395,6 +396,7 @@ struct StudentCardView: View {
     private func empty(_ sentence: String, id: String) -> some View {
         Text(sentence)
             .foregroundStyle(Theme.quietText.color)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityIdentifier(id)
     }

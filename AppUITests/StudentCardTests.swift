@@ -145,7 +145,8 @@ final class StudentCardTests: UITestCase {
         for _ in 0..<4 where !app.buttons["scope-sequence"].isHittable { app.swipeDown() }
 
         tap(app.buttons["scope-sequence"])
-        let menu = app.buttons["sequence-menu"]
+        // The menu and the button inside it have the same identifier.
+        let menu = app.buttons["sequence-menu"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         XCTAssertTrue(menu.label.contains("Badminton"), menu.label)
         XCTAssertEqual(element("sequence-absences", in: app).label, "Absences : 2")

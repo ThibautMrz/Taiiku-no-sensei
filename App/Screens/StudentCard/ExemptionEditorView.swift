@@ -68,6 +68,7 @@ struct ExemptionEditorView: View {
                 Section { notes }
                 if let range { sessions(in: range) }
             }
+            .listSectionSpacing(.compact)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -146,9 +147,14 @@ struct ExemptionEditorView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.quietText.color)
                 if session.keepsCorrection {
-                    Label("Correction gardée", systemImage: "hand.raised")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.forgottenKit.text.color)
+                    // Not a Label: in a list, its symbol takes a wide column.
+                    HStack(spacing: 6) {
+                        Image(systemName: "hand.raised")
+                        Text("Correction gardée")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.forgottenKit.text.color)
+                    .padding(.top, 2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,16 +173,21 @@ struct ExemptionEditorView: View {
 
     /// Always on screen, whatever the number of sessions.
     private func saveButton(_ range: DayRange?) -> some View {
-        Button {
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius)
+        // The prominent style of the system is almost invisible once disabled.
+        return Button {
             if let range { save(range) }
         } label: {
-            Text("Enregistrer la dispense")
+            Text(typeSize.isAccessibilitySize ? "Enregistrer" : "Enregistrer la dispense")
                 .fontWeight(.semibold)
-                .frame(maxWidth: .infinity, minHeight: 32)
+                .foregroundStyle(range == nil ? Theme.quietText.color : Color.white)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(
+                    range == nil ? Color(uiColor: .systemFill) : Theme.filledButton.color, in: shape)
+                .contentShape(shape)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Theme.filledButton.color)
-        .controlSize(.large)
+        .buttonStyle(.plain)
         .disabled(range == nil)
         .accessibilityIdentifier("save-exemption")
         .padding(.horizontal, Theme.margin)
