@@ -54,6 +54,7 @@ struct RestoreCheckView: View {
                 ForEach(rows) { line($0) }
             } footer: {
                 Text("Les classes, les groupes et les élèves archivés sont comptés.")
+                    .foregroundStyle(Theme.quietText.color)
             }
             Section {
                 Text("La restauration remplace toutes les données actuelles.")

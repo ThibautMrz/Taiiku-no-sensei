@@ -146,7 +146,9 @@ struct ClassTabsView: View {
                 Text(
                     classes.isEmpty
                         ? "Crée ta première classe pour commencer."
-                        : "Tes classes sont dans les archives.")
+                        : "Tes classes sont dans les archives."
+                )
+                .foregroundStyle(Theme.quietText.color)
             } actions: {
                 Button("Créer une classe") { open(.newClass) }
                     .buttonStyle(.borderedProminent)

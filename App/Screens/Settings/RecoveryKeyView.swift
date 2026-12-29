@@ -54,6 +54,7 @@ struct RecoveryKeyView: View {
                     .accessibilityIdentifier("key-advice")
                     if isCopied {
                         Text("Elle reste \(Self.minutesInPasteboard) minutes dans le presse-papiers.")
+                            .foregroundStyle(Theme.quietText.color)
                     }
                 }
             }
@@ -108,6 +109,7 @@ struct RecoveryKeyView: View {
             if let activity { ProgressView(activity) }
         } header: {
             Text("Note la clé, puis tape son dernier groupe de 4 caractères").textCase(nil)
+                .foregroundStyle(Theme.quietText.color)
         }
     }
 
@@ -166,11 +168,14 @@ struct RecoveryKeyEntryView: View {
                 if let problem { KeyError(problem.message) }
                 if isOpening { ProgressView("Contrôle du fichier…") }
             } header: {
-                Text(reason).textCase(nil).accessibilityIdentifier("key-reason")
+                Text(reason).textCase(nil)
+                    .foregroundStyle(Theme.quietText.color).accessibilityIdentifier("key-reason")
             } footer: {
                 Text(
                     "Tape ou colle la clé de récupération de l'appareil qui a créé le fichier. "
-                        + "Les tirets et les majuscules ne comptent pas.")
+                        + "Les tirets et les majuscules ne comptent pas."
+                )
+                .foregroundStyle(Theme.quietText.color)
             }
         }
         .navigationTitle("Clé du fichier")

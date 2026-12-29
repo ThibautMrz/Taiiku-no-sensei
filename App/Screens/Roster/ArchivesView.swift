@@ -18,7 +18,8 @@ struct ArchivesView: View {
                 if archives.isEmpty {
                     ContentUnavailableView(
                         "Aucune archive", systemImage: "tray",
-                        description: Text("Les classes, groupes et élèves archivés apparaissent ici."))
+                        description: Text("Les classes, groupes et élèves archivés apparaissent ici.")
+                            .foregroundStyle(Theme.quietText.color))
                 } else {
                     List {
                         ArchivesSections(archives: archives, saveFailed: $saveFailed) { shownStudent = $0 }

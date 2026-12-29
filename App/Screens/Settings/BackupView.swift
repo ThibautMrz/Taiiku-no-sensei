@@ -170,7 +170,9 @@ struct BackupView: View {
                 hasData
                     ? "Un seul fichier chiffré garde les classes, les groupes, les séquences et le suivi. "
                         + "Sur un autre appareil, il s'ouvre avec la clé de récupération."
-                    : "Il n'y a encore rien à sauvegarder.")
+                    : "Il n'y a encore rien à sauvegarder."
+            )
+            .foregroundStyle(Theme.quietText.color)
         }
     }
 
@@ -180,6 +182,7 @@ struct BackupView: View {
                 .disabled(activity != nil)
         } footer: {
             Text("Choisis un fichier de sauvegarde. L'appli le contrôle avant de remplacer les données.")
+                .foregroundStyle(Theme.quietText.color)
         }
     }
 

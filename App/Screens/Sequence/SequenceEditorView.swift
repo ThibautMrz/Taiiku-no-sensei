@@ -96,7 +96,7 @@ struct SequenceEditorView: View {
                 }
             }
         } header: {
-            Text("Une séance par semaine").textCase(nil)
+            Text("Une séance par semaine").textCase(nil).foregroundStyle(Theme.quietText.color)
         }
     }
 

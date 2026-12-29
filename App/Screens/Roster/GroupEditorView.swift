@@ -62,6 +62,7 @@ struct GroupEditorView: View {
                             ? "Aucun élève. Ajoute d'abord des élèves à une classe."
                             : "\(studentCount(selection.count)) dans ce groupe"
                     )
+                    .foregroundStyle(Theme.quietText.color)
                     .accessibilityIdentifier("member-count")
                 }
                 ForEach(listed) { section in
@@ -73,6 +74,7 @@ struct GroupEditorView: View {
                                 ? "\(section.schoolClass.name) (archivée)" : section.schoolClass.name
                         )
                         .textCase(nil)
+                        .foregroundStyle(Theme.quietText.color)
                     }
                 }
             }

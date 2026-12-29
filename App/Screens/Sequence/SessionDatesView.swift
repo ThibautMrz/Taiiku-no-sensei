@@ -39,6 +39,7 @@ struct SessionDatesView: View {
                 }
             } footer: {
                 Text("Les changements de dates sont enregistrés aussitôt.")
+                    .foregroundStyle(Theme.quietText.color)
             }
             Section {
                 Button {

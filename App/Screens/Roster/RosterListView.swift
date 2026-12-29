@@ -38,7 +38,8 @@ struct RosterListView: View {
                     Section {
                         ForEach(listed) { row($0) }
                     } header: {
-                        Text(summary(count: listed.count)).textCase(nil).foregroundStyle(Theme.quietText.color)
+                        Text(summary(count: listed.count)).textCase(nil)
+                            .foregroundStyle(Theme.quietText.color)
                     }
                 }
             }
@@ -54,6 +55,7 @@ struct RosterListView: View {
                 Label("Aucun élève", systemImage: "person.3")
             } description: {
                 Text("Ajoute une liste de noms ou les élèves un par un.")
+                    .foregroundStyle(Theme.quietText.color)
             } actions: {
                 Button("Ajouter une liste") { open(.importStudents(schoolClass)) }
                     .buttonStyle(.borderedProminent)
@@ -73,7 +75,7 @@ struct RosterListView: View {
             ContentUnavailableView {
                 Label("Aucun élève", systemImage: "person.3")
             } description: {
-                Text("Choisis les élèves de ce groupe.")
+                Text("Choisis les élèves de ce groupe.").foregroundStyle(Theme.quietText.color)
             } actions: {
                 Button("Choisir les élèves") { open(.editGroup(group)) }
                     .buttonStyle(.borderedProminent)

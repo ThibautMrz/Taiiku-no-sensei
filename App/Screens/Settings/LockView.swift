@@ -27,7 +27,9 @@ struct LockView: View {
                 } footer: {
                     Text(
                         "L'appli se verrouille quand tu la quittes. Elle s'ouvre avec Face ID, Touch ID "
-                            + "ou le code de l'appareil. Pour tes sauvegardes, garde ta clé de récupération.")
+                            + "ou le code de l'appareil. Pour tes sauvegardes, garde ta clé de récupération."
+                    )
+                    .foregroundStyle(Theme.quietText.color)
                 }
             }
             .navigationTitle("Verrouillage")
