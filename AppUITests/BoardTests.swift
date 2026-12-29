@@ -227,8 +227,12 @@ final class BoardTests: UITestCase {
         XCTAssertEqual(present.label, "26 présents, dont 1 oubli")
         XCTAssertEqual(app.staticTexts["count-absent"].label, "1 absent")
         XCTAssertEqual(app.buttons["absent-Élève B"].frame.minY, top, accuracy: 0.5)
+        // On iPhone the note lies on the button: VoiceOver reads it with the button.
+        let note = app.staticTexts["validation-note"]
         XCTAssertEqual(
-            app.staticTexts["validation-note"].label, "Brouillon · Les totaux excluent cette séance.")
+            isPad ? note.label : app.buttons["validate-session"].value as? String,
+            "Brouillon · Les totaux excluent cette séance.")
+        XCTAssertEqual(note.exists, isPad)
     }
 
     func testTheInspectorChangesTheMark() {

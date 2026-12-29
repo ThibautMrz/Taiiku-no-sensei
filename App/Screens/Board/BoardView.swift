@@ -397,9 +397,11 @@ private struct BoardContentView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(noteText(session))
                 .accessibilityIdentifier("validate-session")
             }
             validationNote(session, color: session.isValidated ? Theme.quietText.color : .white)
+                .accessibilityHidden(!session.isValidated)
                 .padding(.horizontal)
                 .padding(.bottom, 7)
                 .allowsHitTesting(false)
