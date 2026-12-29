@@ -223,10 +223,10 @@ final class FullLessonTests: UITestCase {
 
     private func leave(_ app: XCUIApplication) {
         XCUIDevice.shared.press(.home)
-        // A slow simulator once took more than 10 seconds to tell it.
+        // A slow simulator once took more than 10 seconds to tell it. The state changes
+        // only while something waits for it, never during a plain sleep.
         var hasLeft: Bool { [.runningBackground, .runningBackgroundSuspended].contains(app.state) }
-        let limit = Date.now.addingTimeInterval(30)
-        while !hasLeft && Date.now < limit { Thread.sleep(forTimeInterval: 0.5) }
+        for _ in 0..<15 where !hasLeft { _ = app.wait(for: .runningBackground, timeout: 2) }
         XCTAssertTrue(hasLeft, "app state: \(app.state.rawValue)")
     }
 
