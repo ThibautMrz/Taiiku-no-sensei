@@ -79,9 +79,10 @@ struct StudentCardSnapshot: Equatable, Sendable {
     let sequences: [SequenceTotals]
     let events: [Event]
     let pastYears: [PastYear]
-    /// Those with a validated session of the student, and those under way.
+    /// Those with a validated session of the student, and those that the boards show.
     let followed: [FollowedSequence]
-    /// Among those followed, the one that the board would show.
+    /// The one that the board shows. With a class and a group, that of today, else the
+    /// last finished.
     let currentSequenceID: UUID?
     let exemptions: [ExemptionPeriod]
 
@@ -128,11 +129,16 @@ struct StudentCardSnapshot: Equatable, Sendable {
                     totals: sequenceTotalsText(store.totals(for: student, in: nil, during: year)))
             }
 
-        let underWay = student.owners.flatMap(\.sequences).filter { sequence in
-            sequence.days(calendar: calendar)?.contains(today, calendar: calendar) ?? false
+        // The one on the board of the class and of each group, unless it is still to come.
+        let onBoards = student.owners.compactMap { owner in
+            owner.sequences.current(on: today, calendar: calendar)
+        }.filter { sequence in
+            sequence.days(calendar: calendar).map {
+                calendar.compare($0.start, to: today, toGranularity: .day) != .orderedDescending
+            } ?? false
         }
         let byID = Dictionary(
-            (entries.map(\.sequence) + underWay).map { ($0.id, $0) },
+            (entries.map(\.sequence) + onBoards).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first })
         let recentFirst = Array(byID.values.sortedByStart().reversed())
         let places = recentFirst.reduce(into: [UUID: String]()) { all, sequence in
@@ -189,7 +195,9 @@ struct StudentCardSnapshot: Equatable, Sendable {
                 hasValidatedSession: !ownEntries.isEmpty,
                 totals: store.totals(for: student, in: sequence), events: events(of: ownEntries))
         }
-        currentSequenceID = recentFirst.current(on: today, calendar: calendar)?.id
+        // Without any on a board, a sequence of an earlier class.
+        currentSequenceID =
+            (onBoards.isEmpty ? recentFirst : onBoards).current(on: today, calendar: calendar)?.id
 
         exemptions = (student.exemptions ?? [])
             .sorted { ($0.startDate, $0.endDate, $0.id.uuidString) > ($1.startDate, $1.endDate, $1.id.uuidString) }

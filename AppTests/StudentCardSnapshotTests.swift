@@ -304,6 +304,48 @@ struct StudentCardSnapshotTests {
         #expect(card.sequence(chosen: UUID())?.id == volley.id)
     }
 
+    @Test func aFinishedSequenceWithoutValidationIsTheOneOfTheBoard() throws {
+        try validateAll()
+        let volley = try database.sequence(
+            "Cycle 3", activity: "Volley-ball", owner: .schoolClass(classe),
+            dates: [database.day(9, 16), database.day(9, 18)])
+        _ = try database.sequence(
+            "Cycle 4", activity: "Tennis", owner: .schoolClass(classe), dates: [database.day(11, 2)])
+        let today = try database.day(9, 21)
+        let card = try makeCard()
+
+        #expect(
+            SequenceOwner.schoolClass(classe).sequences.current(on: today, calendar: store.calendar)?.id
+                == volley.id)
+        #expect(card.currentSequenceID == volley.id)
+        #expect(card.followed.map(\.activity) == ["Volley-ball", "Natation", "Badminton"])
+        #expect(card.sequence(chosen: nil)?.hasValidatedSession == false)
+    }
+
+    @Test func aSequenceToComeIsNotTheCurrentOne() throws {
+        let other = database.schoolClass("2de 5")
+        let eleveB = database.student("Élève B", in: other)
+        _ = try database.sequence(
+            "Cycle 1", activity: "Tennis", owner: .schoolClass(other), dates: [database.day(11, 2)])
+        let card = try makeCard(of: eleveB)
+
+        #expect(card.followed.isEmpty)
+        #expect(card.currentSequenceID == nil)
+    }
+
+    @Test func theBoardOfTheClassComesBeforeAnEarlierClass() throws {
+        try validateAll()
+        // Badminton was in "2de 4", and "2de 5" has a sequence finished before it.
+        let other = database.schoolClass("2de 5")
+        let stage = try database.sequence(
+            "Stage", activity: "Escalade", owner: .schoolClass(other), dates: [database.day(9, 2)])
+        eleveA.schoolClass = other
+        eleveA.groups = []
+        let card = try makeCard()
+
+        #expect(card.currentSequenceID == stage.id)
+    }
+
     @Test func aSequenceOfAnotherClassStaysInTheChoice() throws {
         try validateAll()
         eleveA.schoolClass = database.schoolClass("2de 5")
