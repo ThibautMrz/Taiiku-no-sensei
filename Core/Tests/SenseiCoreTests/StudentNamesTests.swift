@@ -31,3 +31,19 @@ import Testing
   #expect(parseStudentNames("\u{2013} DURAND Zoé\n\u{2014}PETIT Tom\n\u{2013}\nLE GOFF Jean\u{2013}Paul")
           == ["DURAND Zoé", "PETIT Tom", "LE GOFF Jean\u{2013}Paul"])
 }
+
+// MARK: Search
+
+@Test(arguments: [
+    "Exemple", "exemple zoé", "ZOE", "emp", "zoe exemple", "  zoé  ", "", "jean pierre", "jean-p", "d'a", "d’a",
+])
+func findsANameByAnyPart(query: String) {
+    #expect(nameMatches("EXEMPLE d’Arc  Zoé Jean-Pierre", query))
+}
+
+@Test func findsOnlyWhatHoldsEveryWord() {
+    #expect(!nameMatches("Élève A", "Élève B"))
+    #expect(!nameMatches("Élève A", "eleves"))
+    #expect(nameMatches("2de 4", "2DE"))
+    #expect(!nameMatches("2de 14", "2de 4"))
+}

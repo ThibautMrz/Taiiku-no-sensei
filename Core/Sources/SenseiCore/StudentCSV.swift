@@ -6,6 +6,17 @@ public struct CSVTable: Equatable, Sendable {
     public let rows: [[String]]
 }
 
+extension CSVTable {
+    /// The same cells, with the first line read as titles or as a student.
+    public func withHeader(_ hasHeader: Bool) -> CSVTable {
+        if hasHeader, header == nil, let first = rows.first {
+            return CSVTable(header: first, rows: Array(rows.dropFirst()))
+        }
+        if !hasHeader, let header { return CSVTable(header: nil, rows: [header] + rows) }
+        return self
+    }
+}
+
 public enum CSVError: Error, Equatable {
     case unreadable, empty
 }
@@ -33,8 +44,10 @@ public func readCSV(_ data: Data) throws -> CSVTable {
     var rows = records(in: text, separator: separator, limit: maxRows + 2)
 
     var header: [String]?
-    if let first = rows.first, first.contains(where: { headerTitles.contains(fold($0)) }) {
-        header = rows.removeFirst()
+    if let index = headerIndex(in: rows) {
+        header = rows[index]
+        // The lines above it, such as the name of the class, hold no student.
+        rows.removeFirst(index + 1)
     }
     guard rows.count <= maxRows else { throw CSVError.unreadable }
     guard !rows.isEmpty else { throw CSVError.empty }
@@ -212,6 +225,24 @@ private let firstNameTitles: Set = ["prenom", "prenoms", "first name"]
 private let fullNameTitles: Set = ["eleve", "eleves", "nom complet", "nom et prenom"]
 private let headerTitles = lastNameTitles.union(firstNameTitles).union(fullNameTitles)
     .union(["civilite", "sexe", "classe", "ne(e) le", "date de naissance"])
+/// Those that nobody would write beside a name. "Élève" can also tell who a person is.
+private let sureTitles = lastNameTitles.union(firstNameTitles).union(["nom complet", "nom et prenom"])
+
+/// The first of the top lines that surely names a column, as a file can start
+/// with the class or the school. Otherwise the first line, when it holds a title.
+private func headerIndex(in rows: [[String]]) -> Int? {
+    func holdsTitle(_ index: Int, among titles: Set<String>) -> Bool {
+        rows[index].indices.contains { column in
+            let title = fold(rows[index][column])
+            // Twice in its column, it is a value and not a title.
+            return titles.contains(title)
+                && rows.count { $0.indices.contains(column) && fold($0[column]) == title } == 1
+        }
+    }
+    let top = rows.indices.prefix(10)
+    return top.first { holdsTitle($0, among: sureTitles) }
+        ?? top.prefix(1).first { holdsTitle($0, among: headerTitles) }
+}
 
 /// Ignores accents, case and extra spaces.
 private func fold(_ text: String) -> String {
