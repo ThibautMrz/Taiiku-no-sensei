@@ -102,8 +102,9 @@ struct BoardMetrics: Equatable {
     /// The width of a session that is not selected.
     var columnWidth: CGFloat {
         if style == .table {
-            let shared = availableWidth / CGFloat(max(sessionCount, 1))
-            return min(max(shared, minColumnWidth), 120 * scale)
+            // As many whole columns as there is room for.
+            let shown = min(CGFloat(max(sessionCount, 1)), (availableWidth / minColumnWidth).rounded(.down))
+            return min(availableWidth / max(shown, 1), 120 * scale)
         }
         let others = CGFloat(max(sessionCount - 1, 1))
         return min(max((availableWidth - selectedWidth) / others, minColumnWidth), 120 * scale)

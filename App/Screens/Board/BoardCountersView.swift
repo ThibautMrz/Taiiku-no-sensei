@@ -30,6 +30,25 @@ struct BoardCountersView: View {
     private func tile(
         _ count: Int, _ word: String, _ colors: Theme.Pair, note: String? = nil, id: String
     ) -> some View {
+        ZStack {
+            // Only for its height.
+            if note != nil { texts(count, word, colors, note: " ").hidden() }
+            texts(count, word, colors, note: note ?? "")
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 4)
+        .padding(.vertical, isCompact ? 4 : 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(colors.tint.color, in: RoundedRectangle(cornerRadius: isCompact ? 10 : 14))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(count) \(word.lowercased())" + ((note ?? "").isEmpty ? "" : ", \(note ?? "")"))
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier(id)
+    }
+
+    private func texts(_ count: Int, _ word: String, _ colors: Theme.Pair, note: String) -> some View {
         let layout =
             isCompact
             ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 4))
@@ -43,23 +62,12 @@ struct BoardCountersView: View {
                     .font((isCompact ? Font.subheadline : .footnote).weight(.semibold))
                     .foregroundStyle(Color.primary)
             }
-            if let note {
-                Text(note.isEmpty ? " " : note)
+            if !note.isEmpty {
+                Text(note)
                     .font(.caption)
                     .foregroundStyle(colors.text.color)
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .padding(.horizontal, 4)
-        .padding(.vertical, isCompact ? 4 : 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(colors.tint.color, in: RoundedRectangle(cornerRadius: isCompact ? 10 : 14))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(count) \(word.lowercased())" + ((note ?? "").isEmpty ? "" : ", \(note ?? "")"))
-        .accessibilityAddTraits(.isStaticText)
-        .accessibilityIdentifier(id)
     }
 
     /// In French, none is singular.

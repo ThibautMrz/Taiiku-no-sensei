@@ -224,7 +224,7 @@ private struct BoardMarksRow: View, Equatable {
                     .background(Color.accentColor.opacity(0.08))
                 } else {
                     MarkCell(cell: row.cells[index], name: row.name, session: session)
-                        .accessibilityAction { actions.choose(row.id, session.id) }
+                        .accessibilityAction(named: "Choisir") { actions.choose(row.id, session.id) }
                         .padding(.horizontal, 2)
                         .boardCell(width: metrics.columnWidth, height: metrics.rowHeight)
                         .background(Color.accentColor.opacity(index == selectedIndex ? 0.08 : 0))

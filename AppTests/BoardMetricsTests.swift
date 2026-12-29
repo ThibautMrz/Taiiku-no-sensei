@@ -158,7 +158,10 @@ struct BoardMetricsTests {
 
             #expect(metrics.columnWidth >= 44)
             #expect(metrics.selectedWidth == metrics.columnWidth)
-            #expect(metrics.sessionsWidth >= CGFloat(min(sessions, 3)) * metrics.columnWidth)
+            // Whole columns: none is cut at the edge when the table opens.
+            let shown = metrics.sessionsWidth / metrics.columnWidth
+            #expect(shown > CGFloat(min(sessions, 3)) - 0.001)
+            #expect(abs(shown - shown.rounded()) < 0.001)
             #expect(
                 abs(metrics.nameWidth + metrics.sessionsWidth + metrics.totalWidth - width) < 0.01)
         }
