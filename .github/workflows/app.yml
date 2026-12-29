@@ -3,7 +3,8 @@
 # pull request, or start it by hand once the file is on the default branch.
 # A push to ci/only-<UITestClass> runs the unit tests and that UI test class
 # only, to save minutes. A push to ci/ipad-<UITestClass> does the same on the
-# iPad only. A push to ci/unit runs the unit tests alone, on the iPad only.
+# iPad only. A push to ci/unit runs the unit tests alone, on the iPad only, and
+# also builds the Release configuration, the one that is installed.
 # The captures and a failure summary end up in the "captures" artifact and on
 # a captures/<name> branch, one per ci/<name> branch, overwritten by each run.
 name: app
@@ -54,7 +55,8 @@ jobs:
           if [ "$class" = "-" ]; then
             echo "TEST_FILTER=-only-testing:SenseiTests" >> "$GITHUB_ENV"
             echo "IPAD_ONLY=true" >> "$GITHUB_ENV"
-            echo "tests: unit tests only, on the iPad only" | tee -a "$WORK/versions.txt"
+            echo "RELEASE_BUILD=true" >> "$GITHUB_ENV"
+            echo "tests: unit tests only, on the iPad only, then the Release build" | tee -a "$WORK/versions.txt"
           elif [ -n "$class" ]; then
             echo "TEST_FILTER=-only-testing:SenseiTests -only-testing:SenseiUITests/$class" >> "$GITHUB_ENV"
             devices=""
@@ -106,6 +108,19 @@ jobs:
             $TEST_FILTER -parallel-testing-enabled NO -resultBundlePath "$WORK/iPhone.xcresult" \
             2>&1 | tee "$WORK/iPhone.log"
 
+      # Only on ci/unit: the other runs stay as short as before.
+      - name: Build for release
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.RELEASE_BUILD == 'true' }}
+        run: |
+          xcodebuild build -project Sensei.xcodeproj -scheme Sensei -configuration Release \
+            -destination "id=$IPAD" -derivedDataPath "$WORK/release" ONLY_ACTIVE_ARCH=YES \
+            2>&1 | tee "$WORK/release.log" | grep -E '(error|warning):|\*\* ' ||
+            { tail -n 60 "$WORK/release.log"; exit 1; }
+          scripts/check-release.sh \
+            "$WORK/derived/Build/Products/Debug-iphonesimulator/Sensei.app" \
+            "$WORK/release/Build/Products/Release-iphonesimulator/Sensei.app" 2>&1 |
+            tee "$WORK/release-check.log"
+
       - name: Gather captures and failures
         if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         env:
@@ -119,6 +134,11 @@ jobs:
             cat "$WORK/versions.txt"
             echo
             cat "$WORK/report/summary.txt"
+            if [ "${RELEASE_BUILD:-}" = true ]; then
+              echo; echo "== Release build =="
+              cat "$WORK/release-check.log" 2>/dev/null || echo "not built, see release.log in the run"
+              grep -h "FULL YEAR" "$WORK/iPad.log" || true
+            fi
           } > "$WORK/summary.txt"
           mv "$WORK/summary.txt" "$WORK/report/summary.txt"
 
