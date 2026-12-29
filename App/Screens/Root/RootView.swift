@@ -56,7 +56,7 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $selection.section) {
             ForEach(AppSection.allCases, id: \.self) { section in
-                NavigationStack { content(of: section) }
+                NavigationStack(path: path(of: section)) { page(of: section) }
                     .tabItem { Label(section.title, systemImage: section.systemImage) }
                     .tag(section)
             }
@@ -71,7 +71,7 @@ struct RootView: View {
                 .id(restoreCount)
                 .navigationSplitViewColumnWidth(280)
         } detail: {
-            NavigationStack { content(of: selection.section) }
+            NavigationStack(path: path(of: selection.section)) { page(of: selection.section) }
         }
         .background {
             GeometryReader { geometry in
@@ -102,6 +102,20 @@ struct RootView: View {
     }
 
     // MARK: Sections
+
+    /// Only the classes have a page above their own: the list of all of them.
+    private func path(of section: AppSection) -> Binding<[ClassesPage]> {
+        guard section == .classes else { return .constant([]) }
+        return $selection.classesPath
+    }
+
+    private func page(of section: AppSection) -> some View {
+        content(of: section)
+            .navigationDestination(for: ClassesPage.self) { _ in
+                ClassListView(selection: selection, today: today) { sheet = $0 }
+                    .id(restoreCount)
+            }
+    }
 
     @ViewBuilder
     private func content(of section: AppSection) -> some View {
@@ -148,8 +162,7 @@ struct RootView: View {
 
     /// A class made at home opens too: its students are added there.
     private func showNew(_ ownerID: UUID) {
-        selection.selectOwner(ownerID)
-        selection.section = .classes
+        selection.openOwner(ownerID)
     }
 
     /// The class shown stays the same one when it is in the backup, by its id.

@@ -59,7 +59,7 @@ struct HomeView: View {
             ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         return layout {
             tile("Classes et élèves", image: "person.2", colors: Theme.present, id: "tile-classes") {
-                selection.section = .classes
+                selection.showClassList()
             }
             tile("Sauvegarde", image: "externaldrive", colors: Theme.link, id: "tile-backup") {
                 open(.backup)

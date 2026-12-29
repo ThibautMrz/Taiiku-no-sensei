@@ -72,6 +72,55 @@ struct RosterStoreTests {
         #expect(!context.hasChanges)
     }
 
+    /// One save for the whole list: nothing of it stays when it fails.
+    @Test func failedImportWritesNothing() throws {
+        let classe = database.schoolClass("2de 4")
+        let student = database.student("Élève A", in: classe)
+        try context.save()
+        var saves = 0
+        let failing = SenseiStore(context: context, calendar: database.calendar) { _ in
+            saves += 1
+            throw SaveFailure()
+        }
+
+        #expect(throws: SaveFailure.self) {
+            _ = try failing.addStudents(["Élève B", "Élève C", "Élève C"], to: classe)
+        }
+
+        #expect(saves == 1)
+        #expect(classe.students?.map(\.id) == [student.id])
+        #expect(try context.fetchCount(FetchDescriptor<Student>()) == 1)
+        #expect(!context.hasChanges)
+    }
+
+    // MARK: Deletion
+
+    @Test func aDeletionCountsWhatItReallyErases() throws {
+        let classe = database.schoolClass("2de 4")
+        let student = database.student("Élève A", in: classe)
+        let archived = database.student("Élève B", in: classe)
+        archived.isArchived = true
+        _ = database.student("Élève C", in: database.schoolClass("Tle 6"))
+        let group = database.group("Natation", students: [student])
+        _ = try database.sequence(
+            "Volley", owner: .schoolClass(classe), dates: [database.day(9, 7), database.day(9, 14)])
+        _ = try database.sequence("Natation", owner: .group(group), dates: [database.day(9, 8)])
+
+        let ofClass = try store.erasedCounts(with: .schoolClass(classe))
+        #expect(ofClass.students == 2)
+        #expect(ofClass.sessions == 2)
+        // Its students stay.
+        let ofGroup = try store.erasedCounts(with: .group(group))
+        #expect(ofGroup.students == 0)
+        #expect(ofGroup.sessions == 1)
+
+        let students = try context.fetchCount(FetchDescriptor<Student>())
+        let sessions = try context.fetchCount(FetchDescriptor<ClassSession>())
+        try store.delete(classe)
+        #expect(try context.fetchCount(FetchDescriptor<Student>()) == students - ofClass.students)
+        #expect(try context.fetchCount(FetchDescriptor<ClassSession>()) == sessions - ofClass.sessions)
+    }
+
     // MARK: Classes
 
     @Test func createdClassIsSavedWithATrimmedName() throws {

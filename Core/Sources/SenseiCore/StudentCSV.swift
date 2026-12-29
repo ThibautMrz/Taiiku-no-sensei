@@ -80,6 +80,16 @@ public func guessNameColumns(_ table: CSVTable) -> CSVNameColumns {
     return CSVNameColumns(fullName: columns.first)
 }
 
+/// What to call each column: its title, or its number with the first thing it holds.
+public func columnTitles(_ table: CSVTable) -> [String] {
+    (0..<(table.header ?? table.rows.first ?? []).count).map { column in
+        func clean(_ cell: String) -> String { cell.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        if let title = table.header.map({ clean($0[column]) }), !title.isEmpty { return title }
+        let sample = table.rows.lazy.map { clean($0[column]) }.first { !$0.isEmpty }
+        return "Colonne \(column + 1)" + (sample.map { " (\($0))" } ?? "")
+    }
+}
+
 /// The names to add, "LAST First" as Pronote prints them, in the order of the file. Namesakes are kept.
 public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String] {
     let indices = columns.fullName.map { [$0] } ?? [columns.lastName, columns.firstName].compactMap { $0 }

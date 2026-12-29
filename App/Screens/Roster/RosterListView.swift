@@ -53,9 +53,9 @@ struct RosterListView: View {
             ContentUnavailableView {
                 Label("Aucun élève", systemImage: "person.3")
             } description: {
-                Text("Colle la liste de la classe ou ajoute les élèves un par un.")
+                Text("Ajoute une liste de noms ou les élèves un par un.")
             } actions: {
-                Button("Coller une liste") { open(.importStudents(schoolClass)) }
+                Button("Ajouter une liste") { open(.importStudents(schoolClass)) }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.filledButton.color)
                     .controlSize(.large)

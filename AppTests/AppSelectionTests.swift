@@ -100,6 +100,42 @@ struct AppSelectionTests {
         #expect(session(selection, on: today) == nil)
     }
 
+    // MARK: The list of the classes
+
+    @Test func theListOpensAboveTheLastClassAndClosesWithAnyChoice() {
+        let selection = opened()
+        let closings: [(String, @MainActor (AppSelection) -> Void)] = [
+            ("class", { $0.openOwner(classID) }),
+            ("sidebar class", { $0.sidebarItem = .owner(classID) }),
+            ("sidebar section", { $0.sidebarItem = .section(.classes) }),
+            ("session", { $0.openSession(sessionID, of: sequenceID, ownerID: classID, today: today) }),
+        ]
+        for (name, close) in closings {
+            selection.section = .home
+            selection.showClassList()
+            #expect(selection.section == .classes)
+            #expect(selection.classesPath == [.list])
+            // No class is on screen.
+            #expect(selection.sidebarItem == .section(.classes))
+            close(selection)
+            #expect(selection.classesPath.isEmpty, "\(name)")
+            #expect(selection.section == .classes)
+            #expect(selection.ownerID == classID)
+            // The board was not left: its choices stay.
+            #expect(session(selection, on: today) == sessionID)
+        }
+    }
+
+    @Test func theClassesOpenOnTheLastClassAfterAnotherSection() {
+        let selection = opened()
+
+        selection.showClassList()
+        selection.section = .home
+        selection.section = .classes
+        #expect(selection.classesPath.isEmpty)
+        #expect(selection.ownerID == classID)
+    }
+
     // MARK: The student of the inspector
 
     @Test func theStudentStaysWithTheirClassAndSequence() {

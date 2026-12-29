@@ -8,12 +8,27 @@ enum SidebarItem: Hashable {
     case owner(UUID)
 }
 
+/// A page above the tabs of the section "Classes".
+enum ClassesPage: Hashable {
+    case list
+}
+
 /// What a window shows: its section, the class or group, and the sequence and
 /// session picked by hand. It is above the screens, which are made again when the
 /// window goes from wide to narrow. Everything is kept by id: a restore replaces
 /// the objects, not their ids.
 @MainActor @Observable final class AppSelection {
-    var section: AppSection
+    /// Leaving the classes closes their list: they always open on the last class.
+    var section: AppSection {
+        get { shownSection }
+        set {
+            shownSection = newValue
+            if newValue != .classes { classesPath = [] }
+        }
+    }
+    private var shownSection: AppSection
+    /// Holds the list of the classes while it is open.
+    var classesPath: [ClassesPage] = []
     /// The class or group shown. Nil until there is one.
     private(set) var ownerID: UUID?
     /// Like that of the session, this choice holds until the next day.
@@ -35,7 +50,20 @@ enum SidebarItem: Hashable {
     }
 
     init(section: AppSection = .home) {
-        self.section = section
+        shownSection = section
+    }
+
+    /// The list of all the classes and groups, above the board of the last one.
+    func showClassList() {
+        section = .classes
+        classesPath = [.list]
+    }
+
+    /// Opens the board of a class or group, from anywhere.
+    func openOwner(_ id: UUID) {
+        selectOwner(id)
+        section = .classes
+        classesPath = []
     }
 
     /// Another class or group forgets what was picked in the one before.
@@ -62,6 +90,7 @@ enum SidebarItem: Hashable {
         student = DayChoice()
         showsTable = false
         section = .classes
+        classesPath = []
     }
 
     /// After a restore too: the class stays the same one when it is in the backup.
@@ -110,16 +139,16 @@ enum SidebarItem: Hashable {
     /// The line to highlight: the class itself, once one is shown.
     var sidebarItem: SidebarItem? {
         get {
-            if section == .classes, let ownerID { return .owner(ownerID) }
+            if section == .classes, classesPath.isEmpty, let ownerID { return .owner(ownerID) }
             return .section(section)
         }
         set {
             switch newValue {
             case .section(let section)?:
                 self.section = section
+                classesPath = []
             case .owner(let id)?:
-                selectOwner(id)
-                section = .classes
+                openOwner(id)
             case nil:
                 break
             }

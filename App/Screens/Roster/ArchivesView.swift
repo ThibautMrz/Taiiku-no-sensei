@@ -1,9 +1,9 @@
+import SenseiCore
 import SwiftData
 import SwiftUI
 
 /// What was archived, with a way back.
 struct ArchivesView: View {
-    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
@@ -12,50 +12,16 @@ struct ArchivesView: View {
     @State private var saveFailed = false
 
     var body: some View {
-        let oldClasses = classes.filter(\.isArchived).sorted { nameOrder($0.name, $0.id, $1.name, $1.id) }
-        let oldGroups = groups.filter(\.isArchived).sorted { nameOrder($0.name, $0.id, $1.name, $1.id) }
-        let oldStudents = students.filter(\.isArchived).sortedByName()
+        let archives = Archives(classes: classes, groups: groups, students: students)
         NavigationStack {
             Group {
-                if oldClasses.isEmpty && oldGroups.isEmpty && oldStudents.isEmpty {
+                if archives.isEmpty {
                     ContentUnavailableView(
                         "Aucune archive", systemImage: "tray",
                         description: Text("Les classes, groupes et élèves archivés apparaissent ici."))
                 } else {
                     List {
-                        if !oldClasses.isEmpty {
-                            Section("Classes") {
-                                ForEach(oldClasses) { schoolClass in
-                                    row(
-                                        schoolClass.name,
-                                        detail: "\(schoolClass.level.label) · \(schoolClass.schoolYear)"
-                                    ) {
-                                        try store.setArchived(false, for: schoolClass)
-                                    }
-                                }
-                            }
-                        }
-                        if !oldGroups.isEmpty {
-                            Section("Groupes") {
-                                ForEach(oldGroups) { group in
-                                    row(group.name, detail: group.schoolYear) {
-                                        try store.setArchived(false, for: group)
-                                    }
-                                }
-                            }
-                        }
-                        if !oldStudents.isEmpty {
-                            Section("Élèves") {
-                                ForEach(oldStudents) { student in
-                                    row(
-                                        student.fullName, detail: className(of: student),
-                                        open: { shownStudent = student }
-                                    ) {
-                                        try store.setArchived(false, for: student)
-                                    }
-                                }
-                            }
-                        }
+                        ArchivesSections(archives: archives, saveFailed: $saveFailed) { shownStudent = $0 }
                     }
                 }
             }
@@ -71,6 +37,90 @@ struct ArchivesView: View {
         .sheet(item: $shownStudent) { StudentCardView(student: $0) }
         .storeErrorAlert(isPresented: $saveFailed)
     }
+}
+
+/// The archived classes, groups and students, by name.
+struct Archives {
+    let classes: [SchoolClass]
+    let groups: [StudentGroup]
+    let students: [Student]
+    /// Only for a search: not archived themselves, they come back with their class.
+    let studentsOfClasses: [Student]
+
+    var isEmpty: Bool {
+        classes.isEmpty && groups.isEmpty && students.isEmpty && studentsOfClasses.isEmpty
+    }
+
+    /// With a `query`, only what it finds by a part of the name.
+    init(classes: [SchoolClass], groups: [StudentGroup], students: [Student], query: String = "") {
+        self.classes = classes
+            .filter { !$0.isGone && $0.isArchived && nameMatches($0.name, query) }
+            .sorted { nameOrder($0.name, $0.id, $1.name, $1.id) }
+        self.groups = groups
+            .filter { !$0.isGone && $0.isArchived && nameMatches($0.name, query) }
+            .sorted { nameOrder($0.name, $0.id, $1.name, $1.id) }
+        let found = students.filter { !$0.isGone && nameMatches($0.fullName, query) }
+        self.students = found.filter(\.isArchived).sortedByName()
+        studentsOfClasses =
+            query.isEmpty
+            ? [] : found.filter { !$0.isArchived && $0.schoolClass?.isArchived == true }.sortedByName()
+    }
+}
+
+/// The lines of the archives, for the sheet and for the list of the classes.
+struct ArchivesSections: View {
+    let archives: Archives
+    @Binding var saveFailed: Bool
+    let openCard: (Student) -> Void
+
+    @Environment(\.modelContext) private var context
+
+    init(archives: Archives, saveFailed: Binding<Bool>, openCard: @escaping (Student) -> Void) {
+        self.archives = archives
+        _saveFailed = saveFailed
+        self.openCard = openCard
+    }
+
+    var body: some View {
+        if !archives.classes.isEmpty {
+            Section {
+                ForEach(archives.classes) { schoolClass in
+                    row(schoolClass.name, detail: "\(schoolClass.level.label) · \(schoolClass.schoolYear)") {
+                        try store.setArchived(false, for: schoolClass)
+                    }
+                }
+            } header: {
+                header("Classes")
+            }
+        }
+        if !archives.groups.isEmpty {
+            Section {
+                ForEach(archives.groups) { group in
+                    row(group.name, detail: group.schoolYear) {
+                        try store.setArchived(false, for: group)
+                    }
+                }
+            } header: {
+                header("Groupes")
+            }
+        }
+        if !archives.students.isEmpty || !archives.studentsOfClasses.isEmpty {
+            Section {
+                ForEach(archives.students) { student in
+                    row(student.fullName, detail: className(of: student), open: { openCard(student) }) {
+                        try store.setArchived(false, for: student)
+                    }
+                }
+                ForEach(archives.studentsOfClasses) { student in
+                    row(
+                        student.fullName, detail: className(of: student), open: { openCard(student) },
+                        restore: nil)
+                }
+            } header: {
+                header("Élèves")
+            }
+        }
+    }
 
     private var store: SenseiStore {
         SenseiStore(context: context)
@@ -81,10 +131,14 @@ struct ArchivesView: View {
         return schoolClass.isArchived ? "\(schoolClass.name) (classe archivée)" : schoolClass.name
     }
 
+    private func header(_ title: String) -> some View {
+        Text(title).textCase(nil).foregroundStyle(Theme.quietText.color)
+    }
+
     /// With `open`, a tap on the name opens the card.
     private func row(
         _ name: String, detail: String, open: (@MainActor () -> Void)? = nil,
-        restore: @escaping @MainActor () throws -> Void
+        restore: (@MainActor () throws -> Void)?
     ) -> some View {
         HStack {
             if let open {
@@ -107,12 +161,15 @@ struct ArchivesView: View {
                 texts(name, detail: detail)
                 Spacer()
             }
-            Button("Restaurer") {
-                attempt($saveFailed, restore)
+            if let restore {
+                Button("Restaurer") {
+                    attempt($saveFailed, restore)
+                }
+                .buttonStyle(.bordered)
+                .tint(Theme.link.text.color)
+                .controlSize(.large)
+                .accessibilityIdentifier("restore-\(name)")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .accessibilityIdentifier("restore-\(name)")
         }
     }
 

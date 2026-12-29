@@ -95,7 +95,9 @@ final class HomeTests: UITestCase {
         let absent = app.buttons["absent-Élève B"]
         let kit = app.buttons["kit-Élève B"]
 
+        // The tile shows all the classes; one of them opens its board.
         tap(app.buttons["tile-classes"])
+        tap(app.buttons["list-2de 4"])
         tap(isPad ? app.buttons["board-session-4"] : app.buttons["next-session"])
         tap(kit)
         tap(absent)

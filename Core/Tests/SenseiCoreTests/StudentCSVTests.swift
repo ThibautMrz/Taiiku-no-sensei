@@ -193,6 +193,12 @@ func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throw
     #expect(guessNameColumns(try table("Classe;Identité\n6A;Élève A\n")) == CSVNameColumns(fullName: 1))
 }
 
+@Test func columnsAreCalledByTheirTitleOrByWhatTheyHold() throws {
+    #expect(columnTitles(try table("Nom; ;Prénom\nExemple;6A;Alice\n")) == ["Nom", "Colonne 2 (6A)", "Prénom"])
+    #expect(columnTitles(try table("Exemple;\n;Alice\n")) == ["Colonne 1 (Exemple)", "Colonne 2 (Alice)"])
+    #expect(columnTitles(CSVTable(header: ["", "Nom"], rows: [])) == ["Colonne 1", "Nom"])
+}
+
 // MARK: Names
 
 @Test func writesLastNameThenFirstNameKeepingNamesakesInOrder() throws {
