@@ -69,6 +69,13 @@ struct BoardTextTests {
         #expect(totalsText(totals([absent, exemptWithoutKit])) == "1 abs. · 1 oubli · dispense")
     }
 
+    @Test func totalsHaveAShortVersion() {
+        #expect(totalsLetters(totals([present])) == "")
+        #expect(totalsLetters(totals([absent, absent, forgot])) == "2 A · 1 O")
+        #expect(totalsLetters(totals([absent, exemptWithoutKit])) == "1 A · 1 O · D")
+        #expect(totalsLetters(totals([exempt, exempt])) == "D")
+    }
+
     @Test func totalsAreReadInWords() {
         #expect(totalsWords(totals([present])) == "aucune absence, aucun oubli")
         #expect(totalsWords(totals([absent])) == "1 absence")

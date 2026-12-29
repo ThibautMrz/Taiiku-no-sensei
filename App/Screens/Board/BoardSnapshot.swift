@@ -33,6 +33,8 @@ struct BoardSnapshot: Equatable, Sendable {
         let cells: [Cell]
         /// "2 abs. · 1 oubli"
         let totals: String
+        /// "2 A · 1 O"
+        let totalsLetters: String
         /// "2 absences, 1 oubli"
         let totalsWords: String
     }
@@ -120,7 +122,8 @@ struct BoardSnapshot: Equatable, Sendable {
                 id: studentID, name: student.fullName,
                 className: isGroup ? student.schoolClass?.name : nil,
                 isArchived: student.isArchived, cells: cells,
-                totals: totalsText(totals), totalsWords: SenseiCore.totalsWords(totals))
+                totals: totalsText(totals), totalsLetters: SenseiCore.totalsLetters(totals),
+                totalsWords: SenseiCore.totalsWords(totals))
         }
     }
 

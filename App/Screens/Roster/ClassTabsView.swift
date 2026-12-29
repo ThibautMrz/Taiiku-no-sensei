@@ -50,6 +50,7 @@ struct ClassTabsView: View {
     let open: (RosterSheet) -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
 
@@ -160,7 +161,7 @@ struct ClassTabsView: View {
                     }
                 }
                 .padding(.horizontal)
-                .padding(.vertical, 8)
+                .padding(.vertical, sizeClass == .compact ? 4 : 8)
             }
             // At first too: this view is made again each time the section opens.
             .onChange(of: selected?.id, initial: true) { _, id in
@@ -181,7 +182,8 @@ struct ClassTabsView: View {
                 }
                 Text(tab.name)
             }
-            .frame(minHeight: 44)
+            // The style adds 7 points above and below. Lower on a phone, for the students.
+            .frame(minHeight: sizeClass == .compact ? 32 : 44)
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tab-\(tab.name)")
@@ -189,7 +191,8 @@ struct ClassTabsView: View {
         if isSelected {
             button.buttonStyle(.borderedProminent).tint(Theme.filledButton.color)
         } else {
-            button.buttonStyle(.bordered)
+            // The blue of the system is too light on this grey.
+            button.buttonStyle(.bordered).tint(Theme.link.text.color)
         }
     }
 

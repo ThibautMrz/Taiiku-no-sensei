@@ -346,6 +346,116 @@ final class BoardTests: UITestCase {
         XCTAssertFalse(absent.isSelected)
     }
 
+    /// Each change of width leaves the selected session in full between the names and
+    /// the totals.
+    func testTheSelectedSessionStaysOnScreenWhenTheWidthChanges() {
+        guard isPad else { return }
+        let app = launch("-demo-long")
+        let toggle = app.buttons["inspector-toggle"]
+        let day = app.staticTexts["inspector-day"]
+
+        XCTAssertTrue(app.buttons["absent-Élève A"].waitForExistence(timeout: 20))
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        expectSelectedSession(app, "at first")
+        tap(toggle)
+        XCTAssertTrue(day.waitForNonExistence(timeout: 10))
+        expectSelectedSession(app, "without the inspector")
+        openSidebar(app)
+        XCTAssertTrue(element("sidebar-1re 2", in: app).waitForExistence(timeout: 10))
+        expectSelectedSession(app, "beside the sidebar")
+        tap(toggle)
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        expectSelectedSession(app, "beside both")
+        capture("suivi-long-serre")
+        tap(toggle)
+        XCTAssertTrue(day.waitForNonExistence(timeout: 10))
+        expectSelectedSession(app, "beside the sidebar again")
+    }
+
+    private func expectSelectedSession(
+        _ app: XCUIApplication, _ place: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // The end of the animations.
+        Thread.sleep(forTimeInterval: 1.5)
+        let left = student("Élève A", in: app).frame.maxX
+        // The totals are 12 points from their left edge.
+        let right =
+            app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'total-'"))
+            .firstMatch.frame.minX - 12
+        for id in ["absent-Élève A", "kit-Élève A"] {
+            let button = app.buttons[id].frame
+            XCTAssertGreaterThanOrEqual(button.minX, left - 1, "\(id) \(place)", file: file, line: line)
+            XCTAssertLessThanOrEqual(button.maxX, right + 1, "\(id) \(place)", file: file, line: line)
+        }
+    }
+
+    /// Absent, without kit and exempt: the longest totals, beside four marks, one of
+    /// them "D + O". "Élève D" is exempt from the second session to the fourth.
+    func testTheLongestTotals() {
+        let app = launch("-demo")
+
+        tap(app.buttons["kit-Élève D"])
+        tap(app.buttons["validate-session"])
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+        if isPad {
+            tap(app.buttons["board-session-1"])
+        } else {
+            for _ in 0..<2 { tap(app.buttons["previous-session"]) }
+        }
+        tap(app.buttons["absent-Élève D"])
+        if isPad {
+            tap(app.buttons["board-session-5"])
+        } else {
+            for _ in 0..<4 { tap(app.buttons["next-session"]) }
+        }
+        XCTAssertEqual(
+            app.staticTexts["total-Élève D"].label, "Élève D, total : 1 absence, 1 oubli, dispense")
+        if isPad {
+            openSidebar(app)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        capture("suivi-totaux")
+    }
+
+    /// In the gym, the list matters most.
+    func testSixStudentsOnIPhone() {
+        guard !isPad else { return }
+        let app = launch("-demo")
+        let validate = app.buttons["validate-session"]
+
+        XCTAssertTrue(validate.waitForExistence(timeout: 10))
+        // Below the last button of a row: 6 points, then the line.
+        let bottom = validate.frame.minY - 4
+        let shown = ["A", "AA", "AB", "B", "C", "D", "E", "F"].filter {
+            app.buttons["absent-Élève \($0)"].frame.maxY + 6 <= bottom
+        }
+        XCTAssertGreaterThanOrEqual(shown.count, 6, "\(shown)")
+        // Nothing became too small for a finger.
+        for id in [
+            "tab-2de 4", "tab-Tle 6", "sequence-menu", "late-sessions", "previous-session", "session-menu",
+            "next-session", "student-Élève A", "student-menu-Élève A", "absent-Élève A", "kit-Élève A",
+            "validate-session",
+        ] {
+            let frame = app.buttons[id].frame
+            XCTAssertGreaterThanOrEqual(frame.height, 43.9, id)
+            XCTAssertGreaterThanOrEqual(frame.width, 43.9, id)
+        }
+        // The rows stay in place when "Dispensé" comes and goes, and at the validation.
+        let next = app.buttons["absent-Élève E"]
+        let top = next.frame.minY
+        tap(app.buttons["absent-Élève D"])
+        XCTAssertTrue(student("Élève D", "dispensé", in: app).waitForNonExistence(timeout: 10))
+        XCTAssertEqual(next.frame.minY, top, accuracy: 0.5)
+        tap(app.buttons["absent-Élève D"])
+        XCTAssertTrue(student("Élève D", "dispensé", in: app).waitForExistence(timeout: 10))
+        XCTAssertEqual(next.frame.minY, top, accuracy: 0.5)
+        tap(validate)
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+        XCTAssertEqual(next.frame.minY, top, accuracy: 0.5)
+        XCTAssertEqual(app.staticTexts["validation-note"].label, "Les totaux comptent cette séance.")
+        capture("suivi-iphone-valide")
+    }
+
     private func expectTightBoard(_ app: XCUIApplication) {
         for button in [app.buttons["absent-Élève B"], app.buttons["kit-Élève AA"]] {
             XCTAssertTrue(button.isHittable)

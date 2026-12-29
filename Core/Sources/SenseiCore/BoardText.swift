@@ -17,8 +17,8 @@ public func cellText(_ mark: AttendanceMark?, isValidated: Bool) -> String {
     }
 }
 
-/// One word for a mark, where there is room for it. Nil when the student was not
-/// in the session.
+/// One word for a mark, where there is room for it. "Non inscrit" when the student
+/// was not in the session.
 public func markWord(_ mark: AttendanceMark?) -> String {
     guard let mark else { return "Non inscrit" }
     return switch (mark.status, mark.forgotKit) {
@@ -56,6 +56,15 @@ public func totalsText(_ totals: AttendanceTotals) -> String {
         totals.absences > 0 ? "\(totals.absences) abs." : nil,
         forgottenKitsText(totals),
         totals.exemptions > 0 ? "dispense" : nil,
+    ].compactMap { $0 }.joined(separator: " · ")
+}
+
+/// "2 A · 1 O · D", the same with the letters of the marks, where the words do not fit.
+public func totalsLetters(_ totals: AttendanceTotals) -> String {
+    [
+        totals.absences > 0 ? "\(totals.absences) A" : nil,
+        totals.forgottenKits > 0 ? "\(totals.forgottenKits) O" : nil,
+        totals.exemptions > 0 ? "D" : nil,
     ].compactMap { $0 }.joined(separator: " · ")
 }
 

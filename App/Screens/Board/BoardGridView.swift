@@ -77,7 +77,10 @@ struct BoardGridView: View {
             ForEach(snapshot.rows) { row in
                 Group {
                     if metrics.showsTotals {
-                        TotalsText(row: row, isSmall: isTable)
+                        TotalsText(
+                            row: row, isSmall: isTable,
+                            // One for each part, in a narrow column.
+                            lines: metrics.style == .tight ? 3 : 2)
                     } else {
                         Color.clear
                     }
