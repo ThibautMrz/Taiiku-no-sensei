@@ -223,7 +223,11 @@ final class FullLessonTests: UITestCase {
 
     private func leave(_ app: XCUIApplication) {
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        // A slow simulator once took more than 10 seconds to tell it.
+        var hasLeft: Bool { [.runningBackground, .runningBackgroundSuspended].contains(app.state) }
+        let limit = Date.now.addingTimeInterval(30)
+        while !hasLeft && Date.now < limit { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertTrue(hasLeft, "app state: \(app.state.rawValue)")
     }
 
     private func closeCard(in app: XCUIApplication) {
