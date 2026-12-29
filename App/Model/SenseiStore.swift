@@ -188,9 +188,18 @@ enum StoreError: Error, Equatable {
         }
     }
 
+    /// A past session not validated yet. Without any student there is nothing to
+    /// validate, nor any board to do it on.
     func needsValidation(_ session: ClassSession, today: Date) -> Bool {
         !session.isValidated
             && calendar.compare(session.date, to: today, toGranularity: .day) == .orderedAscending
+            && hasStudents(session)
+    }
+
+    /// Someone in the class or group, or a mark kept from a student who left it.
+    private func hasStudents(_ session: ClassSession) -> Bool {
+        (session.sequence?.owner?.students ?? []).contains { !$0.isArchived }
+            || (session.attendances ?? []).contains { $0.student != nil }
     }
 
     /// Totals over the validated sessions of `sequence`, or of all of them, class

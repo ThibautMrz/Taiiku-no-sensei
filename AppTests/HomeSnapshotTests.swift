@@ -23,6 +23,13 @@ struct HomeSnapshotTests {
             store: store, today: try database.day(month, day, hour: 11))
     }
 
+    /// Without a student, there would be nothing to validate.
+    private func classWithAStudent(_ name: String) -> SchoolClass {
+        let schoolClass = database.schoolClass(name)
+        _ = database.student("Élève A", in: schoolClass)
+        return schoolClass
+    }
+
     private func today(_ home: HomeSnapshot) throws -> HomeSnapshot.Day {
         try #require(home.days.first { $0.isToday })
     }
@@ -85,8 +92,8 @@ struct HomeSnapshotTests {
     }
 
     @Test func anArchivedClassOrGroupIsLeftOut() throws {
-        let classe = database.schoolClass("2de 4")
-        let group = database.group("Escalade", students: [])
+        let classe = classWithAStudent("2de 4")
+        let group = database.group("Escalade", students: classe.students ?? [])
         let days = [try database.day(9, 14), try database.day(9, 21)]
         _ = try database.sequence("", owner: .schoolClass(classe), dates: days)
         _ = try database.sequence("", owner: .group(group), dates: days)
@@ -103,8 +110,8 @@ struct HomeSnapshotTests {
     }
 
     @Test func theOldestLateSessionComesFirst() throws {
-        let one = database.schoolClass("1re 2")
-        let two = database.schoolClass("2de 4")
+        let one = classWithAStudent("1re 2")
+        let two = classWithAStudent("2de 4")
         let sequence = try database.sequence(
             "", activity: "Danse", owner: .schoolClass(one),
             dates: [database.day(9, 11), database.day(9, 18), database.day(9, 25)])
@@ -123,12 +130,38 @@ struct HomeSnapshotTests {
 
     /// A late session comes from any sequence, not only from the current one.
     @Test func aFinishedSequenceStillHasLateSessions() throws {
-        let classe = database.schoolClass("2de 4")
+        let classe = classWithAStudent("2de 4")
         let old = try database.sequence(
             "", activity: "Danse", owner: .schoolClass(classe), dates: [database.day(9, 7)])
         _ = try database.sequence("", owner: .schoolClass(classe), dates: [database.day(9, 21)])
 
         #expect(try snapshot().late.map(\.sequenceID) == [old.id])
+    }
+
+    @Test func withoutAnyStudentThereIsNothingToValidate() throws {
+        let classe = database.schoolClass("2de 0")
+        let sequence = try database.sequence(
+            "", owner: .schoolClass(classe), dates: [database.day(9, 7), database.day(9, 21)])
+        let past = sequence.sessionsByDate[0]
+        func lateOnBoard() throws -> Int {
+            BoardSnapshot(sequence: sequence, store: store, today: try database.day(9, 21)).lateCount
+        }
+
+        #expect(try snapshot().late.isEmpty)
+        #expect(try lateOnBoard() == 0)
+        // The session of the day is still there.
+        #expect(try today(snapshot()).sessions.count == 1)
+
+        let eleveA = database.student("Élève A", in: classe)
+        #expect(try snapshot().late.map(\.id) == [past.id])
+        #expect(try lateOnBoard() == 1)
+        // Archived, nobody is left.
+        eleveA.isArchived = true
+        #expect(try snapshot().late.isEmpty)
+        // With a mark, they are still on the board.
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: past)
+        #expect(try snapshot().late.map(\.id) == [past.id])
+        #expect(try lateOnBoard() == 1)
     }
 
     @Test func aValidatedSessionOfTheDayStays() throws {
@@ -144,7 +177,7 @@ struct HomeSnapshotTests {
 
     /// The clocks change in the night of Saturday 24 to Sunday 25 October 2026.
     @Test func theChangeOfTimeMovesNoSession() throws {
-        let classe = database.schoolClass("2de 4")
+        let classe = classWithAStudent("2de 4")
         _ = try store.createSequence(
             title: "", activity: "Danse", objective: "", start: try database.day(10, 19, hour: 23),
             sessionCount: 3, owner: .schoolClass(classe))
