@@ -55,6 +55,7 @@ struct SessionEntryView: View {
     private var header: some View {
         VStack(spacing: 0) {
             sessionPicker
+                .padding(.bottom, 3)
             BoardCountersView(counts: snapshot.counts(at: selectedIndex), isCompact: true)
                 .padding(.horizontal)
                 .padding(.bottom, 4)
@@ -241,8 +242,10 @@ private struct SessionEntryRow: View, Equatable {
     /// The sessions before, and the totals beside them.
     private var marks: some View {
         HStack(spacing: 6) {
-            history
-            if !row.totals.isEmpty { ShortTotalsText(row: row) }
+            history.layoutPriority(1)
+            if !row.totals.isEmpty {
+                ShortTotalsText(row: row, isNarrow: previous.count > 2 && typeSize < .xLarge)
+            }
         }
         .frame(minHeight: marksHeight, alignment: .leading)
     }

@@ -151,22 +151,21 @@ struct LateBadge: View {
     }
 }
 
-/// "2 abs. · 1 oubli" in one line beside the marks of a phone, or "2 A · 1 O" when
-/// the words do not fit there.
+/// "2 abs. · 1 oubli" in one line beside the marks of a phone.
 struct ShortTotalsText: View {
     let row: BoardSnapshot.Row
+    /// "2 A · 1 O" when there are several parts and too many marks beside them. One
+    /// part alone always keeps its word.
+    let isNarrow: Bool
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            Text(row.totals.replacingOccurrences(of: "dispense", with: "disp."))
-            Text(row.totalsLetters).minimumScaleFactor(0.7)
-        }
-        .font(.caption.weight(.semibold))
-        .lineLimit(1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.name), total : \(row.totalsWords)")
-        .accessibilityAddTraits(.isStaticText)
-        .accessibilityIdentifier("total-\(row.name)")
+        let words = row.totals.replacingOccurrences(of: "dispense", with: "disp.")
+        Text(isNarrow && words.contains(" · ") ? row.totalsLetters : words)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityLabel("\(row.name), total : \(row.totalsWords)")
+            .accessibilityIdentifier("total-\(row.name)")
     }
 }
 

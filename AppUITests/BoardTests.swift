@@ -347,29 +347,31 @@ final class BoardTests: UITestCase {
     }
 
     /// Each change of width leaves the selected session in full between the names and
-    /// the totals.
+    /// the totals. With larger text, so that the six sessions no longer fit beside the
+    /// sidebar and the inspector: with the 30 of `-demo-long`, each question of the
+    /// test takes 8 seconds.
     func testTheSelectedSessionStaysOnScreenWhenTheWidthChanges() {
         guard isPad else { return }
-        let app = launch("-demo-long")
+        let app = launch("-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXL")
         let toggle = app.buttons["inspector-toggle"]
         let day = app.staticTexts["inspector-day"]
 
-        XCTAssertTrue(app.buttons["absent-Élève A"].waitForExistence(timeout: 20))
         XCTAssertTrue(day.waitForExistence(timeout: 10))
-        expectSelectedSession(app, "at first")
+        tap(app.buttons["board-session-5"])
+        expectSelectedSession(app, "beside the inspector")
+        openSidebar(app)
+        XCTAssertTrue(element("sidebar-2de 4", in: app).waitForExistence(timeout: 10))
+        expectSelectedSession(app, "beside both")
+        capture("suivi-serre-defile")
+        // The sessions really do not fit there.
+        XCTAssertLessThan(
+            app.staticTexts["mark-Élève B-1"].frame.minX, student("Élève B", in: app).frame.maxX - 20)
         tap(toggle)
         XCTAssertTrue(day.waitForNonExistence(timeout: 10))
-        expectSelectedSession(app, "without the inspector")
-        openSidebar(app)
-        XCTAssertTrue(element("sidebar-1re 2", in: app).waitForExistence(timeout: 10))
         expectSelectedSession(app, "beside the sidebar")
         tap(toggle)
         XCTAssertTrue(day.waitForExistence(timeout: 10))
-        expectSelectedSession(app, "beside both")
-        capture("suivi-long-serre")
-        tap(toggle)
-        XCTAssertTrue(day.waitForNonExistence(timeout: 10))
-        expectSelectedSession(app, "beside the sidebar again")
+        expectSelectedSession(app, "beside both again")
     }
 
     private func expectSelectedSession(
@@ -377,12 +379,11 @@ final class BoardTests: UITestCase {
     ) {
         // The end of the animations.
         Thread.sleep(forTimeInterval: 1.5)
-        let left = student("Élève A", in: app).frame.maxX
-        // The totals are 12 points from their left edge.
-        let right =
-            app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'total-'"))
-            .firstMatch.frame.minX - 12
-        for id in ["absent-Élève A", "kit-Élève A"] {
+        // The menu is the last thing beside the name.
+        let left = app.buttons["student-menu-Élève B"].frame.maxX
+        // The totals are 8 points at least from their left edge.
+        let right = app.staticTexts["total-Élève B"].frame.minX - 8
+        for id in ["absent-Élève B", "kit-Élève B"] {
             let button = app.buttons[id].frame
             XCTAssertGreaterThanOrEqual(button.minX, left - 1, "\(id) \(place)", file: file, line: line)
             XCTAssertLessThanOrEqual(button.maxX, right + 1, "\(id) \(place)", file: file, line: line)
