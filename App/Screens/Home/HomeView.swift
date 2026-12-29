@@ -17,9 +17,6 @@ struct HomeView: View {
     // Only counted, so that the screen follows what is added and deleted elsewhere.
     @Query private var allSequences: [TeachingSequence]
     @Query private var allSessions: [ClassSession]
-    /// The day chosen in the week. Nil is today.
-    @State private var pickedDay: Date?
-    @State private var showsAllLate = false
 
     /// The late sessions shown before "Tout afficher".
     private let shortLateCount = 3
@@ -51,9 +48,6 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .onChange(of: today) { old, new in
-            if !Calendar.current.isDate(old, inSameDayAs: new) { pickedDay = nil }
-        }
     }
 
     // MARK: Tiles
@@ -104,7 +98,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private func week(_ home: HomeSnapshot) -> some View {
-        let shown = home.day(picked: pickedDay)
+        let shown = home.day(picked: selection.homeDay(on: today, calendar: .current))
         VStack(alignment: .leading, spacing: 12) {
             title("Ma semaine", image: "calendar")
             let layout =
@@ -143,7 +137,7 @@ struct HomeView: View {
             typeSize.isAccessibilitySize
             ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 2))
         return Button {
-            pickedDay = day.id
+            selection.pickHomeDay(day.id, today: today)
         } label: {
             layout {
                 Text(day.weekday).font(.subheadline)
@@ -175,14 +169,15 @@ struct HomeView: View {
     // MARK: Late sessions
 
     private func late(_ sessions: [HomeSnapshot.Session]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let showsAllLate = selection.showsAllLate(on: today, calendar: .current)
+        return VStack(alignment: .leading, spacing: 12) {
             title(sessionsToValidateText(sessions.count), image: "exclamationmark.circle")
             ForEach(showsAllLate ? sessions : Array(sessions.prefix(shortLateCount))) { session in
                 sessionButton(session, title: "\(session.ownerName) · \(session.day)", id: "home-late")
             }
             if !showsAllLate && sessions.count > shortLateCount {
                 Button {
-                    showsAllLate = true
+                    selection.showAllLate(today: today)
                 } label: {
                     Text("Tout afficher")
                         .foregroundStyle(Theme.link.text.color)

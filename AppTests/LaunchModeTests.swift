@@ -19,6 +19,10 @@ struct LaunchModeTests {
         #expect(DemoData.mode(for: ["Sensei", "-demo-long"]) == .long)
     }
 
+    @Test func demoLateArgumentLeavesTwoSessionsToValidate() {
+        #expect(DemoData.mode(for: ["Sensei", "-demo-late"]) == .late)
+    }
+
     @Test func noDemoArgumentMeansRealData() {
         #expect(DemoData.mode(for: ["Sensei"]) == .off)
     }

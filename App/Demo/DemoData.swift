@@ -8,6 +8,7 @@ enum DemoData {
     enum Mode: Equatable {
         case off
         case reset
+        case late
         case empty
         case long
         case keep
@@ -15,12 +16,14 @@ enum DemoData {
 
     /// `-demo` resets the separate test database and fills it, `-demo-empty`
     /// only resets it, `-demo-long` fills it with one large class and a long
-    /// sequence, `-demo-keep` reopens it. `-demo-keep` wins, so that
+    /// sequence, `-demo-late` leaves two sessions to validate instead of one,
+    /// `-demo-keep` reopens it. `-demo-keep` wins, so that
     /// nothing is erased by mistake.
     static func mode(for arguments: [String]) -> Mode {
         if arguments.contains("-demo-keep") { return .keep }
         if arguments.contains("-demo-empty") { return .empty }
         if arguments.contains("-demo-long") { return .long }
+        if arguments.contains("-demo-late") { return .late }
         if arguments.contains("-demo") { return .reset }
         return .off
     }
@@ -42,6 +45,8 @@ enum DemoData {
         let container = try SenseiDatabase.container(at: url)
         if mode == .reset {
             try load(into: container.mainContext)
+        } else if mode == .late {
+            try load(into: container.mainContext, lateCount: 2)
         } else if mode == .long {
             try loadLong(into: container.mainContext)
         }
@@ -50,9 +55,11 @@ enum DemoData {
 
     /// Fills an empty database. Dates follow `today`: the current sequence has
     /// three past sessions, the last of which still has to be validated, and
-    /// another one comes after it.
+    /// another one comes after it. With a `lateCount` of 2, the second one too.
     @MainActor
-    static func load(into context: ModelContext, calendar: Calendar = .current, today: Date = .now) throws {
+    static func load(
+        into context: ModelContext, calendar: Calendar = .current, today: Date = .now, lateCount: Int = 1
+    ) throws {
         let store = SenseiStore(context: context, calendar: calendar)
         let schoolYear = defaultSchoolYear(on: today, calendar: calendar)
 
@@ -80,7 +87,7 @@ enum DemoData {
         try store.setMark(AttendanceMark(status: .absent), for: secondes[1], in: sessions[1])
         try store.setMark(AttendanceMark(forgotKit: true), for: secondes[6], in: sessions[1])
         try store.validate(sessions[0])
-        try store.validate(sessions[1])
+        if lateCount < 2 { try store.validate(sessions[1]) }
         // "Élève D", from the second session to the fourth.
         if let range = DayRange(start: sessions[1].date, end: sessions[3].date) {
             try store.addExemption(range, to: secondes[3])

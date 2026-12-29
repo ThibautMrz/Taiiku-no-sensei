@@ -66,7 +66,7 @@ struct RootView: View {
 
     private var wide: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SidebarView(selection: selection, today: today)
+            SidebarView(selection: selection, today: today, onChoose: { closeCoveringSidebar() })
                 .id(restoreCount)
                 .navigationSplitViewColumnWidth(280)
         } detail: {
@@ -85,10 +85,12 @@ struct RootView: View {
         .onChange(of: selection.section) { _, section in
             if section == .classes { columns = .detailOnly }
         }
-        // In portrait the sidebar covers the screen that was just chosen.
-        .onChange(of: selection.sidebarItem) {
-            if !isLandscape { columns = .detailOnly }
-        }
+        .onChange(of: selection.sidebarItem) { closeCoveringSidebar() }
+    }
+
+    /// In portrait the sidebar covers the screen that was just chosen.
+    private func closeCoveringSidebar() {
+        if !isLandscape { columns = .detailOnly }
     }
 
     /// The board needs the whole width: the classes open without the sidebar,

@@ -99,6 +99,40 @@ struct AppSelectionTests {
         #expect(session(selection, on: today) == nil)
     }
 
+    // MARK: The day picked at home
+
+    @Test func theDayPickedAtHomeLastsUntilTheNextDay() {
+        let selection = opened()
+        #expect(selection.homeDay(on: today, calendar: calendar) == nil)
+        #expect(!selection.showsAllLate(on: today, calendar: calendar))
+
+        selection.pickHomeDay(tomorrow, today: today)
+        selection.showAllLate(today: today)
+        #expect(selection.homeDay(on: today, calendar: calendar) == tomorrow)
+        #expect(selection.showsAllLate(on: today, calendar: calendar))
+        // Neither another section nor another class changes what home shows.
+        selection.section = .classes
+        selection.selectOwner(otherClassID)
+        selection.section = .home
+        #expect(selection.homeDay(on: today, calendar: calendar) == tomorrow)
+        #expect(selection.showsAllLate(on: today, calendar: calendar))
+
+        #expect(selection.homeDay(on: tomorrow, calendar: calendar) == nil)
+        #expect(!selection.showsAllLate(on: tomorrow, calendar: calendar))
+        // What was asked yesterday does not come back with a new choice.
+        selection.pickHomeDay(today, today: tomorrow)
+        #expect(selection.homeDay(on: tomorrow, calendar: calendar) == today)
+        #expect(!selection.showsAllLate(on: tomorrow, calendar: calendar))
+    }
+
+    @Test func aRestoreForgetsTheDayPickedAtHome() {
+        let selection = opened()
+
+        selection.pickHomeDay(tomorrow, today: today)
+        selection.forgetChoices()
+        #expect(selection.homeDay(on: today, calendar: calendar) == nil)
+    }
+
     @Test func theSidebarFollowsTheSelection() {
         let selection = AppSelection()
 

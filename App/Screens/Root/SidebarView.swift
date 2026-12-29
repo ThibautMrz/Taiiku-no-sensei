@@ -6,6 +6,8 @@ struct SidebarView: View {
     @Bindable var selection: AppSelection
     /// Given again when the day changes.
     let today: Date
+    /// Called after each tap on a line, even on the one already selected.
+    let onChoose: () -> Void
 
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
@@ -17,9 +19,10 @@ struct SidebarView: View {
     private let appName =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
-    init(selection: AppSelection, today: Date) {
+    init(selection: AppSelection, today: Date, onChoose: @escaping () -> Void) {
         self.selection = selection
         self.today = today
+        self.onChoose = onChoose
     }
 
     var body: some View {
@@ -28,13 +31,12 @@ struct SidebarView: View {
         List(selection: $selection.sidebarItem) {
             Section {
                 ForEach(AppSection.allCases, id: \.self) { section in
-                    Label(section.title, systemImage: section.systemImage)
-                        .frame(minHeight: 44)
-                        // One element, or its symbol would be another one.
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(section.title)
-                        .accessibilityIdentifier(section.identifier)
-                        .tag(SidebarItem.section(section))
+                    line(.section(section)) {
+                        Label(section.title, systemImage: section.systemImage)
+                    }
+                    .accessibilityLabel(section.title)
+                    .accessibilityIdentifier(section.identifier)
+                    .tag(SidebarItem.section(section))
                 }
             }
             if !owners.isEmpty {
@@ -54,19 +56,32 @@ struct SidebarView: View {
 
     private func row(_ owner: SequenceOwner) -> some View {
         let activity = owner.currentActivity(on: today, calendar: .current) ?? ""
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                if case .group = owner {
-                    Image(systemName: "person.2").accessibilityHidden(true)
+        return line(.owner(owner.id)) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    if case .group = owner {
+                        Image(systemName: "person.2").accessibilityHidden(true)
+                    }
+                    Text(owner.name).fontWeight(.semibold)
                 }
-                Text(owner.name).fontWeight(.semibold)
-            }
-            if !activity.isEmpty {
-                Text(activity).font(.subheadline)
+                if !activity.isEmpty {
+                    Text(activity).font(.subheadline)
+                }
             }
         }
-        .frame(minHeight: 44)
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sidebar-\(owner.name)")
+    }
+
+    /// A button, as the list says nothing when its selected line is tapped again.
+    private func line(_ item: SidebarItem, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            selection.sidebarItem = item
+            onChoose()
+        } label: {
+            label()
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

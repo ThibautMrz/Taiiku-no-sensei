@@ -41,6 +41,16 @@ class UITestCase: XCTestCase {
         ).firstMatch
     }
 
+    /// The button of the system has another name from one version to the next. It
+    /// is the only one on the left of the bar.
+    func openSidebar(_ app: XCUIApplication) {
+        let button = app.navigationBars.buttons.allElementsBoundByIndex.first {
+            $0.isHittable && $0.frame.minX < 60
+        }
+        XCTAssertNotNil(button, "No button brings the sidebar back")
+        button?.tap()
+    }
+
     /// The first time, a new simulator covers the keyboard with a tip in English.
     func closeKeyboardTip(_ app: XCUIApplication) {
         let button = app.buttons["Continue"]
