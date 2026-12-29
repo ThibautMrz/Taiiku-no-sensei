@@ -89,7 +89,7 @@ struct SessionDatesView: View {
                         // With the number, so that large text keeps the date on one line.
                         Text("Séance \(number)\(session.isValidated ? " · validée" : "")")
                             .font(.subheadline)
-                            .foregroundStyle(Color.secondary)
+                            .foregroundStyle(Theme.quietText.color)
                         Text(dayText(session.date))
                             .foregroundStyle(Color.primary)
                     }
@@ -107,6 +107,7 @@ struct SessionDatesView: View {
                 askDeletion(of: session)
             } label: {
                 Image(systemName: "trash")
+                    .foregroundStyle(isOnlyOne ? Theme.quietText.color : Theme.absent.text.color)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }

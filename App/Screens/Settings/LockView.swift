@@ -50,7 +50,7 @@ struct AuthenticationFailure: View {
 
     var body: some View {
         Text(text)
-            .foregroundStyle(Color.red)
+            .foregroundStyle(Theme.absent.text.color)
             .accessibilityIdentifier("authentication-failed")
             .onAppear { AccessibilityNotification.Announcement(text).post() }
     }

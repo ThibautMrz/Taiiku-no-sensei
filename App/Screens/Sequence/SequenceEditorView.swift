@@ -91,7 +91,7 @@ struct SequenceEditorView: View {
                     Text("Séance \(index + 1)")
                     Spacer()
                     Text(dayText(dates[index]))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietText.color)
                         .accessibilityIdentifier("preview-date-\(index + 1)")
                 }
             }
@@ -109,7 +109,7 @@ struct SequenceEditorView: View {
                     Text("Dates des séances")
                     Spacer()
                     Text("\(sequence.sessions?.count ?? 0)")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietText.color)
                 }
                 .frame(minHeight: 44)
             }

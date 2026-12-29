@@ -248,6 +248,7 @@ struct LockCoverView: View {
                 if lock.hasFailed { AuthenticationFailure() }
                 Button("Déverrouiller") { lock.unlock() }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledButton.color)
                     .controlSize(.large)
                     .accessibilityIdentifier("unlock")
             case .passcodeRemoved:
@@ -256,6 +257,7 @@ struct LockCoverView: View {
                     .accessibilityIdentifier("passcode-removed")
                 Button("Continuer") { lock.acknowledgeRemovedPasscode() }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledButton.color)
                     .controlSize(.large)
                     .accessibilityIdentifier("continue-unlocked")
             }

@@ -220,7 +220,7 @@ private struct KeyError: View {
 
     var body: some View {
         Label(text, systemImage: "exclamationmark.triangle.fill")
-            .foregroundStyle(Color.red)
+            .foregroundStyle(Theme.absent.text.color)
             // One element: otherwise the icon has this identifier too.
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("key-error")

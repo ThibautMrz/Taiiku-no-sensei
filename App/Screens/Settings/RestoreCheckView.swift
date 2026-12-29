@@ -41,7 +41,7 @@ struct RestoreCheckView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Copie du \(fullDayText(backup.file.createdAt, calendar: .current))")
                             .fontWeight(.semibold)
-                        Text("Fichier contrôlé, il peut être restauré").foregroundStyle(.secondary)
+                        Text("Fichier contrôlé, il peut être restauré").foregroundStyle(Theme.quietText.color)
                     }
                 } icon: {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
@@ -61,6 +61,7 @@ struct RestoreCheckView: View {
                 Button(role: .destructive, action: restore) {
                     Text("Remplacer les données")
                         .fontWeight(.semibold)
+                        .foregroundStyle(Theme.absent.text.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -98,7 +99,7 @@ struct RestoreCheckView: View {
             Text("Cet appareil").frame(width: columnWidth, alignment: .trailing)
         }
         .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.quietText.color)
         .accessibilityHidden(true)
     }
 
