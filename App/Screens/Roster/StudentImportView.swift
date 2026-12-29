@@ -68,7 +68,7 @@ struct StudentImportView: View {
             Form {
                 sourceSection(target)
                 // Above the text, so that the keyboard does not hide it.
-                if source == .text || !list.isEmpty { countSection(list) }
+                if source == .text || !list.isEmpty { countSection(list, added: added.count) }
                 switch source {
                 case .text: textSection
                 case .file: fileSections(hasNames: !list.isEmpty)
@@ -126,10 +126,10 @@ struct StudentImportView: View {
         }
     }
 
-    private func countSection(_ list: [ImportedName]) -> some View {
+    private func countSection(_ list: [ImportedName], added: Int) -> some View {
         Section {
-            // Without the lines of a total.
-            Text(studentCount(list.count { $0.doubt?.isUnlikely != true }))
+            // The same number as on the button.
+            Text(studentCount(added))
                 .accessibilityIdentifier("import-count")
             let doubts = list.compactMap(\.doubt)
             if !doubts.isEmpty {

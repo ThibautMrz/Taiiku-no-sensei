@@ -203,6 +203,27 @@ func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throw
     #expect(columnTitles(CSVTable(header: ["", "Nom"], rows: [])) == ["Colonne 1", "Nom"])
 }
 
+@Test(arguments: [
+    "Nom de naissance;Nom d'usage;Prénom", "Nom d'usage;Nom de naissance;Prénom", "Nom;Nom usuel;Prénom",
+])
+func prefersTheUsualName(header: String) throws {
+    let csv = try table(header + "\nExemple;Modèle;Alice\n")
+    let usual = try #require(csv.header?.firstIndex { $0.hasPrefix("Nom d'usage") || $0 == "Nom usuel" })
+    #expect(guessNameColumns(csv) == CSVNameColumns(lastName: usual, firstName: 2))
+}
+
+@Test func prefersTheUsualFirstNameAndTheNameToThatOfBirth() throws {
+    #expect(
+        guessNameColumns(try table("Nom de naissance;Nom;Prénom;Prénom usuel\nTest;Exemple;Alice;Ali\n"))
+            == CSVNameColumns(lastName: 1, firstName: 3))
+}
+
+/// Many files fill the usual name only when it is another one.
+@Test func aUsualNameLeftBlankIsNotPreferred() throws {
+    let text = "Nom de naissance;Nom d'usage;Prénom\nExemple;;Alice\nModèle;Test;Bruno\n"
+    #expect(try names(text) == ["Exemple Alice", "Modèle Bruno"])
+}
+
 /// Alone, a first name would lose the last one.
 @Test func aFirstNameTitleIsCompletedFromTheRows() throws {
     #expect(
