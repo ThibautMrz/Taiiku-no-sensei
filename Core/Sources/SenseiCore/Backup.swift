@@ -220,7 +220,12 @@ public func decodeBackup(_ data: Data) throws -> BackupContent {
 /// The same with the day and time the backup was made. An encrypted file has to be
 /// opened first, and is refused here.
 public func decodeBackupFile(_ data: Data) throws -> BackupFileContent {
-    guard try backupFormatVersion(of: data) == contentFormatVersion else { throw BackupError.corrupt }
+    let version = try backupFormatVersion(of: data)
+    guard version == contentFormatVersion else {
+        // Not opened yet, or content newer than this app inside an envelope it knows.
+        if (try? JSONDecoder().decode(BackupEnvelope.self, from: data)) != nil { throw BackupError.corrupt }
+        throw BackupError.newerVersion(version)
+    }
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
     guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent

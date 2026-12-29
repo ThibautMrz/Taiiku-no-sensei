@@ -206,6 +206,16 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
   #expect(try decodeBackupFile(encoded(sample)).createdAt == createdAt)
 }
 
+/// The content sealed in an envelope has a version of its own, below that of the
+/// envelope: a newer one is not a damaged file.
+@Test func newerContentInsideAnEnvelopeIsReported() throws {
+  let newer = try sampleFile(replacing: #""formatVersion":1"#, with: #""formatVersion":2"#)
+  #expect(throws: BackupError.newerVersion(2)) { try decodeBackupFile(newer) }
+  #expect(throws: BackupError.newerVersion(2)) {
+    try decodeBackupFile(Data(#"{"formatVersion":2,"content":{"videos":[]}}"#.utf8))
+  }
+}
+
 /// A date is only given for a file that can be restored.
 @Test func aFileThatCannotBeRestoredHasNoDate() throws {
   let damaged = try sampleFile(replacing: #""level":"seconde""#, with: #""level":"sixieme""#)
