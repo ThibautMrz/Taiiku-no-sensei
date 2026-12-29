@@ -87,6 +87,12 @@ struct BackupView: View {
                     withAnimation { proxy.scrollTo(new.id, anchor: .top) }
                     AccessibilityNotification.Announcement("\(new.title ?? "") \(new.text)").post()
                 }
+                // The screen stops moving once the restore starts: at once, without a slide.
+                .onChange(of: isRestoring) { _, new in
+                    guard new, let activity else { return }
+                    proxy.scrollTo(activity, anchor: .top)
+                    AccessibilityNotification.Announcement(activity).post()
+                }
             }
             .navigationTitle("Sauvegarde")
             .navigationBarTitleDisplayMode(.inline)
@@ -139,7 +145,7 @@ struct BackupView: View {
     @ViewBuilder
     private var noticeSection: some View {
         if let activity {
-            Section { ProgressView(activity) }
+            Section { ProgressView(activity).id(activity) }
         } else if let notice {
             Section {
                 Label {

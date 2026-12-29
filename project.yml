@@ -50,7 +50,7 @@ targets:
         # There is no icon yet: the build must not look for one.
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID ouvre l'appli et ne sert à rien d'autre.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID ouvre l'appli et protège ta clé de récupération.
         # Landscape comes first on iPad; every orientation is allowed.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
           UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
