@@ -144,6 +144,7 @@ struct ClassTabsView: View {
             } actions: {
                 Button("Créer une classe") { open(.newClass) }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledButton.color)
                     .controlSize(.large)
                     .accessibilityIdentifier("create-first-class")
             }
@@ -186,7 +187,7 @@ struct ClassTabsView: View {
         .accessibilityIdentifier("tab-\(tab.name)")
 
         if isSelected {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.borderedProminent).tint(Theme.filledButton.color)
         } else {
             button.buttonStyle(.bordered)
         }

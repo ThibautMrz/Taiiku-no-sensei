@@ -8,7 +8,7 @@ import SwiftUI
 /// chosen.
 struct ClassContentView: View {
     let owner: SequenceOwner
-    @Bindable var selection: AppSelection
+    let selection: AppSelection
     /// Given again when the day changes.
     let today: Date
     @Binding var markMemory: MarkMemory
@@ -46,7 +46,7 @@ struct ClassContentView: View {
             Group {
                 if let shown {
                     BoardView(
-                        owner: owner, sequence: shown, today: today, choice: $selection.session,
+                        owner: owner, sequence: shown, today: today, selection: selection,
                         markMemory: $markMemory, open: open
                     )
                     .id(shown.id)

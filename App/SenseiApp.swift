@@ -58,6 +58,8 @@ struct SenseiApp: App {
         if mode != .off {
             let container = try DemoData.container(mode, in: directory)
             LastBackup.prepareDemo(for: ProcessInfo.processInfo.arguments)
+            // The inspector is again as on the first day.
+            if mode != .keep { UserDefaults.standard.removeObject(forKey: BoardInspectorRoom.key) }
             // Only with demo data, and once it is loaded.
             SenseiStore.failsSaves = ProcessInfo.processInfo.arguments.contains("-fail-saves")
             return container

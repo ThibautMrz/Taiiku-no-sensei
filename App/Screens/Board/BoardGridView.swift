@@ -2,12 +2,15 @@ import SwiftUI
 
 /// All the sessions side by side, between the names and the totals. The names
 /// and the totals stay when the sessions scroll, the dates stay when the
-/// students scroll.
+/// students scroll. In the style `table` it is only read: a tap on a session
+/// chooses it.
 struct BoardGridView: View {
     let snapshot: BoardSnapshot
     let selectedIndex: Int
     let metrics: BoardMetrics
     let canEditStudents: Bool
+    /// The student of the inspector, when it is open.
+    let chosenStudentID: UUID?
     let actions: BoardActions
 
     @State private var scroll = BoardScroll()
@@ -16,13 +19,13 @@ struct BoardGridView: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Text("Élève")
-                    .padding(.leading)
+                    .padding(.leading, nameMargin)
                     .frame(width: metrics.nameWidth, alignment: .leading)
                 BoardHeaderStrip(
                     sessions: snapshot.sessions, selectedIndex: selectedIndex, metrics: metrics,
                     scroll: scroll, select: actions.select)
-                Text("Total")
-                    .padding(.leading, 12)
+                Text(metrics.showsTotals ? "Total" : "")
+                    .padding(.leading, totalMargin)
                     .frame(width: metrics.totalWidth, alignment: .leading)
             }
             .font(.headline)
@@ -38,15 +41,33 @@ struct BoardGridView: View {
         }
     }
 
+    private var isTable: Bool { metrics.style == .table }
+    private var nameMargin: CGFloat { isTable ? 12 : 16 }
+    private var totalMargin: CGFloat { metrics.style == .regular ? 12 : 8 }
+
     private var names: some View {
         VStack(spacing: 0) {
             ForEach(snapshot.rows) { row in
+                let isChosen = row.id == chosenStudentID
                 StudentNameCell(
-                    row: row, cell: row.cells[selectedIndex], canEdit: canEditStudents, actions: actions
+                    row: row, cell: row.cells[selectedIndex], canEdit: canEditStudents && !isTable,
+                    isChosen: isChosen, isInTable: isTable, actions: actions
                 )
                 .equatable()
-                .padding(.leading)
+                .padding(.leading, nameMargin)
                 .boardCell(width: metrics.nameWidth, height: metrics.rowHeight, alignment: .leading)
+                .background(isChosen ? Theme.link.tint.color : .clear)
+                .overlay(alignment: .leading) {
+                    // With the bold name: never the colour alone.
+                    if isChosen {
+                        Image(systemName: "arrowtriangle.right.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(Theme.link.text.color)
+                            .padding(.leading, 3)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                }
             }
         }
     }
@@ -54,8 +75,14 @@ struct BoardGridView: View {
     private var totals: some View {
         VStack(spacing: 0) {
             ForEach(snapshot.rows) { row in
-                TotalsText(row: row)
-                    .padding(.leading, 12)
+                Group {
+                    if metrics.showsTotals {
+                        TotalsText(row: row, isSmall: isTable)
+                    } else {
+                        Color.clear
+                    }
+                }
+                    .padding(.leading, totalMargin)
                     .boardCell(width: metrics.totalWidth, height: metrics.rowHeight, alignment: .leading)
             }
         }
@@ -148,7 +175,9 @@ private struct BoardHeaderStrip: View {
                 if session.isLate { LateBadge().font(.caption) }
             }
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(Color.primary)
+            .padding(.horizontal, 2)
             .frame(
                 width: metrics.width(of: index, selected: selectedIndex),
                 height: metrics.headerHeight
@@ -185,18 +214,29 @@ private struct BoardMarksRow: View, Equatable {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                if index == selectedIndex {
+                if index == selectedIndex && metrics.style != .table {
                     MarkButtons(
                         name: row.name, cell: row.cells[index], studentID: row.id, sessionID: session.id,
-                        actions: actions
+                        showsWords: metrics.showsWords, actions: actions
                     )
                     .padding(.horizontal, 8)
                     .boardCell(width: metrics.selectedWidth, height: metrics.rowHeight)
                     .background(Color.accentColor.opacity(0.08))
                 } else {
                     MarkCell(cell: row.cells[index], name: row.name, session: session)
+                        .accessibilityAction { actions.choose(row.id, session.id) }
+                        .padding(.horizontal, 2)
                         .boardCell(width: metrics.columnWidth, height: metrics.rowHeight)
+                        .background(Color.accentColor.opacity(index == selectedIndex ? 0.08 : 0))
                 }
+            }
+        }
+        // One gesture for the row, not one for each of its cells: a sequence can have
+        // 30 of them. The two buttons take their own taps.
+        .contentShape(Rectangle())
+        .onTapGesture { place in
+            if let index = metrics.index(at: place.x, selected: selectedIndex) {
+                actions.choose(row.id, sessions[index].id)
             }
         }
     }

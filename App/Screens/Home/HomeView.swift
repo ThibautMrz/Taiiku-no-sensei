@@ -254,6 +254,7 @@ struct HomeView: View {
             .foregroundStyle(Theme.quietText.color)
             Button("Créer une classe") { open(.newClass) }
                 .buttonStyle(.borderedProminent)
+                .tint(Theme.filledButton.color)
                 .controlSize(.large)
                 .accessibilityIdentifier("home-create-class")
         }

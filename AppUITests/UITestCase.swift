@@ -51,6 +51,13 @@ class UITestCase: XCTestCase {
         button?.tap()
     }
 
+    /// The row holds the switch itself, and a tap in its middle does nothing.
+    func flipSwitch(_ setting: XCUIElement) {
+        XCTAssertTrue(setting.waitForExistence(timeout: 10))
+        let inner = setting.switches.firstMatch
+        (inner.exists ? inner : setting).tap()
+    }
+
     /// The first time, a new simulator covers the keyboard with a tip in English.
     func closeKeyboardTip(_ app: XCUIApplication) {
         let button = app.buttons["Continue"]

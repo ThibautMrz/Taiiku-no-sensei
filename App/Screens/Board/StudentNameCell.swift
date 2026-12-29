@@ -6,15 +6,21 @@ struct StudentNameCell: View, Equatable {
     /// The selected session.
     let cell: BoardSnapshot.Cell
     let canEdit: Bool
+    /// The student of the inspector.
+    var isChosen = false
+    /// In the full table: small letters, and nothing but the name.
+    var isInTable = false
     let actions: BoardActions
 
     nonisolated static func == (one: Self, other: Self) -> Bool {
         one.row == other.row && one.cell == other.cell && one.canEdit == other.canEdit
+            && one.isChosen == other.isChosen && one.isInTable == other.isInTable
     }
 
     var body: some View {
         HStack(spacing: 4) {
-            StudentNameText(row: row, cell: cell, open: actions.openCard)
+            StudentNameText(
+                row: row, cell: cell, isChosen: isChosen, isInTable: isInTable, open: actions.openCard)
             if canEdit { StudentMenu(row: row, actions: actions) }
         }
     }
@@ -28,6 +34,8 @@ struct StudentNameText: View {
     /// In a tight row, the name takes hardly more than the height of its text: the
     /// rest of the 44 points is above and below it, where nothing else can be tapped.
     var isTight = false
+    var isChosen = false
+    var isInTable = false
     let open: @MainActor (_ studentID: UUID) -> Void
 
     var body: some View {
@@ -47,6 +55,7 @@ struct StudentNameText: View {
         .buttonStyle(.plain)
         .accessibilityLabel(words)
         .accessibilityHint("Ouvrir la fiche")
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier("student-\(row.name)")
         .padding(.top, -above)
         .padding(.bottom, -below)
@@ -55,7 +64,7 @@ struct StudentNameText: View {
     private var texts: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(row.name)
-                .font(.body.weight(.medium))
+                .font((isInTable ? Font.subheadline : .body).weight(isChosen ? .bold : .medium))
                 .lineLimit(hasNotes ? 1 : 2)
                 .minimumScaleFactor(0.8)
                 .multilineTextAlignment(.leading)
@@ -66,7 +75,8 @@ struct StudentNameText: View {
     }
 
     private var hasNotes: Bool {
-        cell.mark == nil || cell.isExempt || row.isArchived || row.className != nil
+        !isInTable
+            && (cell.mark == nil || cell.isExempt || row.isArchived || row.className != nil)
     }
 
     /// "Élève A, dispensé, archivé, 2de 4"
@@ -88,13 +98,13 @@ struct StudentNameText: View {
                     .background(Theme.exempt.tint.color, in: Capsule())
             }
             if cell.mark == nil {
-                Text("Non inscrit").foregroundStyle(.secondary)
+                Text("Non inscrit").foregroundStyle(Theme.quietText.color)
             }
             if row.isArchived {
-                Text("Archivé").foregroundStyle(.secondary)
+                Text("Archivé").foregroundStyle(Theme.quietText.color)
             }
             if let className = row.className {
-                Text(className).foregroundStyle(.secondary)
+                Text(className).foregroundStyle(Theme.quietText.color)
             }
         }
         .font(.footnote)
