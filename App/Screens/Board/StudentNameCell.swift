@@ -66,7 +66,7 @@ struct StudentNameText: View {
             Text(row.name)
                 .font((isInTable ? Font.subheadline : .body).weight(isChosen ? .bold : .medium))
                 .lineLimit(hasNotes ? 1 : 2)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(isInTable ? 0.65 : 0.8)
                 .multilineTextAlignment(.leading)
             if hasNotes { notes }
         }

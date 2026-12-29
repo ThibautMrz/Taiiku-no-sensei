@@ -82,8 +82,8 @@ struct BoardGridView: View {
                         Color.clear
                     }
                 }
-                    .padding(.leading, totalMargin)
-                    .boardCell(width: metrics.totalWidth, height: metrics.rowHeight, alignment: .leading)
+                .padding(.leading, totalMargin)
+                .boardCell(width: metrics.totalWidth, height: metrics.rowHeight, alignment: .leading)
             }
         }
     }

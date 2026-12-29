@@ -369,13 +369,32 @@ final class BoardTests: UITestCase {
         XCTAssertEqual(toggle.label, "Jour")
         XCTAssertFalse(app.buttons["absent-Élève B"].exists)
         XCTAssertFalse(app.buttons["validate-session"].exists)
-        let shown = (1...6).filter { app.staticTexts["mark-Élève B-\($0)"].isHittable }
+        // Between the names and the totals. Not `isHittable`, which is also true of what
+        // is hidden under the names.
+        let names = student("Élève B", in: app).frame
+        let totals = app.staticTexts["total-Élève B"].frame
+        func isShown(_ number: Int) -> Bool {
+            let mark = app.staticTexts["mark-Élève B-\(number)"].frame
+            return mark.width > 40 && mark.minX >= names.maxX - 1 && mark.maxX <= totals.minX + 1
+        }
+        let shown = (1...6).filter { isShown($0) }
         XCTAssertGreaterThanOrEqual(shown.count, 3, "\(shown)")
+        XCTAssertFalse(shown.contains(1), "\(shown)")
         capture("suivi-tableau")
-        // The names and the dates stay.
-        let (name, date) = (student("Élève B", in: app).frame, app.buttons["board-session-3"].frame)
-        app.swipeRight()
-        XCTAssertEqual(student("Élève B", in: app).frame.minX, name.minX, accuracy: 0.5)
+
+        // The marks scroll with their dates, the names stay. The drag starts on a mark:
+        // a swipe over the whole screen can start on the names.
+        let mark = app.staticTexts["mark-Élève B-2"]
+        let left = mark.frame.minX
+        let start = mark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 0)))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(mark.frame.minX, left + 30)
+        XCTAssertTrue(isShown(1))
+        let date = app.buttons["board-session-1"].frame
+        XCTAssertEqual(date.midX, app.staticTexts["mark-Élève B-1"].frame.midX, accuracy: 1)
+        XCTAssertEqual(student("Élève B", in: app).frame.minX, names.minX, accuracy: 0.5)
+        // The dates stay when the students scroll.
         app.swipeUp()
         XCTAssertEqual(app.buttons["board-session-1"].frame.minY, date.minY, accuracy: 0.5)
         capture("suivi-tableau-defile")
