@@ -1,0 +1,20 @@
+status: failure
+commit: d2d42fd63f4deae6fe2610ef3811e909ecf733ea (ci/ipad-BoardTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52493940161
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+tests: unit tests and UI test class BoardTests only, on the iPad only
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Shutdown) 
+    iPad Pro 13-inch (M5) (841ABD24-B6C9-421B-A1DA-AF75DFD7C874) (Shutdown) 
+
+Compiler and build errors:
+/Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/AppUITests/BoardTests.swift:364: error: -[SenseiUITests.BoardTests testTheSelectedSessionStaysOnScreenWhenTheWidthChanges] : XCTAssertLessThanOrEqual failed: ("923.5") is greater than ("909.72") - kit-Élève B beside both
+
+== iPad ==
+result: Failed (265 passed, 1 failed, 0 skipped)
+FAILED SenseiUITests / testTheSelectedSessionStaysOnScreenWhenTheWidthChanges(): XCTAssertLessThanOrEqual failed: ("923.5") is greater than ("909.72") - kit-Élève B beside both
+17 capture(s) from iPad
+
+== iPhone ==
+not run
