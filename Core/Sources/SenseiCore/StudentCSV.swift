@@ -18,7 +18,7 @@ extension CSVTable {
 }
 
 public enum CSVError: Error, Equatable {
-    case unreadable, empty
+    case unreadable, empty, tooManyRows
 }
 
 /// The columns holding the names, by index.
@@ -49,7 +49,7 @@ public func readCSV(_ data: Data) throws -> CSVTable {
         // The lines above it, such as the name of the class, hold no student.
         rows.removeFirst(index + 1)
     }
-    guard rows.count <= maxRows else { throw CSVError.unreadable }
+    guard rows.count <= maxRows else { throw CSVError.tooManyRows }
     guard !rows.isEmpty else { throw CSVError.empty }
 
     let width = max(header?.count ?? 0, rows.map(\.count).max() ?? 0)
@@ -62,22 +62,28 @@ public func readCSV(_ data: Data) throws -> CSVTable {
 /// Finds the name columns from the header titles, or else from what the rows hold.
 public func guessNameColumns(_ table: CSVTable) -> CSVNameColumns {
     if let header = table.header {
-        let titles = header.map(fold)
+        let titles = header.map(foldTitle)
         let last = titles.firstIndex { lastNameTitles.contains($0) }
         let first = titles.firstIndex { firstNameTitles.contains($0) }
         let full = titles.firstIndex { fullNameTitles.contains($0) }
         if let last, let first { return CSVNameColumns(lastName: last, firstName: first) }
         if let column = full ?? last { return CSVNameColumns(fullName: column) }
-        if let first { return CSVNameColumns(firstName: first) }
+        if let first {
+            return CSVNameColumns(lastName: nameLikeColumns(table).first { $0 != first }, firstName: first)
+        }
     }
 
-    // A column qualifies when most of its filled cells look like names.
-    let columns = (table.rows.first?.indices ?? 0..<0).filter { column in
+    let columns = nameLikeColumns(table)
+    if columns.count >= 2 { return CSVNameColumns(lastName: columns[0], firstName: columns[1]) }
+    return CSVNameColumns(fullName: columns.first)
+}
+
+/// The columns where most of the filled cells look like names.
+private func nameLikeColumns(_ table: CSVTable) -> [Int] {
+    (table.rows.first?.indices ?? 0..<0).filter { column in
         let values = table.rows.map { fold($0[column]) }.filter { !$0.isEmpty }
         return values.count(where: looksLikeName) * 2 > values.count
     }
-    if columns.count >= 2 { return CSVNameColumns(lastName: columns[0], firstName: columns[1]) }
-    return CSVNameColumns(fullName: columns.first)
 }
 
 /// What to call each column: its title, or its number with the first thing it holds.
@@ -94,7 +100,9 @@ public func columnTitles(_ table: CSVTable) -> [String] {
 public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String] {
     let indices = columns.fullName.map { [$0] } ?? [columns.lastName, columns.firstName].compactMap { $0 }
     return table.rows.compactMap { row in
+        // "EXEMPLE, Zoé" is a last name then a first name.
         let name = indices.filter(row.indices.contains).map { row[$0] }.joined(separator: " ")
+            .replacing(",", with: " ")
         // A cell may hold line breaks; the rest is cleaned like a pasted line.
         return parseStudentNames(name.split(whereSeparator: \.isNewline).joined(separator: " ")).first
     }
@@ -230,28 +238,43 @@ private func records(in text: ArraySlice<Unicode.Scalar>, separator: Unicode.Sca
 
 // MARK: - Columns
 
-private let lastNameTitles: Set = ["nom", "nom de famille", "last name"]
-private let firstNameTitles: Set = ["prenom", "prenoms", "first name"]
-private let fullNameTitles: Set = ["eleve", "eleves", "nom complet", "nom et prenom"]
+private let lastNameTitles: Set = [
+    "nom", "nom de famille", "nom d'usage", "nom usuel", "nom de naissance", "nom de l'eleve", "nom eleve",
+    "last name",
+]
+private let firstNameTitles: Set = [
+    "prenom", "prenoms", "prenom usuel", "prenom d'usage", "premier prenom", "prenom de l'eleve", "prenom eleve",
+    "first name",
+]
+private let fullNameTitles: Set = fullNameSureTitles.union(["eleve", "eleves"])
+private let fullNameSureTitles: Set = [
+    "nom complet", "nom et prenom", "nom et prenoms", "noms et prenoms", "nom prenom", "prenom et nom", "prenom nom",
+    "nom et prenom de l'eleve",
+]
 private let headerTitles = lastNameTitles.union(firstNameTitles).union(fullNameTitles)
     .union(["civilite", "sexe", "classe", "ne(e) le", "date de naissance"])
 /// Those that nobody would write beside a name. "Élève" can also tell who a person is.
-private let sureTitles = lastNameTitles.union(firstNameTitles).union(["nom complet", "nom et prenom"])
+private let sureTitles = lastNameTitles.union(firstNameTitles).union(fullNameSureTitles)
 
 /// The first of the top lines that surely names a column, as a file can start
 /// with the class or the school. Otherwise the first line, when it holds a title.
 private func headerIndex(in rows: [[String]]) -> Int? {
     func holdsTitle(_ index: Int, among titles: Set<String>) -> Bool {
         rows[index].indices.contains { column in
-            let title = fold(rows[index][column])
+            let title = foldTitle(rows[index][column])
             // Twice in its column, it is a value and not a title.
             return titles.contains(title)
-                && rows.count { $0.indices.contains(column) && fold($0[column]) == title } == 1
+                && rows.count { $0.indices.contains(column) && foldTitle($0[column]) == title } == 1
         }
     }
     let top = rows.indices.prefix(10)
     return top.first { holdsTitle($0, among: sureTitles) }
         ?? top.prefix(1).first { holdsTitle($0, among: headerTitles) }
+}
+
+/// The same with the straight apostrophe of the titles above.
+private func foldTitle(_ text: String) -> String {
+    fold(text).replacing("\u{2019}", with: "'")
 }
 
 /// Ignores accents, case and extra spaces.

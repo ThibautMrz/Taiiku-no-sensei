@@ -108,6 +108,8 @@ struct StudentImportView: View {
                 .accessibilityIdentifier("import-class")
                 // What is shown is also what is chosen.
                 .onAppear { chosenClassID = target?.id }
+                // What was decided for a student of one class says nothing of another.
+                .onChange(of: chosenClassID) { choices = choices.filter { !$0.key.dependsOnClass } }
             }
         }
         Section {
@@ -126,14 +128,17 @@ struct StudentImportView: View {
 
     private func countSection(_ list: [ImportedName]) -> some View {
         Section {
-            Text(studentCount(list.count))
+            // Without the lines of a total.
+            Text(studentCount(list.count { $0.doubt?.isUnlikely != true }))
                 .accessibilityIdentifier("import-count")
-            if list.contains(where: { $0.doubt != nil }) {
+            let doubts = list.compactMap(\.doubt)
+            if !doubts.isEmpty {
                 Label {
-                    Text("Deux élèves ont le même nom")
+                    Text(
+                        doubts.contains(where: \.isTwin)
+                            ? "Deux élèves ont le même nom" : "Des noms sont à vérifier")
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                    warningSymbol
                 }
             }
         }
@@ -213,7 +218,7 @@ struct StudentImportView: View {
                     Text("Aucun nom trouvé. Choisis la colonne des noms.")
                         .accessibilityIdentifier("import-no-name")
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    warningSymbol
                 }
             }
         } header: {
@@ -324,7 +329,7 @@ struct StudentImportView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name).fontWeight(.semibold)
-                            Text(item.doubtText ?? "")
+                            Text("N° \(item.number) · \(item.doubt?.text ?? "")")
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.quietText.color)
                         }
@@ -343,7 +348,7 @@ struct StudentImportView: View {
             } header: {
                 header("À vérifier")
             } footer: {
-                Text("Ajoute les homonymes. Ignore un élève écrit deux fois ou déjà dans la classe.")
+                Text("Ajoute les homonymes. Ignore les lignes en trop et les élèves déjà dans la classe.")
                     .foregroundStyle(Theme.quietText.color)
             }
         }
@@ -354,25 +359,48 @@ struct StudentImportView: View {
         if !list.isEmpty {
             Section {
                 ForEach(list) { item in
-                    let isKept = isAdded(item)
-                    HStack {
-                        Text(item.name)
-                            .foregroundStyle(isKept ? Color.primary : Theme.quietText.color)
-                            .strikethrough(!isKept)
-                        if !isKept {
-                            Spacer(minLength: 8)
-                            Text("Ignoré")
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.quietText.color)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("preview-\(item.number)")
+                    previewLine(item, isKept: isAdded(item))
                 }
             } header: {
                 header("Aperçu")
             }
         }
+    }
+
+    /// Any name can be left out, even without a doubt.
+    private func previewLine(_ item: ImportedName, isKept: Bool) -> some View {
+        HStack {
+            HStack {
+                Text(item.name)
+                    .foregroundStyle(isKept ? Color.primary : Theme.quietText.color)
+                    .strikethrough(!isKept)
+                Spacer(minLength: 8)
+                if !isKept {
+                    Text("Ignoré")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.quietText.color)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("preview-\(item.number)")
+            Button {
+                choices[item.id] = !isKept
+            } label: {
+                Image(systemName: isKept ? "minus.circle" : "plus.circle")
+                    .imageScale(.large)
+                    .foregroundStyle(Theme.link.text.color)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(isKept ? "Ignorer" : "Ajouter") \(item.name)")
+            .accessibilityIdentifier("preview-toggle-\(item.number)")
+        }
+    }
+
+    private var warningSymbol: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .foregroundStyle(Theme.forgottenKit.text.color)
     }
 
     private func isAdded(_ item: ImportedName) -> Bool {

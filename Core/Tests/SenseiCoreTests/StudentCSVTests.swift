@@ -111,7 +111,7 @@ func readsEveryLineEnd(end: String) throws {
 @Test func readsAtMost5000Rows() throws {
     let rows = String(repeating: "Exemple;A\n\n", count: 5_000)
     #expect(try table("Nom;Prénom\n" + rows).rows.count == 5_000)
-    #expect(throws: CSVError.unreadable) { try table("Nom;Prénom\n" + rows + "Exemple;B\n") }
+    #expect(throws: CSVError.tooManyRows) { try table("Nom;Prénom\n" + rows + "Exemple;B\n") }
 }
 
 // MARK: Header
@@ -167,6 +167,10 @@ func findsTheHeaderUnderTitleLines(text: String) throws {
     ("Né(e) le;Nom complet;Classe", CSVNameColumns(fullName: 1)),
     ("Sexe;Nom et prénom;Classe", CSVNameColumns(fullName: 1)),
     ("Classe;Nom;Sexe", CSVNameColumns(fullName: 1)),
+    ("Classe;Prénom usuel;Nom d’usage", CSVNameColumns(lastName: 2, firstName: 1)),
+    ("Classe;Nom usuel;Prénom de l'élève", CSVNameColumns(lastName: 1, firstName: 2)),
+    ("Classe;Nom de l'élève;Sexe", CSVNameColumns(fullName: 1)),
+    ("Classe;Prénom et nom;Sexe", CSVNameColumns(fullName: 1)),
     ("Classe;Last name;First name", CSVNameColumns(lastName: 1, firstName: 2)),
 ])
 func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throws {
@@ -199,6 +203,17 @@ func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throw
     #expect(columnTitles(CSVTable(header: ["", "Nom"], rows: [])) == ["Colonne 1", "Nom"])
 }
 
+/// Alone, a first name would lose the last one.
+@Test func aFirstNameTitleIsCompletedFromTheRows() throws {
+    #expect(
+        guessNameColumns(try table("Classe;Identité;Prénom\n6A;Exemple;Alice\n"))
+            == CSVNameColumns(lastName: 1, firstName: 2))
+    #expect(
+        guessNameColumns(try table("Prénom;Identité\nAlice;Exemple\n"))
+            == CSVNameColumns(lastName: 1, firstName: 0))
+    #expect(guessNameColumns(try table("Classe;Prénom\n6A;Alice\n")) == CSVNameColumns(firstName: 1))
+}
+
 // MARK: Names
 
 @Test func writesLastNameThenFirstNameKeepingNamesakesInOrder() throws {
@@ -209,6 +224,10 @@ func guessesColumnsFromTheHeader(header: String, expected: CSVNameColumns) throw
 @Test func cleansNamesAsAPastedListAndDropsEmptyOnes() throws {
     let text = "Élève;Classe\n\"  1. Élève\u{00A0}\u{00A0}A \";6A\n;6A\n\"Élève\nB\";6A\n"
     #expect(try names(text) == ["Élève A", "Élève B"])
+}
+
+@Test func dropsTheCommaOfAFullName() throws {
+    #expect(try names("Élève;Classe\nEXEMPLE, Zoé;6A\n\"MODÈLE,Léa\";6A\n") == ["EXEMPLE Zoé", "MODÈLE Léa"])
 }
 
 @Test func keepsARowWithOnlyOneOfTheTwoNames() throws {

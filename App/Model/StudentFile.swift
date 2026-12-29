@@ -8,6 +8,7 @@ let maximumStudentFileSize = 5_000_000
 enum StudentFileProblem: Error, CaseIterable {
     case spreadsheet
     case tooLarge
+    case tooManyRows
     case empty
     case unreadable
 
@@ -15,6 +16,7 @@ enum StudentFileProblem: Error, CaseIterable {
         switch error {
         case let problem as StudentFileProblem: self = problem
         case is FileTooLarge: self = .tooLarge
+        case CSVError.tooManyRows: self = .tooManyRows
         case CSVError.empty: self = .empty
         default: self = .unreadable
         }
@@ -24,6 +26,7 @@ enum StudentFileProblem: Error, CaseIterable {
         switch self {
         case .spreadsheet: "Enregistre d'abord la liste au format CSV."
         case .tooLarge: "Ce fichier est trop grand. Une liste d'élèves pèse moins de 5 Mo."
+        case .tooManyRows: "Ce fichier est trop grand : il a plus de 5 000 lignes."
         case .empty: "Ce fichier est vide ou ne contient aucun élève."
         case .unreadable: "L'appli n'arrive pas à lire ce fichier. Vérifie que c'est une liste au format CSV."
         }

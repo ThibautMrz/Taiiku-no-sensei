@@ -54,6 +54,13 @@ struct StudentFileTests {
         #expect(try await problem(list, named: "Liste.xlsx", maximumSize: list.count - 1) == .spreadsheet)
     }
 
+    @Test func aFileWithTooManyLinesIsToldAsItIs() async throws {
+        let lines = Data(String(repeating: "Élève;A\n", count: 5_001).utf8)
+
+        #expect(try await problem(lines, named: "Liste.csv") == .tooManyRows)
+        #expect(StudentFileProblem.tooManyRows.message == "Ce fichier est trop grand : il a plus de 5 000 lignes.")
+    }
+
     @Test func anEmptyFileAndAMissingOneAreTold() async throws {
         #expect(try await problem(Data(), named: "Liste.csv") == .empty)
         #expect(try await problem(Data("Nom;Prénom\n".utf8), named: "Liste.csv") == .empty)

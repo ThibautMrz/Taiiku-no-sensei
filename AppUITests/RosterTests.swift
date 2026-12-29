@@ -114,7 +114,8 @@ final class RosterTests: UITestCase {
 
     // MARK: Import
 
-    /// The file has "Élève Neuf" twice, "Élève Dix", and "Élève B" of "2de 4".
+    /// The file has "Élève Neuf" twice, "Élève Dix", "Élève B" of "2de 4" written
+    /// "B Élève", and a total.
     func testImportACSVFileWithNamesakes() {
         let app = launch("-demo", "-student-file")
 
@@ -144,7 +145,23 @@ final class RosterTests: UITestCase {
         scrollTo(skipKnown, in: app)
         XCTAssertTrue(skipKnown.isSelected)
         XCTAssertGreaterThanOrEqual(skipKnown.frame.height, 44)
+        XCTAssertEqual(
+            element("check-4", in: app).label, "B Élève, N° 4 · déjà dans la classe : Élève B")
         capture("classe-import-a-verifier")
+        let skipTotal = app.buttons["check-skip-5"]
+        scrollTo(skipTotal, in: app)
+        XCTAssertTrue(skipTotal.isSelected)
+        XCTAssertTrue(element("check-5", in: app).label.contains("ne ressemble pas à un nom"))
+        XCTAssertEqual(confirm.label, "Ajouter 3 élèves")
+
+        // A name without any doubt can be left out too.
+        let toggle = app.buttons["preview-toggle-3"]
+        scrollTo(toggle, in: app)
+        XCTAssertGreaterThanOrEqual(min(toggle.frame.width, toggle.frame.height), 44)
+        toggle.tap()
+        XCTAssertEqual(confirm.label, "Ajouter 2 élèves")
+        capture("classe-import-apercu")
+        toggle.tap()
         XCTAssertEqual(confirm.label, "Ajouter 3 élèves")
         confirm.tap()
 
@@ -156,7 +173,7 @@ final class RosterTests: UITestCase {
 
     /// Nothing says where the names are: the column is chosen by hand.
     func testTheColumnsOfAFileCanBeChosen() {
-        let app = launch("-demo", "-student-file-numbers")
+        let app = launch("-demo", "-student-file-letters")
 
         tap(app.buttons["add-menu"])
         tap(app.buttons["Ajouter une liste"])
@@ -168,7 +185,7 @@ final class RosterTests: UITestCase {
         let column = element("csv-full-name", in: app)
         scrollTo(column, in: app)
         column.tap()
-        tap(app.buttons["Colonne 1 (1)"])
+        tap(app.buttons["Colonne 1 (M)"])
         XCTAssertTrue(nothing.waitForNonExistence(timeout: 10))
         XCTAssertEqual(app.buttons["import-confirm"].label, "Ajouter 2 élèves")
         // The first of the two lines is now a title.
@@ -399,9 +416,11 @@ final class RosterTests: UITestCase {
         capture("eleve-ajout")
         tap(app.buttons["save-student"])
         XCTAssertTrue(app.textFields["student-name"].waitForNonExistence(timeout: 10))
-        // The new student is the ninth row, below the screen on iPhone.
-        app.swipeUp()
-        XCTAssertTrue(student("Élève AK", in: app).waitForExistence(timeout: 10))
+        // The new student is the ninth row, below the screen on iPhone. A busy
+        // simulator can lose a swipe.
+        let added = student("Élève AK", in: app)
+        for _ in 0..<4 where !added.waitForExistence(timeout: 2) { app.swipeUp() }
+        XCTAssertTrue(added.waitForExistence(timeout: 10))
 
         tap(app.buttons["student-menu-Élève AK"])
         tap(app.buttons["Renommer"])
