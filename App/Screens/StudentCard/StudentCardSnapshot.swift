@@ -4,7 +4,7 @@ import SenseiCore
 /// Everything the card of a student shows, as plain values. The sessions of the
 /// class and of the groups are together, and only the validated ones count.
 struct StudentCardSnapshot: Equatable, Sendable {
-    /// What the student did in one sequence.
+    /// What the student did in one sequence during the school year.
     struct SequenceTotals: Identifiable, Equatable, Sendable {
         let id: UUID
         let activity: String
@@ -16,6 +16,33 @@ struct StudentCardSnapshot: Equatable, Sendable {
         let words: String
     }
 
+    /// One sequence alone, whatever the school year.
+    struct FollowedSequence: Identifiable, Equatable, Sendable {
+        let id: UUID
+        let activity: String
+        /// "2de 4 · du mar. 8 déc. au mar. 12 janv."
+        let details: String
+        /// The activity and the details, for VoiceOver.
+        let words: String
+        /// Whether the student has a validated session in it.
+        let hasValidatedSession: Bool
+        let totals: AttendanceTotals
+        /// The most recent first.
+        let events: [Event]
+    }
+
+    /// A school year before this one.
+    struct PastYear: Identifiable, Equatable, Sendable {
+        /// "2025-2026"
+        let id: String
+        /// "1 absence · 1 oubli"
+        let totals: String
+
+        /// "Année 2025-2026"
+        var title: String { "Année \(id)" }
+        var words: String { "\(title), \(spokenList(totals))" }
+    }
+
     /// An absence or a forgotten kit.
     struct Event: Identifiable, Equatable, Sendable {
         /// The one of the attendance record.
@@ -24,6 +51,8 @@ struct StudentCardSnapshot: Equatable, Sendable {
         let text: String
         let isAbsence: Bool
         let activity: String
+        /// "Volley-ball · Séance 3/6"
+        let place: String
         /// "mar. 8 déc."
         let day: String
         /// "mardi 8 décembre 2026"
@@ -43,72 +72,124 @@ struct StudentCardSnapshot: Equatable, Sendable {
     let isArchived: Bool
     let className: String?
     let groupNames: [String]
+    /// Of today, "2026-2027". The next three are about it.
+    let schoolYear: String
     let year: AttendanceTotals
-    /// The most recent first, as the two lists below.
+    /// The most recent first, as all the lists below.
     let sequences: [SequenceTotals]
     let events: [Event]
+    let pastYears: [PastYear]
+    /// Those with a validated session of the student, and those under way.
+    let followed: [FollowedSequence]
+    /// Among those followed, the one that the board would show.
+    let currentSequenceID: UUID?
     let exemptions: [ExemptionPeriod]
 
     /// One record of a validated session.
     private struct Entry {
         let recordID: UUID
-        let day: Date
+        let session: ClassSession
         let mark: AttendanceMark
         let sequence: TeachingSequence
+        let schoolYear: String
+    }
+
+    /// The sequence to show: the chosen one while it exists, else the current one.
+    func sequence(chosen: UUID?) -> FollowedSequence? {
+        followed.first { $0.id == chosen } ?? followed.first { $0.id == currentSequenceID }
     }
 
     @MainActor
     init(student: Student, store: SenseiStore, today: Date) {
         let calendar = store.calendar
+        let thisYear = SenseiCore.schoolYear(of: today, calendar: calendar)
         name = student.fullName
         isArchived = student.isArchived
         className = student.schoolClass.map { $0.isArchived ? "\($0.name) (archivée)" : $0.name }
         groupNames = (student.groups ?? [])
             .sorted { nameOrder($0.name, $0.id, $1.name, $1.id) }
             .map { $0.isArchived ? "\($0.name) (archivé)" : $0.name }
+        schoolYear = thisYear
 
         let ranges = store.exemptionRanges(of: student)
         let entries = (student.attendances ?? []).compactMap { record -> Entry? in
             guard let session = record.session, session.isValidated, let sequence = session.sequence,
                 let mark = store.mark(of: record, in: session, exemptions: ranges)
             else { return nil }
-            return Entry(recordID: record.id, day: session.date, mark: mark, sequence: sequence)
+            return Entry(
+                recordID: record.id, session: session, mark: mark, sequence: sequence,
+                schoolYear: SenseiCore.schoolYear(of: session.date, calendar: calendar))
         }
-        year = store.totals(for: student, in: nil)
-
-        let followed = Dictionary(
-            entries.map { ($0.sequence.id, $0.sequence) }, uniquingKeysWith: { first, _ in first })
-        sequences = followed.values
-            .sortedByStart().reversed()
-            .map { sequence in
-                let totals = sequenceTotalsText(store.totals(for: student, in: sequence))
-                let owner = sequence.owner?.name
-                let range = dayRange(
-                    covering: (sequence.sessions ?? []).map(\.date), calendar: calendar)
-                let period = range.map { periodText($0, today: today, calendar: calendar) }
-                let periodInWords = range.map { periodWords($0, calendar: calendar) }
-                return SequenceTotals(
-                    id: sequence.id, activity: sequence.activity,
-                    details: [owner, period].compactMap { $0 }.joined(separator: " · "),
-                    totals: totals,
-                    words: [
-                        sequence.activity, owner, periodInWords,
-                        totals.replacingOccurrences(of: " · ", with: ", "),
-                    ].compactMap { $0 }.joined(separator: ", "))
+        year = store.totals(for: student, in: nil, during: thisYear)
+        pastYears = Set(entries.map(\.schoolYear)).filter { $0 < thisYear }.sorted(by: >)
+            .map { year in
+                PastYear(
+                    id: year,
+                    totals: sequenceTotalsText(store.totals(for: student, in: nil, during: year)))
             }
 
-        events = entries
-            // The id keeps the same order for two sessions of one day.
-            .sorted { ($0.day, $0.recordID.uuidString) > ($1.day, $1.recordID.uuidString) }
-            .compactMap { entry in
-                eventText(entry.mark).map { text in
-                    Event(
-                        id: entry.recordID, text: text, isAbsence: entry.mark.status == .absent,
-                        activity: entry.sequence.activity,
-                        day: shortDayText(entry.day, today: today, calendar: calendar),
-                        spokenDay: fullDayText(entry.day, calendar: calendar))
+        let underWay = student.owners.flatMap(\.sequences).filter { sequence in
+            sequence.days(calendar: calendar)?.contains(today, calendar: calendar) ?? false
+        }
+        let byID = Dictionary(
+            (entries.map(\.sequence) + underWay).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        let recentFirst = Array(byID.values.sortedByStart().reversed())
+        let places = recentFirst.reduce(into: [UUID: String]()) { all, sequence in
+            all.merge(sequence.placeTexts) { first, _ in first }
+        }
+
+        /// "2de 4" and "du mar. 8 déc. au mar. 12 janv.", or the same to be read aloud.
+        func details(of sequence: TeachingSequence, spoken: Bool = false) -> [String] {
+            let period = sequence.days(calendar: calendar).map { days in
+                spoken
+                    ? periodWords(days, calendar: calendar)
+                    : periodText(days, today: today, calendar: calendar)
+            }
+            return [sequence.owner?.name, period].compactMap { $0 }
+        }
+
+        func events(of entries: [Entry]) -> [Event] {
+            entries
+                // The id keeps the same order for two sessions of one day.
+                .sorted {
+                    ($0.session.date, $0.recordID.uuidString) > ($1.session.date, $1.recordID.uuidString)
                 }
-            }
+                .compactMap { entry in
+                    eventText(entry.mark).map { text in
+                        Event(
+                            id: entry.recordID, text: text, isAbsence: entry.mark.status == .absent,
+                            activity: entry.sequence.activity, place: places[entry.session.id] ?? "",
+                            day: shortDayText(entry.session.date, today: today, calendar: calendar),
+                            spokenDay: fullDayText(entry.session.date, calendar: calendar))
+                    }
+                }
+        }
+
+        let entriesOfTheYear = entries.filter { $0.schoolYear == thisYear }
+        let sequencesOfTheYear = Set(entriesOfTheYear.map(\.sequence.id))
+        self.events = events(of: entriesOfTheYear)
+        sequences = recentFirst.filter { sequencesOfTheYear.contains($0.id) }.map { sequence in
+            let totals = sequenceTotalsText(
+                store.totals(for: student, in: sequence, during: thisYear))
+            return SequenceTotals(
+                id: sequence.id, activity: sequence.activity,
+                details: details(of: sequence).joined(separator: " · "), totals: totals,
+                words: ([sequence.activity] + details(of: sequence, spoken: true) + [spokenList(totals)])
+                    .joined(separator: ", "))
+        }
+
+        followed = recentFirst.map { sequence in
+            let ownEntries = entries.filter { $0.sequence.id == sequence.id }
+            return FollowedSequence(
+                id: sequence.id, activity: sequence.activity,
+                details: details(of: sequence).joined(separator: " · "),
+                words: ([sequence.activity] + details(of: sequence, spoken: true))
+                    .joined(separator: ", "),
+                hasValidatedSession: !ownEntries.isEmpty,
+                totals: store.totals(for: student, in: sequence), events: events(of: ownEntries))
+        }
+        currentSequenceID = recentFirst.current(on: today, calendar: calendar)?.id
 
         exemptions = (student.exemptions ?? [])
             .sorted { ($0.startDate, $0.endDate, $0.id.uuidString) > ($1.startDate, $1.endDate, $1.id.uuidString) }
@@ -121,5 +202,37 @@ struct StudentCardSnapshot: Equatable, Sendable {
                         words: periodWords(range, calendar: calendar))
                 }
             }
+    }
+}
+
+/// "2 absences · 1 oubli" with commas, to be read aloud.
+private func spokenList(_ totals: String) -> String {
+    totals.replacingOccurrences(of: " · ", with: ", ")
+}
+
+extension Student {
+    /// The class and the groups, without the archived ones.
+    @MainActor
+    var owners: [SequenceOwner] {
+        activeOwners(classes: [schoolClass].compactMap { $0 }, groups: groups ?? [])
+    }
+}
+
+extension TeachingSequence {
+    /// From the first session to the last one. Nil without a session.
+    func days(calendar: Calendar) -> DayRange? {
+        dayRange(covering: (sessions ?? []).map(\.date), calendar: calendar)
+    }
+
+    /// "Volley-ball · Séance 3/6" for each session, by its id.
+    var placeTexts: [UUID: String] {
+        let ordered = (sessions ?? []).sorted { $0.date < $1.date }
+        let texts = ordered.enumerated().map { index, session in
+            (
+                session.id,
+                sessionPlaceText(activity: activity, number: index + 1, count: ordered.count)
+            )
+        }
+        return Dictionary(texts, uniquingKeysWith: { first, _ in first })
     }
 }

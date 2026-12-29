@@ -23,6 +23,10 @@ struct LaunchModeTests {
         #expect(DemoData.mode(for: ["Sensei", "-demo-late"]) == .late)
     }
 
+    @Test func demoYearsArgumentAddsTheYearBefore() {
+        #expect(DemoData.mode(for: ["Sensei", "-demo-years"]) == .years)
+    }
+
     @Test func noDemoArgumentMeansRealData() {
         #expect(DemoData.mode(for: ["Sensei"]) == .off)
     }

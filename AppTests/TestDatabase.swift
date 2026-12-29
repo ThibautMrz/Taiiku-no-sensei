@@ -23,9 +23,9 @@ struct TestDatabase {
         store = SenseiStore(context: context, calendar: paris)
     }
 
-    func day(_ month: Int, _ day: Int, hour: Int = 0) throws -> Date {
+    func day(_ month: Int, _ day: Int, hour: Int = 0, year: Int = 2026) throws -> Date {
         try #require(
-            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour)))
+            calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
     }
 
     func schoolClass(_ name: String) -> SchoolClass {

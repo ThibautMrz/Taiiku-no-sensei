@@ -74,7 +74,7 @@ enum LastBackup {
     static func prepareDemo(for arguments: [String], in defaults: UserDefaults = .standard, now: Date = .now) {
         switch DemoData.mode(for: arguments) {
         case .off, .keep: return
-        case .reset, .late, .empty, .long: break
+        case .reset, .late, .years, .empty, .long: break
         }
         if arguments.contains("-no-backup") {
             defaults.removeObject(forKey: demoKey)

@@ -22,6 +22,9 @@ final class StudentCardTests: UITestCase {
         tap(app.buttons["add-exemption"])
         XCTAssertTrue(app.navigationBars["Nouvelle dispense"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["N'écris pas le motif médical."].exists)
+        XCTAssertTrue(
+            app.staticTexts["Les corrections faites à la main sont conservées."].exists)
+        XCTAssertTrue(app.staticTexts["Séances concernées"].exists)
         XCTAssertEqual(app.textFields.count, 0)
         XCTAssertTrue(app.buttons["save-exemption"].isEnabled)
         capture("fiche-dispense")
@@ -114,6 +117,99 @@ final class StudentCardTests: UITestCase {
         closeCard(in: app)
         XCTAssertTrue(student("Élève ACX", in: app).waitForNonExistence(timeout: 10))
         XCTAssertTrue(student("Élève AD", in: app).exists)
+
+        // Their card is still there, in the archives.
+        tap(app.buttons["more-menu"])
+        tap(app.buttons["Archives"])
+        tap(app.buttons["archived-Élève ACX"])
+        XCTAssertTrue(element("card-archived", in: app).waitForExistence(timeout: 10))
+        capture("fiche-archivee")
+        closeCard(in: app)
+        XCTAssertTrue(app.buttons["restore-Élève ACX"].exists)
+    }
+
+    /// "Élève B" is also in the data of the year before, with handball.
+    func testCardByYearAndSequence() {
+        let app = launch("-demo-years")
+        openCard(of: "Élève B", in: app)
+
+        XCTAssertTrue(app.buttons["scope-year"].isSelected)
+        XCTAssertGreaterThanOrEqual(app.buttons["scope-year"].frame.height, 44)
+        XCTAssertEqual(element("year-absences", in: app).label, "Absences : 2")
+        XCTAssertEqual(element("year-kits", in: app).label, "Oublis de matériel : 0")
+        let pastYear = element("past-year-1", in: app)
+        XCTAssertTrue(pastYear.label.hasSuffix("1 absence, 1 oubli"), pastYear.label)
+        XCTAssertFalse(element("card-sequence-2", in: app).exists)
+        scroll(to: pastYear, in: app)
+        capture("fiche-annees-precedentes")
+
+        // From the top again: swiping down too far would close the sheet.
+        closeCard(in: app)
+        openCard(of: "Élève B", in: app)
+        tap(app.buttons["scope-sequence"])
+        let menu = app.buttons["card-sequence-menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.label.contains("Badminton"), menu.label)
+        XCTAssertEqual(element("sequence-absences", in: app).label, "Absences : 2")
+        XCTAssertEqual(element("sequence-kits", in: app).label, "Oublis de matériel : 0")
+        XCTAssertFalse(element("year-absences", in: app).exists)
+        capture("fiche-sequence")
+
+        menu.tap()
+        let handball = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Handball"))
+            .firstMatch
+        XCTAssertTrue(handball.waitForExistence(timeout: 10))
+        capture("fiche-sequence-menu")
+        handball.tap()
+        XCTAssertTrue(
+            labelled("sequence-absences", "Absences : 1", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.label.contains("Handball"), menu.label)
+        XCTAssertEqual(element("sequence-kits", in: app).label, "Oublis de matériel : 1")
+        XCTAssertTrue(element("event-2", in: app).label.hasPrefix("Absence, Handball"))
+        capture("fiche-sequence-ancienne")
+    }
+
+    func testChangedDatesOfAnExemptionReachTheBoard() {
+        let app = launch("-demo")
+        // Set by hand in the third session, a day of exemption.
+        tap(app.buttons["absent-Élève D"])
+        showFifthSession(in: app)
+        XCTAssertTrue(app.staticTexts["mark-Élève D-5"].waitForExistence(timeout: 10))
+        XCTAssertFalse(exemptMark("Élève D", 5, in: app).exists)
+
+        openCard(of: "Élève D", in: app)
+        tap(app.buttons["exemption-1"])
+        XCTAssertTrue(app.navigationBars["Modifier la dispense"].waitForExistence(timeout: 10))
+        pick(day(13), from: day(6), in: "exemption-end", app)
+        scroll(to: element("concerned-4", in: app), in: app)
+        XCTAssertTrue(element("concerned-4", in: app).label.hasSuffix("brouillon"))
+        XCTAssertTrue(element("concerned-2", in: app).label.hasSuffix("brouillon, correction gardée"))
+        XCTAssertFalse(element("concerned-5", in: app).exists)
+        capture("fiche-dispense-seances")
+        tap(app.buttons["save-exemption"])
+        XCTAssertTrue(app.buttons["save-exemption"].waitForNonExistence(timeout: 10))
+        closeCard(in: app)
+        XCTAssertTrue(exemptMark("Élève D", 5, in: app).waitForExistence(timeout: 10))
+    }
+
+    func testEndBeforeStartCannotBeSaved() {
+        let app = launch("-demo")
+        openCard(of: "Élève A", in: app)
+        scroll(to: app.buttons["add-exemption"], in: app)
+        tap(app.buttons["add-exemption"])
+        XCTAssertTrue(app.buttons["save-exemption"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["save-exemption"].isEnabled)
+
+        pick(day(-1), from: day(14), in: "exemption-end", app)
+        XCTAssertTrue(app.staticTexts["La fin est avant le début."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["save-exemption"].isEnabled)
+        XCTAssertFalse(app.staticTexts["Séances concernées"].exists)
+        capture("fiche-dispense-refusee")
+
+        // One day only, without a session.
+        pick(day(0), from: day(-1), in: "exemption-end", app)
+        XCTAssertTrue(app.staticTexts["Aucune séance dans cette période."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["save-exemption"].isEnabled)
     }
 
     func testFailedSaveIsToldInTheCard() {
@@ -141,7 +237,16 @@ final class StudentCardTests: UITestCase {
         let app = launch("-demo", "-dark")
 
         openCard(of: "Élève B", in: app)
-        capture("fiche-sombre")
+        capture("fiche-eleve-sombre")
+        tap(app.buttons["scope-sequence"])
+        XCTAssertTrue(element("sequence-absences", in: app).waitForExistence(timeout: 10))
+        capture("fiche-sequence-sombre")
+        closeCard(in: app)
+
+        openCard(of: "Élève D", in: app)
+        tap(app.buttons["exemption-1"])
+        XCTAssertTrue(app.buttons["save-exemption"].waitForExistence(timeout: 10))
+        capture("fiche-dispense-sombre")
     }
 
     func testCardWithLargeText() {
@@ -177,6 +282,45 @@ final class StudentCardTests: UITestCase {
         for _ in 0..<8 where !(element.exists && element.isHittable) {
             app.swipeUp()
         }
+    }
+
+    /// Any element with this identifier, once it has this label.
+    private func labelled(_ id: String, _ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@ AND label == %@", id, label)
+        ).firstMatch
+    }
+
+    /// This number of days after today.
+    private func day(_ offset: Int) -> Date {
+        Calendar(identifier: .gregorian).date(byAdding: .day, value: offset, to: .now) ?? .now
+    }
+
+    /// Picks `day` in the calendar of a date that shows `shown`, as a finger does:
+    /// opens it, goes to the month, taps the day and closes it.
+    private func pick(_ day: Date, from shown: Date, in id: String, _ app: XCUIApplication) {
+        let calendar = Calendar(identifier: .gregorian)
+        let picker = app.datePickers[id]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        tap(picker.buttons.firstMatch)
+        XCTAssertTrue(app.buttons["DatePicker.NextMonth"].waitForExistence(timeout: 10), app.debugDescription)
+
+        func month(_ date: Date) -> Int {
+            calendar.component(.year, from: date) * 12 + calendar.component(.month, from: date)
+        }
+        let months = month(day) - month(shown)
+        for _ in 0..<abs(months) {
+            tap(app.buttons[months > 0 ? "DatePicker.NextMonth" : "DatePicker.PreviousMonth"])
+        }
+        let number = calendar.component(.day, from: day)
+        let name = day.formatted(.dateTime.month(.wide).locale(Locale(identifier: "fr_FR")))
+        let button = app.buttons.matching(
+            NSPredicate(format: "label MATCHES[c] %@", ".*\\b\(number)(er)? \(name)\\b.*")
+        ).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), app.debugDescription)
+        button.tap()
+        tap(element("PopoverDismissRegion", in: app))
+        XCTAssertTrue(app.buttons["DatePicker.NextMonth"].waitForNonExistence(timeout: 10))
     }
 
     /// On iPhone the mark of a session is shown once a later one is selected.

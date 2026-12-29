@@ -193,13 +193,18 @@ enum StoreError: Error, Equatable {
             && calendar.compare(session.date, to: today, toGranularity: .day) == .orderedAscending
     }
 
-    /// Totals over the validated sessions of `sequence`, or of the whole year,
-    /// class and groups together, when `sequence` is nil.
-    func totals(for student: Student, in sequence: TeachingSequence?) -> AttendanceTotals {
+    /// Totals over the validated sessions of `sequence`, or of all of them, class
+    /// and groups together, when `sequence` is nil. With a `year` such as
+    /// "2026-2027", only the sessions held during it.
+    func totals(
+        for student: Student, in sequence: TeachingSequence?, during year: String? = nil
+    ) -> AttendanceTotals {
+        let ranges = exemptionRanges(of: student)
         let entries = (student.attendances ?? []).compactMap { record -> AttendanceEntry? in
             guard let session = record.session,
                 sequence == nil || session.sequence?.id == sequence?.id,
-                let mark = mark(for: student, in: session)
+                year == nil || schoolYear(of: session.date, calendar: calendar) == year,
+                let mark = mark(of: record, in: session, exemptions: ranges)
             else { return nil }
             return AttendanceEntry(mark: mark, isValidated: session.isValidated)
         }

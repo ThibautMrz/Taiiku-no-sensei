@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SenseiCore
@@ -57,6 +58,15 @@ import Testing
   #expect(defaultSchoolYear(on: day("2026-08-01"), calendar: paris) == "2026-2027")
   #expect(defaultSchoolYear(on: day("2026-12-28"), calendar: paris) == "2026-2027")
   #expect(defaultSchoolYear(on: day("2027-01-01"), calendar: paris) == "2026-2027")
+}
+
+@Test func schoolYearOfADayIsTheSameWithAnyCalendar() {
+  var buddhist = Calendar(identifier: .buddhist)
+  buddhist.timeZone = paris.timeZone
+  for calendar in [paris, buddhist] {
+    #expect(schoolYear(of: day("2026-07-31"), calendar: calendar) == "2025-2026")
+    #expect(schoolYear(of: day("2026-08-01"), calendar: calendar) == "2026-2027")
+  }
 }
 
 struct DayRangeCoveringTests {

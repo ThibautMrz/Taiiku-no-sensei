@@ -9,6 +9,7 @@ enum DemoData {
         case off
         case reset
         case late
+        case years
         case empty
         case long
         case keep
@@ -17,13 +18,14 @@ enum DemoData {
     /// `-demo` resets the separate test database and fills it, `-demo-empty`
     /// only resets it, `-demo-long` fills it with one large class and a long
     /// sequence, `-demo-late` leaves two sessions to validate instead of one,
-    /// `-demo-keep` reopens it. `-demo-keep` wins, so that
-    /// nothing is erased by mistake.
+    /// `-demo-years` adds a sequence of the year before to "2de 4", `-demo-keep`
+    /// reopens it. `-demo-keep` wins, so that nothing is erased by mistake.
     static func mode(for arguments: [String]) -> Mode {
         if arguments.contains("-demo-keep") { return .keep }
         if arguments.contains("-demo-empty") { return .empty }
         if arguments.contains("-demo-long") { return .long }
         if arguments.contains("-demo-late") { return .late }
+        if arguments.contains("-demo-years") { return .years }
         if arguments.contains("-demo") { return .reset }
         return .off
     }
@@ -47,6 +49,9 @@ enum DemoData {
             try load(into: container.mainContext)
         } else if mode == .late {
             try load(into: container.mainContext, lateCount: 2)
+        } else if mode == .years {
+            try load(into: container.mainContext)
+            try addLastYear(to: container.mainContext)
         } else if mode == .long {
             try loadLong(into: container.mainContext)
         }
@@ -98,6 +103,29 @@ enum DemoData {
             title: "", activity: "Volley-ball", objective: "", start: next, sessionCount: 4,
             owner: .schoolClass(seconde))
         try context.save()
+    }
+
+    /// "2de 4" as a class kept two years: handball in November of the school year
+    /// before. "Élève B" was absent once and forgot their kit once.
+    @MainActor
+    static func addLastYear(
+        to context: ModelContext, calendar: Calendar = .current, today: Date = .now
+    ) throws {
+        let store = SenseiStore(context: context, calendar: calendar)
+        let gregorian = Calendar(identifier: .gregorian)
+        let firstYear = Int(schoolYear(of: today, calendar: calendar).prefix(4)) ?? 0
+        guard
+            let seconde = try context.fetch(FetchDescriptor<SchoolClass>()).first(where: { $0.name == "2de 4" }),
+            let student = (seconde.students ?? []).first(where: { $0.fullName == studentName(1) }),
+            let start = gregorian.date(from: DateComponents(year: firstYear - 1, month: 11, day: 9))
+        else { return }
+        let sequence = try store.createSequence(
+            title: "", activity: "Handball", objective: "", start: start, sessionCount: 3,
+            owner: .schoolClass(seconde))
+        let sessions = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+        try store.setMark(AttendanceMark(status: .absent), for: student, in: sessions[0])
+        try store.setMark(AttendanceMark(forgotKit: true), for: student, in: sessions[1])
+        for session in sessions { try store.validate(session) }
     }
 
     /// 35 students and 30 weekly sessions, the 20th of them today: the largest

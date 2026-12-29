@@ -57,6 +57,20 @@ struct DemoDataTests {
                 == [false, true, true, false, false, false])
     }
 
+    @Test func demoYearsHasAStudentFollowedTwoYears() throws {
+        let database = try TestDatabase()
+        let today = try database.day(12, 28, hour: 10)
+        try DemoData.load(into: database.context, calendar: database.calendar, today: today)
+        try DemoData.addLastYear(to: database.context, calendar: database.calendar, today: today)
+
+        let eleveB = try #require(
+            try database.context.fetch(FetchDescriptor<Student>()).first { $0.fullName == "Élève B" })
+        let card = StudentCardSnapshot(student: eleveB, store: database.store, today: today)
+        #expect(card.year.absences == 2)
+        #expect(card.pastYears.map(\.words) == ["Année 2025-2026, 1 absence, 1 oubli"])
+        #expect(card.followed.map(\.activity) == ["Badminton", "Handball"])
+    }
+
     @Test func demoResetsItsOwnStoreAndDemoKeepReopensIt() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
