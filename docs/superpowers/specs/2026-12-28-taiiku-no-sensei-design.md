@@ -89,6 +89,8 @@ Règles :
 - L’appli ne demande jamais le motif médical d’une dispense.
 - Une séance passée et non validée porte la mention « À valider ». Elle ne compte pas dans les totaux avant la validation.
 - Une séance validée reste modifiable.
+- Un élève archivé ou sorti du groupe garde ses marques. Il n’est plus compté dans une séance à valider.
+- Choisir « Présent » après une erreur annule la marque. Une dispense ajoutée plus tard s’applique alors.
 - Les totaux du tableau portent sur la séquence en cours. La fiche de l’élève montre aussi l’année entière.
 - La fiche de l’élève réunit ses absences, ses oublis, ses dispenses, ses notes et ses graphiques.
 
@@ -155,7 +157,7 @@ Au bac général et technologique, chaque épreuve d’EPS compte 12 points le j
 - Le fichier est chiffré. Une clé de récupération, créée par l’appli, permet de l’ouvrir sur un autre appareil. Elle garde cette clé hors de l’iPad. Cette décision du 28 décembre 2026 remplace la copie en clair.
 - L’appli affiche « Vérifiée » seulement après avoir relu le fichier enregistré.
 - Avant une restauration, l’appli contrôle le fichier dans une base temporaire et montre la date et les effectifs.
-- Un verrouillage par Face ID, Touch ID ou code de l’appareil est proposé. Il est inactif au départ.
+- Un verrouillage par Face ID, Touch ID ou code de l’appareil est proposé. Il est inactif au départ. Quand il est actif, voir la clé de récupération demande une nouvelle authentification.
 - Si la sauvegarde iCloud de l’iPad est active, elle contient aussi les données de l’appli. Elle protège contre une panne, mais elle envoie les données chez Apple.
 - Il faut donc demander l’avis du lycée sur la protection des données avant d’entrer de vrais élèves.
 - La synchronisation iPad et iPhone par iCloud arrive à la dernière étape. Elle est désactivée par défaut. Elle demande l’accord du lycée.
@@ -165,7 +167,8 @@ Au bac général et technologique, chaque épreuve d’EPS compte 12 points le j
 
 - L’iPad appartient à la professeure et a un an. L’appli demande iPadOS 17 ou iOS 17 au minimum.
 - L’appli est écrite en Swift, avec SwiftUI pour les écrans et SwiftData pour les données.
-- Le code est dans un dépôt GitHub privé. Un Mac en ligne de GitHub compile, teste et produit des captures d’écran. L’offre gratuite donne [12 $ par mois, à 0,062 $ la minute de Mac](https://docs.github.com/en/billing/concepts/product-billing/github-actions), soit environ 190 minutes.
+- Le code est dans un dépôt GitHub, public depuis le 28 décembre 2026. Un Mac en ligne de GitHub compile, teste et produit des captures d’écran. Les minutes de Mac ne sont plus comptées.
+- Le dépôt est public : il ne contient aucune donnée personnelle, aucun vrai élève, aucune clé et aucun mot de passe.
 - Aucun paiement n’est nécessaire avant l’installation. Thibaut juge d’abord les écrans sur des captures.
 - L’installation sur l’iPad passe par TestFlight, l’outil d’essai d’Apple. Ce n’est pas une publication sur l’App Store. TestFlight demande quand même [le compte Apple payant](https://expo.dev/articles/testing-and-previewing/test-ios-app-without-mac). Thibaut crée ce compte lui-même.
 - Une version TestFlight [expire après 90 jours](https://docs.expo.dev/submit/testflight). Une nouvelle version part donc automatiquement chaque mois.

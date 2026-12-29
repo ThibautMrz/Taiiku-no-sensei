@@ -17,8 +17,8 @@ Pour les tâches 1 à 10 : À la fin, Taiiku no Sensei est installée sur l’iP
 
 Tes actions :
 
-1. Fait : le dépôt privé `ThibautMrz/Taiiku-no-sensei` existe.
-2. Avant la tâche 10 : crée le compte développeur Apple. Fais-le seulement si les captures te conviennent.
+1. Fait : le dépôt `ThibautMrz/Taiiku-no-sensei` existe. Il est public depuis le 28 décembre 2026.
+2. Avant la tâche 10 : crée le compte développeur Apple. Fais-le seulement si les captures te conviennent. Regarde aussi la version d’iPadOS de l’iPad. Si c’est la 17, les tests doivent d’abord tourner sur cette version.
 3. Avant d’entrer de vrais élèves : la professeure demande l’avis du lycée sur la protection des données.
 
 Le reste du document s’adresse au constructeur.
@@ -47,7 +47,7 @@ Le reste du document s’adresse au constructeur.
 - L’appli ne demande jamais le motif médical d’une dispense.
 - Les élèves des tests et des captures sont fictifs : « Élève A », « Élève B ».
 - Zone à toucher : 44 points au minimum.
-- Budget : environ 190 minutes de Mac par mois. Les tests de `SenseiCore` tournent sur Linux. Le Mac tourne à la demande, une fois par tâche d’écran au minimum.
+- Dépôt public depuis le 28 décembre 2026 : les minutes de Mac ne sont plus comptées, mais peu de Mac sont libres à la fois. Rien de personnel dans le dépôt. Les tests de `SenseiCore` tournent sur Linux. Le Mac tourne à la demande, une fois par tâche d’écran au minimum.
 
 ### Points à surveiller
 
@@ -467,10 +467,11 @@ struct BackupCipher { static func seal(_ plain: Data, with key: RecoveryKey) thr
 - `keyCheck` vient de la même clé par une seconde dérivation. Il sépare « clé erronée » et « fichier abîmé ».
 - La clé de récupération est créée au hasard, une fois par appareil. Elle reste dans le trousseau, sur cet appareil seulement. Elle n’est jamais dans un journal ni dans le fichier.
 - Première copie : l’appli montre la clé, propose de la copier et demande de ressaisir son dernier groupe. Texte : « Conserve cette clé hors de l’iPad. Sans elle, personne ne peut ouvrir tes sauvegardes sur un autre appareil. »
-- « Voir la clé de récupération » reste disponible dans l’écran de sauvegarde.
+- « Voir la clé de récupération » reste disponible dans l’écran de sauvegarde. Si le verrouillage est actif, elle demande une authentification.
 - Restauration : l’appli essaie d’abord la clé de l’appareil. Si elle ne convient pas, elle demande la clé du fichier. Un appareil sans clé garde celle qui a ouvert le fichier.
 - Avant de confirmer, l’appli restaure dans une base temporaire en mémoire, compare le résultat au fichier, puis affiche la date et les effectifs du fichier et ceux de l’appareil. Texte conservé : « La restauration remplace toutes les données actuelles. »
 - Après l’enregistrement, l’appli relit le fichier écrit, le déchiffre et le compare. Elle affiche « Copie du … · Vérifiée » seulement dans ce cas. Sinon : « Copie du … · Non vérifiée ».
+- Chaque changement du modèle augmente les deux versions : celle du contenu et celle de l’enveloppe. Une ancienne appli répond alors que le fichier est plus récent. Elle ne dit pas qu’il est abîmé.
 - Le rappel dépend du dernier enregistrement réussi. Texte à 7 jours pile : « Dernière sauvegarde : il y a 7 jours ou plus ».
 - Le travail lent ne bloque pas l’écran. Les données lues ne restent pas en mémoire après une annulation.
 
@@ -606,6 +607,13 @@ La tâche 10 reste en attente. Elle demande l’accord de Thibaut et un compte A
 ## Feuille de route
 
 Les lots C à F gardent les critères du [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md). Chaque lot aura son plan détaillé.
+
+Avant le lot C :
+
+- [ ] **Anciennes données** : garder un fichier de base créé par la version installée. Tester que la nouvelle version l’ouvre. Donner un numéro de version au modèle SwiftData.
+- [ ] **Dates en voyage** : une date est gardée comme minuit à Paris. Sur un iPad réglé à l’heure de Londres, elle recule d’un jour. Garder un jour sans heure, ou fixer le fuseau. D’ici là, ne pas changer de date à l’étranger.
+
+Les lots :
 
 - [ ] **C, planning et préparation** : heures et lieux par migration additive, vues semaine, mois et liste, créneaux A et B, vacances, phases de séance, copie de séquence, inventaire du matériel.
 - [ ] **D, mode terrain et bilan** : chronomètre qui survit à une relance, équipes, observations, bilan de séance.
