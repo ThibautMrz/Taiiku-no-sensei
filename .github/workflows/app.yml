@@ -93,6 +93,9 @@ jobs:
             2>&1 | tee "$WORK/build.log" | grep -E '(error|warning):|\*\* ' ||
             { tail -n 60 "$WORK/build.log"; exit 1; }
 
+      - name: Watch for an app that hangs
+        run: nohup scripts/watch-hangs.sh "$WORK/report" >/dev/null 2>&1 &
+
       - name: Test on iPad
         run: |
           xcodebuild test-without-building -project Sensei.xcodeproj -scheme Sensei \
