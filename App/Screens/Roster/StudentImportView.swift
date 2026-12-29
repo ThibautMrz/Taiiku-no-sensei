@@ -76,6 +76,8 @@ struct StudentImportView: View {
                 checkSection(list.filter { $0.doubt != nil })
                 previewSection(list)
             }
+            // The keyboard leaves little room.
+            .listSectionSpacing(.compact)
             .navigationTitle("Importer des élèves")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -114,7 +116,7 @@ struct StudentImportView: View {
                     Choice(value: Source.file, title: "Fichier CSV", id: "import-from-file"),
                 ], selected: source
             ) { source = $0 }
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(ChoiceButtons<Source>.rowInsets)
             .listRowBackground(Color.clear)
         } header: {
             if let givenClass { header(givenClass.name) }

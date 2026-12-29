@@ -49,6 +49,12 @@ final class RosterTests: UITestCase {
             XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 44, id)
         }
         capture("classes-liste")
+        // Back to the board that was shown, then to the list again.
+        app.navigationBars.buttons.matching(
+            NSPredicate(format: "identifier IN {'close-class-list', 'BackButton'}")
+        ).firstMatch.tap()
+        XCTAssertTrue(app.buttons["tab-2de 4"].waitForExistence(timeout: 10))
+        tap(app.buttons["all-classes"])
 
         tap(app.buttons["list-groups"])
         XCTAssertTrue(app.buttons["list-Groupe badminton"].waitForExistence(timeout: 10))

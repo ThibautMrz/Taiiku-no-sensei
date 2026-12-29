@@ -29,6 +29,8 @@ enum ClassesPage: Hashable {
     private var shownSection: AppSection
     /// Holds the list of the classes while it is open.
     var classesPath: [ClassesPage] = []
+
+    var showsClassList: Bool { section == .classes && !classesPath.isEmpty }
     /// The class or group shown. Nil until there is one.
     private(set) var ownerID: UUID?
     /// Like that of the session, this choice holds until the next day.
@@ -139,19 +141,23 @@ enum ClassesPage: Hashable {
     /// The line to highlight: the class itself, once one is shown.
     var sidebarItem: SidebarItem? {
         get {
-            if section == .classes, classesPath.isEmpty, let ownerID { return .owner(ownerID) }
+            if section == .classes, !showsClassList, let ownerID { return .owner(ownerID) }
             return .section(section)
         }
         set {
-            switch newValue {
-            case .section(let section)?:
-                self.section = section
-                classesPath = []
-            case .owner(let id)?:
-                openOwner(id)
-            case nil:
-                break
-            }
+            // The list of the sidebar can write back the line it was just given.
+            if let newValue, newValue != sidebarItem { choose(newValue) }
+        }
+    }
+
+    /// After a tap on a line, even on the one already selected.
+    func choose(_ item: SidebarItem) {
+        switch item {
+        case .section(let section):
+            self.section = section
+            classesPath = []
+        case .owner(let id):
+            openOwner(id)
         }
     }
 }

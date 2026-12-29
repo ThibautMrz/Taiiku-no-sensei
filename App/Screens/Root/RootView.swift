@@ -56,7 +56,10 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $selection.section) {
             ForEach(AppSection.allCases, id: \.self) { section in
-                NavigationStack(path: path(of: section)) { page(of: section) }
+                NavigationStack(path: path(of: section)) {
+                    content(of: section)
+                        .navigationDestination(for: ClassesPage.self) { _ in classList }
+                }
                     .tabItem { Label(section.title, systemImage: section.systemImage) }
                     .tag(section)
             }
@@ -71,7 +74,17 @@ struct RootView: View {
                 .id(restoreCount)
                 .navigationSplitViewColumnWidth(280)
         } detail: {
-            NavigationStack(path: path(of: selection.section)) { page(of: selection.section) }
+            // In the detail of a split view, a pushed page does not hold when the
+            // line of the sidebar changes: the list takes the place of the board.
+            NavigationStack {
+                if selection.showsClassList {
+                    classList.toolbar {
+                        ToolbarItem(placement: .topBarLeading) { closeListButton }
+                    }
+                } else {
+                    content(of: selection.section)
+                }
+            }
         }
         .background {
             GeometryReader { geometry in
@@ -106,15 +119,24 @@ struct RootView: View {
     /// Only the classes have a page above their own: the list of all of them.
     private func path(of section: AppSection) -> Binding<[ClassesPage]> {
         guard section == .classes else { return .constant([]) }
-        return $selection.classesPath
+        // Read here, so that this view is updated when the list opens.
+        let pages = selection.classesPath
+        return Binding(get: { pages }, set: { selection.classesPath = $0 })
     }
 
-    private func page(of section: AppSection) -> some View {
-        content(of: section)
-            .navigationDestination(for: ClassesPage.self) { _ in
-                ClassListView(selection: selection, today: today) { sheet = $0 }
-                    .id(restoreCount)
-            }
+    private var classList: some View {
+        ClassListView(selection: selection, today: today) { sheet = $0 }
+            .id(restoreCount)
+    }
+
+    private var closeListButton: some View {
+        Button {
+            selection.classesPath = []
+        } label: {
+            Label("Retour", systemImage: "chevron.backward")
+                .labelStyle(.titleAndIcon)
+        }
+        .accessibilityIdentifier("close-class-list")
     }
 
     @ViewBuilder

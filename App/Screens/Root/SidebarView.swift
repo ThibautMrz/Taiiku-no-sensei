@@ -75,7 +75,7 @@ struct SidebarView: View {
     /// A button, as the list says nothing when its selected line is tapped again.
     private func line(_ item: SidebarItem, @ViewBuilder label: () -> some View) -> some View {
         Button {
-            selection.sidebarItem = item
+            selection.choose(item)
             onChoose()
         } label: {
             label()

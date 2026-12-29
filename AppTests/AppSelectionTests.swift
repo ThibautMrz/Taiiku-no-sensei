@@ -107,7 +107,7 @@ struct AppSelectionTests {
         let closings: [(String, @MainActor (AppSelection) -> Void)] = [
             ("class", { $0.openOwner(classID) }),
             ("sidebar class", { $0.sidebarItem = .owner(classID) }),
-            ("sidebar section", { $0.sidebarItem = .section(.classes) }),
+            ("sidebar section", { $0.choose(.section(.classes)) }),
             ("session", { $0.openSession(sessionID, of: sequenceID, ownerID: classID, today: today) }),
         ]
         for (name, close) in closings {
@@ -117,6 +117,9 @@ struct AppSelectionTests {
             #expect(selection.classesPath == [.list])
             // No class is on screen.
             #expect(selection.sidebarItem == .section(.classes))
+            // Written back by the sidebar, this line does not close the list.
+            selection.sidebarItem = selection.sidebarItem
+            #expect(selection.showsClassList)
             close(selection)
             #expect(selection.classesPath.isEmpty, "\(name)")
             #expect(selection.section == .classes)

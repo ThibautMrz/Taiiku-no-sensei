@@ -52,7 +52,7 @@ struct ClassListView: View {
                     ) { part = $0 }
                     searchField
                 }
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(ChoiceButtons<Part>.rowInsets)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             }

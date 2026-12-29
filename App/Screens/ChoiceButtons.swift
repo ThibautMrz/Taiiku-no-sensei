@@ -10,6 +10,9 @@ struct Choice<Value: Hashable> {
 /// A few values side by side, one of them chosen. The control of the system is
 /// less than 44 points high and its text does not grow.
 struct ChoiceButtons<Value: Hashable>: View {
+    /// As the only thing of a section, whose round corners would cut the buttons.
+    static var rowInsets: EdgeInsets { EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4) }
+
     let choices: [Choice<Value>]
     let selected: Value
     let choose: (Value) -> Void
