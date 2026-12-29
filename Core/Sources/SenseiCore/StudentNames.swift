@@ -5,10 +5,20 @@ public func parseStudentNames(_ text: String) -> [String] {
     text.split(whereSeparator: \.isNewline).compactMap { line in
         // Tabs, non-breaking spaces and runs of spaces become a single space.
         let collapsed = line.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        // Leading list marker: "1.", "2)", "3 " before a name, "-", "•", "*", or the en and em dashes of iOS autocorrect.
-        let name = collapsed.replacing(/^(?:[0-9]+[.)]|[0-9]+ |[-\u{2013}\u{2014}•*]) */, with: "")
-        return name.isEmpty ? nil : name
+        // Leading list marker: "1.", "2)", "-", "•", "*", or the en and em dashes of iOS autocorrect.
+        let name = collapsed.replacing(/^(?:[0-9]+[.)]|[-\u{2013}\u{2014}•*]) */, with: "")
+        return name.isEmpty ? nil : withoutBareNumber(name)
     }
+}
+
+/// "3 LE GOFF Jean" as "LE GOFF Jean", but "15 filles" as it is: that number is
+/// a count, and the line has to be told apart from a student.
+private func withoutBareNumber(_ name: String) -> String {
+    let words = name.split(separator: " ")
+    guard let number = words.first, number.allSatisfy(\.isWholeNumber),
+        words.dropFirst().count(where: { $0.first?.isUppercase == true }) >= 2
+    else { return name }
+    return words.dropFirst().joined(separator: " ")
 }
 
 /// Names appearing more than once, ignoring case and accents, each in its first spelling.

@@ -32,6 +32,12 @@ import Testing
           == ["DURAND Zoé", "PETIT Tom", "LE GOFF Jean\u{2013}Paul"])
 }
 
+@Test func stripsABareNumberOnlyBeforeAFullName() {
+  #expect(parseStudentNames("3 Élève C\n4\tLE GOFF Jean\n5 de LA TOUR Marie-Ève")
+          == ["Élève C", "LE GOFF Jean", "de LA TOUR Marie-Ève"])
+  #expect(parseStudentNames("15 filles\n1 élève\n15 Filles et garçons") == ["15 filles", "1 élève", "15 Filles et garçons"])
+}
+
 // MARK: Search
 
 @Test(arguments: [

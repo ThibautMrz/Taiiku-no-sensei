@@ -63,8 +63,18 @@ public func readCSV(_ data: Data) throws -> CSVTable {
 public func guessNameColumns(_ table: CSVTable) -> CSVNameColumns {
     if let header = table.header {
         let titles = header.map(foldTitle)
-        let last = titles.firstIndex { lastNameTitles.contains($0) }
-        let first = titles.firstIndex { firstNameTitles.contains($0) }
+        // A usual name is often filled only when it is another one: the column with
+        // the most names comes first, then the name used in class.
+        func best(_ known: Set<String>, usual: Set<String>, birth: Set<String> = []) -> Int? {
+            func rank(_ column: Int) -> (Int, Int, Int) {
+                let filled = table.rows.count { !fold($0[column]).isEmpty }
+                let title = titles[column]
+                return (filled, usual.contains(title) ? 2 : birth.contains(title) ? 0 : 1, -column)
+            }
+            return titles.indices.filter { known.contains(titles[$0]) }.max { rank($0) < rank($1) }
+        }
+        let last = best(lastNameTitles, usual: ["nom d'usage", "nom usuel"], birth: ["nom de naissance"])
+        let first = best(firstNameTitles, usual: ["prenom usuel", "prenom d'usage"])
         let full = titles.firstIndex { fullNameTitles.contains($0) }
         if let last, let first { return CSVNameColumns(lastName: last, firstName: first) }
         if let column = full ?? last { return CSVNameColumns(fullName: column) }

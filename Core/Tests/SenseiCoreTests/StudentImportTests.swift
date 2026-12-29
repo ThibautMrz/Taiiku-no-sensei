@@ -57,7 +57,9 @@ private func texts(_ names: [String], inClass: [String] = [], archived: [String]
         ])
 }
 
-@Test(arguments: ["Total 2", "TOTAL", "Total : deux", "Effectif", "Effectifs", "nombre d'élèves", "28 élèves", "6A", "Élève 4"])
+@Test(arguments: ["Total 2", "TOTAL", "Total : deux", "Effectif", "Effectifs", "nombre d'élèves", "28 élèves", "6A", "Élève 4",
+    "15 filles", "13 garçons", "1 élève", "2 dispensés", "15 Filles", "28 Élèves Présents",
+])
 func aLineThatIsNotANameIsLeftOutUnlessChosen(line: String) {
     let list = importedNames(parseStudentNames(line), inClass: [], archived: [])
     #expect(list.map { $0.doubt?.text } == ["ne ressemble pas à un nom"])

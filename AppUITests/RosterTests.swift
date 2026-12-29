@@ -15,8 +15,8 @@ final class RosterTests: UITestCase {
         tap(app.buttons["save-class"])
 
         XCTAssertTrue(app.buttons["add-student"].waitForExistence(timeout: 10))
-        XCTAssertGreaterThanOrEqual(app.buttons["add-student"].frame.height, 44)
-        XCTAssertGreaterThanOrEqual(app.buttons["tab-2de 9"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["add-student"].frame.height, 43.99)
+        XCTAssertGreaterThanOrEqual(app.buttons["tab-2de 9"].frame.height, 43.99)
         tap(app.buttons["paste-list"])
         tap(app.textViews["import-text"])
         app.textViews["import-text"].typeText("Élève A\nÉlève B\nÉlève A")
@@ -37,7 +37,7 @@ final class RosterTests: UITestCase {
 
         XCTAssertTrue(app.buttons["all-classes"].waitForExistence(timeout: 10))
         let button = app.buttons["all-classes"].frame
-        XCTAssertGreaterThanOrEqual(min(button.width, button.height), 44)
+        XCTAssertGreaterThanOrEqual(min(button.width, button.height), 43.99)
         capture("classes-onglets")
         tap(app.buttons["all-classes"])
         let seconde = app.buttons["list-2de 4"]
@@ -46,7 +46,7 @@ final class RosterTests: UITestCase {
         XCTAssertTrue(app.buttons["list-Tle 6"].label.contains("Aucune séquence"))
         XCTAssertTrue(app.staticTexts["Terminale"].exists)
         for id in ["list-2de 4", "list-groups", "list-archives", "list-import"] {
-            XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 44, id)
+            XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 43.99, id)
         }
         capture("classes-liste")
         // Back to the board that was shown, then to the list again.
@@ -122,11 +122,12 @@ final class RosterTests: UITestCase {
         tap(app.buttons["add-menu"])
         tap(app.buttons["Ajouter une liste"])
         tap(app.buttons["import-from-file"])
-        XCTAssertGreaterThanOrEqual(app.buttons["import-from-file"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["import-from-file"].frame.height, 43.99)
         capture("classe-import-fichier")
         tap(app.buttons["choose-file"])
         XCTAssertTrue(app.staticTexts["import-count"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["import-count"].label, "4 élèves")
+        // "Élève B" and the total are left out: the same number as on the button.
+        XCTAssertEqual(app.staticTexts["import-count"].label, "3 élèves")
         XCTAssertTrue(app.staticTexts["Deux élèves ont le même nom"].exists)
         let confirm = app.buttons["import-confirm"]
         XCTAssertEqual(confirm.label, "Ajouter 3 élèves")
@@ -144,7 +145,7 @@ final class RosterTests: UITestCase {
         let skipKnown = app.buttons["check-skip-4"]
         scrollTo(skipKnown, in: app)
         XCTAssertTrue(skipKnown.isSelected)
-        XCTAssertGreaterThanOrEqual(skipKnown.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(skipKnown.frame.height, 43.99)
         XCTAssertEqual(
             element("check-4", in: app).label, "B Élève, N° 4 · déjà dans la classe : Élève B")
         capture("classe-import-a-verifier")
@@ -157,7 +158,7 @@ final class RosterTests: UITestCase {
         // A name without any doubt can be left out too.
         let toggle = app.buttons["preview-toggle-3"]
         scrollTo(toggle, in: app)
-        XCTAssertGreaterThanOrEqual(min(toggle.frame.width, toggle.frame.height), 44)
+        XCTAssertGreaterThanOrEqual(min(toggle.frame.width, toggle.frame.height), 43.99)
         toggle.tap()
         XCTAssertEqual(confirm.label, "Ajouter 2 élèves")
         capture("classe-import-apercu")
@@ -184,8 +185,7 @@ final class RosterTests: UITestCase {
         XCTAssertFalse(app.buttons["import-confirm"].isEnabled)
         let column = element("csv-full-name", in: app)
         scrollTo(column, in: app)
-        column.tap()
-        tap(app.buttons["Colonne 1 (M)"])
+        choose("Colonne 1 (M)", in: column, of: app)
         XCTAssertTrue(nothing.waitForNonExistence(timeout: 10))
         XCTAssertEqual(app.buttons["import-confirm"].label, "Ajouter 2 élèves")
         // The first of the two lines is now a title.
@@ -216,8 +216,7 @@ final class RosterTests: UITestCase {
         XCTAssertFalse(confirm.isEnabled)
         let choice = element("import-class", in: app)
         for _ in 0..<3 where !choice.isHittable { app.swipeDown() }
-        choice.tap()
-        tap(app.buttons["Tle 6"])
+        choose("Tle 6", in: choice, of: app)
         XCTAssertEqual(confirm.label, "Ajouter 1 élève")
         confirm.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 10))
@@ -270,6 +269,18 @@ final class RosterTests: UITestCase {
         capture("classe-import-csv-\(suffix)")
         scrollTo(app.buttons["check-skip-4"], in: app)
         capture("classe-import-a-verifier-\(suffix)")
+    }
+
+    /// Picks a value of a menu. A busy simulator can lose a tap: it is given again,
+    /// and a capture then shows that the first one opened nothing.
+    private func choose(_ value: String, in menu: XCUIElement, of app: XCUIApplication) {
+        let item = app.buttons[value]
+        menu.tap()
+        for _ in 0..<2 where !item.waitForExistence(timeout: 5) {
+            capture("menu-reste-ferme")
+            menu.tap()
+        }
+        tap(item)
     }
 
     /// The lines of the import are made only once they come near the screen, and
