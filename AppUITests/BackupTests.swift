@@ -17,23 +17,23 @@ final class BackupTests: UITestCase {
         let reminder = app.buttons["backup-reminder"]
         XCTAssertTrue(reminder.waitForExistence(timeout: 10))
         XCTAssertTrue(reminder.label.contains(noBackup))
-        XCTAssertGreaterThanOrEqual(reminder.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(reminder.frame.height, minimumTarget)
         capture("suivi-rappel-premiere")
 
         tap(reminder)
         let last = app.staticTexts["last-backup"]
         XCTAssertTrue(last.waitForExistence(timeout: 10))
         XCTAssertEqual(last.label, noBackup)
-        XCTAssertGreaterThanOrEqual(app.buttons["create-backup"].frame.height, 44)
-        XCTAssertGreaterThanOrEqual(app.buttons["restore-backup"].frame.height, 44)
-        XCTAssertGreaterThanOrEqual(app.buttons["show-key"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["create-backup"].frame.height, minimumTarget)
+        XCTAssertGreaterThanOrEqual(app.buttons["restore-backup"].frame.height, minimumTarget)
+        XCTAssertGreaterThanOrEqual(app.buttons["show-key"].frame.height, minimumTarget)
 
         // The key comes first, and "Annuler" writes nothing.
         tap(app.buttons["create-backup"])
         XCTAssertTrue(app.staticTexts["recovery-key"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["recovery-key"].label, key)
         XCTAssertEqual(app.staticTexts["key-advice"].label, keyAdvice)
-        XCTAssertGreaterThanOrEqual(app.buttons["copy-key"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["copy-key"].frame.height, minimumTarget)
         XCTAssertFalse(app.buttons["confirm-key"].isEnabled)
         capture("sauvegarde-cle")
         tap(app.buttons["cancel-step"])
@@ -87,7 +87,7 @@ final class BackupTests: UITestCase {
         XCTAssertTrue(app.staticTexts["restore-warning"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["restore-warning"].label, restoreWarning)
         XCTAssertEqual(element("count-Séances", in: app).label, "Séances, ce fichier : 10, cet appareil : 10")
-        XCTAssertGreaterThanOrEqual(app.buttons["confirm-restore"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["confirm-restore"].frame.height, minimumTarget)
         tap(app.buttons["confirm-restore"])
         waitForSuccess("Sauvegarde restaurée.", in: app)
         XCTAssertTrue(app.staticTexts["last-backup"].label.hasPrefix("Données reprises de la copie du "))
@@ -171,6 +171,48 @@ final class BackupTests: UITestCase {
         XCTAssertTrue(app.staticTexts["recovery-key"].waitForNonExistence(timeout: 10))
         closeBackup(in: app)
         XCTAssertTrue(student("Élève B", in: app).waitForExistence(timeout: 10))
+    }
+
+    /// A whole year, with the one before, on an empty device: it can be changed, and
+    /// the change is there after a relaunch.
+    func testARestoredYearCanBeChanged() {
+        var app = launch("-demo-years", "-backup-file")
+        openBackup(in: app)
+        createBackup(in: app)
+        app.terminate()
+
+        app = launch("-demo-empty", "-no-key", "-backup-file")
+        openBackup(in: app)
+        tap(app.buttons["restore-backup"])
+        let field = element("file-key", in: app)
+        tap(field)
+        closeKeyboardTip(app)
+        type(key, in: field, of: app)
+        tap(app.buttons["open-file"])
+        XCTAssertTrue(app.buttons["confirm-restore"].waitForExistence(timeout: 10))
+        XCTAssertEqual(element("count-Séances", in: app).label, "Séances, ce fichier : 13, cet appareil : 0")
+        tap(app.buttons["confirm-restore"])
+        waitForSuccess("Sauvegarde restaurée.", in: app)
+        closeBackup(in: app)
+
+        // The late session, filled in and validated.
+        tap(app.buttons["absent-Élève B"])
+        tap(app.buttons["kit-Élève A"])
+        tap(app.buttons["validate-session"])
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+
+        app.terminate()
+        app = launch("-demo-keep")
+        XCTAssertTrue(app.buttons["absent-Élève B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["absent-Élève B"].isSelected)
+        XCTAssertTrue(app.buttons["kit-Élève A"].isSelected)
+        XCTAssertTrue(element("session-validated", in: app).exists)
+        XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 3 absences")
+        tap(student("Élève B", in: app))
+        XCTAssertTrue(element("year-absences", in: app).waitForExistence(timeout: 10))
+        XCTAssertEqual(element("year-absences", in: app).label, "Absences : 3")
+        let yearBefore = element("past-year-1", in: app)
+        XCTAssertTrue(yearBefore.label.hasSuffix("1 absence, 1 oubli"), yearBefore.label)
     }
 
     /// No copy can be made, but a file still opens with its key.
