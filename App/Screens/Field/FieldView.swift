@@ -155,7 +155,7 @@ struct FieldView: View {
                 .foregroundStyle(Theme.quietText.color)
                 .accessibilityIdentifier("field-detail")
             if minutes > 0 {
-                ProgressView(value: min(clock.elapsed(at: now) / Double(minutes * 60), 1))
+                ProgressView(value: min(clock.elapsed(at: now) / (Double(minutes) * 60), 1))
                     .tint(isLate ? Theme.absent.text.color : Theme.link.text.color)
                     .accessibilityHidden(true)
             }
@@ -276,7 +276,7 @@ struct FieldView: View {
 struct FieldBar: View {
     let open: (UUID) -> Void
 
-    @Query(filter: #Predicate<ClassSession> { $0.clockStartedAt != nil }) private var running: [ClassSession]
+    @Query(filter: #Predicate<ClassSession> { $0.clockStartedAt != nil && !$0.isCancelled }) private var running: [ClassSession]
 
     init(open: @escaping (UUID) -> Void) { self.open = open }
 

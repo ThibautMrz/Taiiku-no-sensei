@@ -27,6 +27,10 @@ private struct FixedGenerator: RandomNumberGenerator {
   #expect(clock == FieldClock(phase: 1, startedAt: start + 500))
 }
 
+@Test func aHugeDurationDoesNotOverflow() {
+  #expect(FieldClock(startedAt: start).remaining(ofMinutes: .max, at: start) == 86_400)
+}
+
 @Test func theClockIsTheSameAfterARelaunch() throws {
   var clock = FieldClock(phase: 2, startedAt: start)
   clock.pause(at: start + 60)

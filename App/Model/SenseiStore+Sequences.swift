@@ -137,11 +137,15 @@ extension SenseiStore {
     }
 
     /// A session cancelled keeps its records and its preparation, and counts in no
-    /// total until it is held again.
+    /// total until it is held again. Its timer stops.
     func setCancelled(_ isCancelled: Bool, for session: ClassSession) throws {
-        let old = session.isCancelled
+        let old = (isCancelled: session.isCancelled, clock: session.clock)
         session.isCancelled = isCancelled
-        try save { session.isCancelled = old }
+        if isCancelled { session.clock = nil }
+        try save {
+            session.isCancelled = old.isCancelled
+            session.clock = old.clock
+        }
     }
 
     /// Deletes the session and its records. The last one of a sequence stays.

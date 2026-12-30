@@ -46,6 +46,8 @@ enum StoreError: Error, Equatable {
     case duplicateDay(Date)
     /// Two slots of one class or group can come at the same moment, on this weekday.
     case slotConflict(weekday: Int)
+    /// The timer is on this phase: it cannot be deleted.
+    case phaseUnderWay
 }
 
 /// Reads and writes the data. Every change is saved before the method returns.

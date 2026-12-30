@@ -12,6 +12,7 @@ struct SessionPreparationView: View {
     @State private var objective: String
     @State private var notes: String
     @State private var phases: [PhaseDraft]
+    @State private var refusal: String?
     @State private var saveFailed = false
 
     init(session: ClassSession) {
@@ -78,6 +79,7 @@ struct SessionPreparationView: View {
             }
         }
         .interactiveDismissDisabled(hasChanges)
+        .refusalAlert($refusal)
         .storeErrorAlert(isPresented: $saveFailed)
     }
 
@@ -112,7 +114,7 @@ struct SessionPreparationView: View {
     private func save() {
         // A phase left empty is not one.
         let kept = phases.filter { !$0.title.trimmed.isEmpty || !$0.details.trimmed.isEmpty || $0.durationMinutes > 0 }
-        let saved = attempt($saveFailed) {
+        let saved = attemptSequenceChange(owner: session.sequence?.owner, refusal: $refusal, failed: $saveFailed) {
             try SenseiStore(context: context).prepare(session, objective: objective, notes: notes, phases: kept)
         }
         if saved { dismiss() }

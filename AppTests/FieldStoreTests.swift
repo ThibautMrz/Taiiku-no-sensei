@@ -66,6 +66,60 @@ struct FieldStoreTests {
         #expect(!context.hasChanges)
     }
 
+    @Test func aCancelledSessionIsNotUnderWay() throws {
+        try store.start(session1, at: now)
+        let clock = try #require(session1.clock)
+        #expect(throws: SaveFailure.self) { try failingStore.setCancelled(true, for: session1) }
+        #expect(session1.clock == clock && !session1.isCancelled)
+
+        try store.setCancelled(true, for: session1)
+        #expect(session1.clock == nil)
+        try store.setClock(clock, of: session1)
+        try store.start(session1, at: now + 60)
+        #expect(session1.clock == nil)
+
+        // Held again, it starts from the beginning.
+        try store.setCancelled(false, for: session1)
+        #expect(session1.clock == nil)
+        try store.start(session1, at: now + 120)
+        #expect(session1.clock == FieldClock(startedAt: now + 120))
+        #expect(!context.hasChanges)
+    }
+
+    @Test func theTimerStaysOnItsPhase() throws {
+        var phases = ["Échauffement", "Jeu", "Bilan"].map { PhaseDraft(title: $0, durationMinutes: 10) }
+        try store.prepare(session1, objective: "", notes: "", phases: phases)
+        try store.start(session1, at: now)
+        var clock = try #require(session1.clock)
+        clock.go(to: 1, at: now + 600)
+        clock.pause(at: now + 660)
+        try store.setClock(clock, of: session1)
+
+        // The first one goes: "Jeu" is now the first, with its times.
+        phases.removeFirst()
+        #expect(throws: SaveFailure.self) {
+            try failingStore.prepare(session1, objective: "", notes: "", phases: phases)
+        }
+        #expect(session1.clock == clock)
+        try store.prepare(session1, objective: "", notes: "", phases: phases)
+        #expect(session1.clock == clock.moved(to: 0))
+        #expect(session1.clock?.elapsed(at: now + 9000) == 60)
+
+        phases.swapAt(0, 1)
+        try store.prepare(session1, objective: "", notes: "", phases: phases)
+        #expect(session1.clock?.phase == 1)
+
+        // "Jeu" itself stays while it is under way.
+        #expect(throws: StoreError.phaseUnderWay) {
+            try store.prepare(session1, objective: "A", notes: "", phases: [phases[0]])
+        }
+        #expect(session1.phaseDrafts.map(\.title) == ["Bilan", "Jeu"] && session1.objective.isEmpty)
+        #expect(!context.hasChanges)
+        try store.setClock(nil, of: session1)
+        try store.prepare(session1, objective: "", notes: "", phases: [phases[0]])
+        #expect(session1.phaseDrafts.map(\.title) == ["Bilan"])
+    }
+
     @Test func absentAndExemptStudentsDoNotPlay() throws {
         try store.setMark(AttendanceMark(status: .absent), for: students[2], in: session1)
         let (playing, exempt) = store.players(of: session1)

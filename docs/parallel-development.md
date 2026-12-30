@@ -139,7 +139,7 @@ Règles de calcul, dans `Core/Sources/SenseiCore/Assessment/`, sans SwiftData :
 
 ### Lot D : données
 
-- Le chronomètre est dans `ClassSession.clock` (`FieldClock`). Il garde des dates, jamais un compteur. Il n’est pas sauvegardé.
+- Le chronomètre est dans `ClassSession.clock` (`FieldClock`). Il garde des dates, jamais un compteur. Il n’est pas sauvegardé. Annuler la séance l’arrête. Il reste sur sa phase quand la préparation change : cette phase ne peut pas être supprimée pendant ce temps.
 - `SessionTeam` et `TeamMember` : équipes d’une séance, élèves et rôles. Un élève figure une fois au plus dans une séance.
 - `ClassSession.report` (`SessionReport`) : objectif, observations, consigne à reprendre, matériel rangé.
 - Terminer une séance ou écrire un bilan ne valide jamais le suivi.
