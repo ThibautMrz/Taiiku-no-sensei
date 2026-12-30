@@ -74,6 +74,16 @@ class UITestCase: XCTestCase {
         (inner.exists ? inner : setting).tap()
     }
 
+    /// Goes to the home screen, and waits until the app has really left.
+    func leave(_ app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        // A slow simulator once took more than 10 seconds to tell it. The state changes
+        // only while something waits for it, never during a plain sleep.
+        var hasLeft: Bool { [.runningBackground, .runningBackgroundSuspended].contains(app.state) }
+        for _ in 0..<15 where !hasLeft { _ = app.wait(for: .runningBackground, timeout: 2) }
+        XCTAssertTrue(hasLeft, "app state: \(app.state.rawValue)")
+    }
+
     /// The first time, a new simulator covers the keyboard with a tip in English.
     func closeKeyboardTip(_ app: XCUIApplication) {
         let button = app.buttons["Continue"]

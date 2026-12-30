@@ -74,8 +74,8 @@ final class LockTests: UITestCase {
         closeKeyboardTip(app)
         name.typeText("1re 5")
 
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2)
+        // Not a fixed time: an app that comes back before it has left was never locked.
+        leave(app)
         app.activate()
         XCTAssertTrue(app.buttons["unlock"].waitForExistence(timeout: 10))
         XCTAssertFalse(name.exists)
