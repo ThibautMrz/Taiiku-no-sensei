@@ -22,6 +22,21 @@ final class AssessmentTests: UITestCase {
         XCTAssertTrue(app.staticTexts["field-title"].exists)
     }
 
+    /// From the menu of the board: it is the sequence of the class shown.
+    func testAssessFromTheMenuOfTheSequence() {
+        let app = launch("-demo-planning")
+        tap(element("tab-2de 2", in: app))
+        capture("suivi-controles")
+        tap(app.buttons["sequence-menu"])
+        tap(app.buttons["Évaluer"])
+        XCTAssertTrue(app.staticTexts["Volley-ball lycée"].waitForExistence(timeout: 10))
+        // With the count of its criteria: the board behind has the same name.
+        let row = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Élève G", "renseignés")
+        XCTAssertTrue(app.buttons.matching(row).firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons["close-sheet"])
+        XCTAssertTrue(app.buttons["close-sheet"].waitForNonExistence(timeout: 10))
+    }
+
     func testTheFrameworks() {
         let app = launch("-demo-planning", atHome: true)
         openSection("Plus", "more", in: app)

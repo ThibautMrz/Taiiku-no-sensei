@@ -295,13 +295,14 @@ struct FieldBar: View {
                     Text("Reprendre").fontWeight(.semibold)
                 }
                 .font(.subheadline)
-                .foregroundStyle(.white)
-                .padding(.horizontal, Theme.margin)
+                .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.filledButton.color)
-                .contentShape(Rectangle())
+                .senseiSurface(.control, radius: 22)
+                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .buttonStyle(.plain)
+            .padding(.horizontal, Theme.margin)
+            .padding(.vertical, 4)
             .accessibilityIdentifier("field-bar")
         }
     }
