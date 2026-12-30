@@ -87,6 +87,7 @@ jobs:
           name: products
           path: ${{ env.WORK }}/products.tar.gz
           retention-days: 1
+          overwrite: true
           compression-level: 0
 
       - name: Build for release
@@ -111,6 +112,7 @@ jobs:
           name: part-build
           path: ${{ env.WORK }}/report
           retention-days: 14
+          overwrite: true
 
   # One device on each Mac: started together, two simulators slow each other down.
   test:
@@ -120,7 +122,9 @@ jobs:
     timeout-minutes: 100
     strategy:
       fail-fast: false
-      max-parallel: 5
+      # GitHub cancels a job that finds no free Mac within 15 minutes. A job held back
+      # here does not count that time, so few at once means few lost.
+      max-parallel: 2
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       WORK: ${{ github.workspace }}/build
@@ -173,6 +177,7 @@ jobs:
           name: part-${{ matrix.device }}-${{ matrix.group }}
           path: ${{ env.WORK }}/report
           retention-days: 14
+          overwrite: true
 
   result:
     needs: [plan, build, test]
@@ -236,6 +241,7 @@ jobs:
           name: captures
           path: captures
           retention-days: 14
+          overwrite: true
 
       - name: Publish to the captures branch
         env:
