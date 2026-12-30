@@ -146,7 +146,7 @@ Règles de calcul, dans `Core/Sources/SenseiCore/Assessment/`, sans SwiftData :
 
 ### Lot F : données
 
-Claude ajoute ces deux modèles, leur sauvegarde et leur suppression dans une PR à part. Crapaud écrit le stockage des fichiers et les écrans.
+Les deux modèles, leur sauvegarde et leur suppression sont dans `LibraryModels.swift` et `BackupLibrary.swift`. Copier une séquence copie ses liens vers les documents, pas les fichiers. Crapaud écrit le stockage des fichiers et les écrans.
 
 - `LibraryItem` : `id`, `title`, `activity`, `kindRaw` (`word`, `pdf`, `video`, `link`), `link` (adresse d’un lien), `fileHash` (SHA-256 du fichier, en hexadécimal), `fileName`, `byteCount`, `isArchived`.
 - `LibraryUse` : lie un `LibraryItem` à une `TeachingSequence` ou à une `ClassSession`, jamais aux deux.
@@ -156,7 +156,7 @@ Règles :
 1. Les fichiers sont dans `Application Support/Library/`. Le nom d’un fichier est son `fileHash`. Deux fiches avec le même fichier partagent une seule copie.
 2. Copie le fichier d’abord. Enregistre la fiche ensuite. Un fichier sans fiche est supprimé au lancement suivant.
 3. Supprime un fichier seulement quand aucune fiche ne l’utilise.
-4. Un fichier fait 500 Mo au plus. Lis-le par morceaux, jamais en entier en mémoire.
+4. Un fichier fait 500 Mo au plus (`maxLibraryFileBytes`). Un lien passe `isWebAddress`. Une sauvegarde refuse le reste : vérifie les deux à la saisie. Lis-le par morceaux, jamais en entier en mémoire.
 5. La sauvegarde chiffrée contient les fiches, pas les fichiers. Une vidéo la rendrait trop lourde. Les fichiers ont leur propre export, vers un dossier choisi.
 6. Après une restauration, une fiche sans fichier affiche « Fichier à remettre ». L’appli retrouve le fichier par son `fileHash`.
 7. Un lien YouTube affiche « Demande le réseau ». L’appli ne télécharge rien.

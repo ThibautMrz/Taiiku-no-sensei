@@ -343,6 +343,8 @@ public struct BackupContent: Codable, Equatable, Sendable {
     public var bookings: [EquipmentBooking]
     public var teams: [SessionTeam]
     public var members: [TeamMember]
+    public var library: [LibraryItem]
+    public var libraryUses: [LibraryUse]
 
     public init(
         schoolClasses: [SchoolClass] = [], groups: [StudentGroup] = [], students: [Student] = [],
@@ -351,7 +353,7 @@ public struct BackupContent: Codable, Equatable, Sendable {
         results: [CriterionResult] = [], grades: [Grade] = [], timeSlots: [TimeSlot] = [],
         breaks: [SchoolBreak] = [], weekStarts: [WeekLetterStart] = [], phases: [SessionPhase] = [],
         equipment: [EquipmentItem] = [], bookings: [EquipmentBooking] = [], teams: [SessionTeam] = [],
-        members: [TeamMember] = []
+        members: [TeamMember] = [], library: [LibraryItem] = [], libraryUses: [LibraryUse] = []
     ) {
         self.schoolClasses = schoolClasses
         self.groups = groups
@@ -372,6 +374,8 @@ public struct BackupContent: Codable, Equatable, Sendable {
         self.bookings = bookings
         self.teams = teams
         self.members = members
+        self.library = library
+        self.libraryUses = libraryUses
     }
 
     /// A list that the first files do not have is empty.
@@ -396,7 +400,9 @@ public struct BackupContent: Codable, Equatable, Sendable {
             equipment: try container.decodeIfPresent([EquipmentItem].self, forKey: .equipment) ?? [],
             bookings: try container.decodeIfPresent([EquipmentBooking].self, forKey: .bookings) ?? [],
             teams: try container.decodeIfPresent([SessionTeam].self, forKey: .teams) ?? [],
-            members: try container.decodeIfPresent([TeamMember].self, forKey: .members) ?? [])
+            members: try container.decodeIfPresent([TeamMember].self, forKey: .members) ?? [],
+            library: try container.decodeIfPresent([LibraryItem].self, forKey: .library) ?? [],
+            libraryUses: try container.decodeIfPresent([LibraryUse].self, forKey: .libraryUses) ?? [])
     }
 }
 
@@ -462,7 +468,7 @@ public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws
     decoder.dateDecodingStrategy = .iso8601
     decoder.userInfo[SchoolDay.calendarKey] = calendar
     guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent,
-        file.content.hasValidAssessments, file.content.hasValidPlanning, file.content.hasValidTeams
+        file.content.hasValidAssessments, file.content.hasValidPlanning, file.content.hasValidTeams, file.content.hasValidLibrary
     else { throw BackupError.corrupt }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
@@ -551,7 +557,8 @@ extension BackupContent {
             breaks: sortedByIdentifier(breaks), weekStarts: sortedByIdentifier(weekStarts),
             phases: sortedByIdentifier(phases), equipment: sortedByIdentifier(equipment),
             bookings: sortedByIdentifier(bookings), teams: sortedByIdentifier(teams),
-            members: sortedByIdentifier(members))
+            members: sortedByIdentifier(members), library: sortedByIdentifier(library),
+            libraryUses: sortedByIdentifier(libraryUses))
     }
 
     private var sortedFrameworks: [AssessmentFramework] {
