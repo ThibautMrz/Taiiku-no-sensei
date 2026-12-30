@@ -16,5 +16,17 @@ struct AssessmentSheet<Content: View>: View {
                     }
                 }
         }
+        .modifier(PageSheet())
+    }
+}
+
+/// On iPad, a sheet as large as a page: the levels of a whole class need the room.
+private struct PageSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
     }
 }
