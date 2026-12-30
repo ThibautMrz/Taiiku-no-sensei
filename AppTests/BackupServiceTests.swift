@@ -77,7 +77,42 @@ struct BackupServiceTests {
         let old = SchoolClass(
             name: "Tle 6", level: .terminale, track: .pro, schoolYear: "2025-2026", isArchived: true)
         context.insert(old)
+        try addAssessment()
         try context.save()
+    }
+
+    /// A framework of one criterion, followed by the sequence of the class, with a
+    /// result of each kind and two grades.
+    private func addAssessment() throws {
+        let sequence = try #require(session1.sequence)
+        let framework = AssessmentFramework(
+            name: "Badminton 2de", activity: "Badminton", level: .seconde, track: nil, levelCount: 2)
+        context.insert(framework)
+        let criterion = FrameworkCriterion(name: "Servir", details: "Court et long", position: 0, gradeMoment: .formative)
+        context.insert(criterion)
+        criterion.framework = framework
+        for (rank, points) in [(1, 0), (2, 7.5)] {
+            let level = CriterionLevel(rank: rank, details: "Niveau \(rank)", points: points)
+            context.insert(level)
+            level.criterion = criterion
+        }
+        sequence.framework = framework
+        for (moment, rank) in [(AssessmentMoment.diagnostic, nil), (.final, 2)] as [(AssessmentMoment, Int?)] {
+            let assessment = Assessment(moment: moment, day: rank == nil ? nil : session2.day)
+            context.insert(assessment)
+            assessment.sequence = sequence
+            let result = CriterionResult(rank: rank)
+            context.insert(result)
+            result.assessment = assessment
+            result.criterion = criterion
+            result.student = students[0]
+        }
+        for isCorrection in [true, false] {
+            let grade = Grade(title: "Note", day: session2.day, value: 14.5, isCorrection: isCorrection)
+            context.insert(grade)
+            grade.student = students[0]
+            if isCorrection { grade.sequence = sequence }
+        }
     }
 
     /// What is really saved, read past the objects in memory.
@@ -95,9 +130,9 @@ struct BackupServiceTests {
 
     @Test func newerFileKeepsCurrentData() throws {
         let before = try service.export(now: now)
-        let newer = Data(#"{"formatVersion":3,"content":{"videos":[]}}"#.utf8)
+        let newer = Data(#"{"formatVersion":4,"content":{"videos":[]}}"#.utf8)
 
-        #expect(throws: BackupError.newerVersion(3)) { try service.restore(newer) }
+        #expect(throws: BackupError.newerVersion(4)) { try service.restore(newer) }
         #expect(try service.export(now: now) == before)
         #expect(!context.hasChanges)
     }
@@ -159,27 +194,73 @@ struct BackupServiceTests {
         #expect(try otherService.export(now: now) == saved)
     }
 
-    /// As in a file made after two devices were synchronised.
-    @Test func twoRecordsOfOneStudentInOneSessionAreKept() throws {
-        let content = try decodeBackup(service.export(now: now))
-        var changed = content
-        for status in [AttendanceStatus.absent, .absent] {
-            changed.attendances.append(
-                .init(
-                    id: UUID(), status: status, forgotKit: false, isManual: true,
-                    studentID: students[0].id, sessionID: session1.id))
+    /// As in a file made after two devices were synchronised: an absence noted twice
+    /// counts once.
+    @Test func twoMarksOfOneStudentInOneSessionBecomeOne() async throws {
+        try store.validate(session1)
+        var changed = try service.content()
+        changed.attendances.append(
+            .init(
+                id: UUID(), status: .absent, forgotKit: false, isManual: true, studentID: students[0].id,
+                sessionID: session1.id))
+        let file = try decodeBackupFile(encodeBackup(changed, createdAt: now))
+        #expect(file.duplicateCount == 1)
+
+        try await rehearseRestore(file)
+        try service.restore(file.content)
+
+        #expect(try context.fetchCount(FetchDescriptor<Attendance>()) == 28)
+        let restored = try context.fetch(FetchDescriptor<Student>())
+        let student = try #require(restored.first { $0.id == file.content.attendances.first { $0.status == .absent }?.studentID })
+        #expect(store.totals(for: student, in: nil).absences == 1)
+    }
+
+    /// Two marks already in the database do not go into the file.
+    @Test func anExportHasNoDuplicate() throws {
+        for status in [AttendanceStatus.present, .absent] {
+            let record = Attendance(mark: AttendanceMark(status: status), isManual: true)
+            context.insert(record)
+            record.student = students[0]
+            record.session = session1
         }
+        try context.save()
+        #expect(try service.content().attendances.map(\.status) == [.absent])
+    }
 
-        try service.restore(encodeBackup(changed, createdAt: now))
+    @Test func assessmentsAreBackAfterARestore() throws {
+        try fill()
+        try service.restore(service.export(now: now))
 
-        let records = try context.fetch(FetchDescriptor<Attendance>())
-        #expect(records.count == 2)
-        let record = try #require(records.first)
-        let student = try #require(record.student)
-        let session = try #require(record.session)
-        #expect(store.mark(for: student, in: session)?.status == .absent)
-        let sequence = try #require(session.sequence)
-        #expect(BoardSnapshot(sequence: sequence, store: store, today: now).rows.count == 28)
+        let sequence = try #require(try context.fetch(FetchDescriptor<TeachingSequence>()).first { $0.framework != nil })
+        let criterion = try #require(sequence.framework?.criteria?.first)
+        #expect(sequence.framework?.level == .seconde)
+        #expect(criterion.gradeMoment == .formative)
+        #expect(Set((criterion.levels ?? []).map(\.points)) == [0, 7.5])
+        let results = (sequence.assessments ?? []).flatMap { $0.results ?? [] }
+        #expect(results.count == 2)
+        #expect(results.contains { $0.rank == nil } && results.contains { $0.rank == 2 })
+        #expect(results.allSatisfy { $0.student?.fullName == "Élève 10" && $0.criterion?.id == criterion.id })
+        #expect(sequence.grades?.map(\.value) == [14.5])
+        #expect(results.first?.student?.grades?.count == 2)
+    }
+
+    /// Deleting a class erases what its students did, and keeps the framework.
+    @Test func deletingTheClassErasesItsAssessments() throws {
+        try fill()
+        try store.delete(classe)
+        #expect(try context.fetchCount(FetchDescriptor<Assessment>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<CriterionResult>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Grade>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<AssessmentFramework>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<CriterionLevel>()) == 2)
+    }
+
+    @Test func deletingTheSequenceKeepsTheGradesThatStandAlone() throws {
+        try fill()
+        try store.delete(try #require(session1.sequence))
+        #expect(try context.fetchCount(FetchDescriptor<Assessment>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<CriterionResult>()) == 0)
+        #expect(try context.fetch(FetchDescriptor<Grade>()).map(\.isCorrection) == [false])
     }
 
     @Test func anAbsentStudentHasNoForgottenKit() throws {
@@ -229,16 +310,25 @@ struct BackupServiceTests {
 
     @Test func whatLostItsOwnerDoesNotSpoilTheFile() throws {
         let before = try service.export(now: now)
-        let session = ClassSession(date: now)
+        let session = ClassSession(day: store.day(now))
         let record = Attendance()
         context.insert(session)
         context.insert(record)
         record.session = session
         record.student = students[0]
         context.insert(Attendance())
-        let reversed = Exemption(startDate: now, endDate: try database.day(12, 1))
+        let reversed = Exemption(startDay: store.day(now), endDay: store.day(try database.day(12, 1)))
         context.insert(reversed)
         reversed.student = students[0]
+        // An assessment without a sequence, and results that lost a side.
+        let assessment = Assessment(moment: .final)
+        context.insert(assessment)
+        let result = CriterionResult(rank: 1)
+        context.insert(result)
+        result.assessment = assessment
+        result.student = students[0]
+        context.insert(CriterionResult(rank: 1))
+        context.insert(Grade(day: store.day(now), value: 12, isCorrection: false))
         try context.save()
 
         #expect(try service.export(now: now) == before)
@@ -334,8 +424,8 @@ struct BackupServiceTests {
                 await #expect(throws: BackupError.corrupt) { _ = try await readBackup(at: url) }
             }
         }
-        try await withFile(Data(#"{"formatVersion":3,"sealed":1}"#.utf8)) { url in
-            await #expect(throws: BackupError.newerVersion(3)) { _ = try await readBackup(at: url) }
+        try await withFile(Data(#"{"formatVersion":4,"sealed":1}"#.utf8)) { url in
+            await #expect(throws: BackupError.newerVersion(4)) { _ = try await readBackup(at: url) }
         }
         #expect(try service.export(now: now) == before)
         #expect(!context.hasChanges)

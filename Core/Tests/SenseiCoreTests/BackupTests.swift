@@ -23,15 +23,15 @@ private let sample = BackupContent(
   ],
   sequences: [
     .init(
-      id: id(7), title: "Séquence 1", activity: "Badminton", objective: "Servir", startDate: day("2026-12-01"),
+      id: id(7), title: "Séquence 1", activity: "Badminton", objective: "Servir", startDay: schoolDay("2026-12-01"),
       schoolClassID: id(1), groupID: nil),
     .init(
-      id: id(8), title: "Séquence 2", activity: "Volley", objective: "", startDate: day("2027-03-30"),
-      schoolClassID: nil, groupID: id(3)),
+      id: id(8), title: "Séquence 2", activity: "Volley", objective: "", startDay: schoolDay("2027-03-30"),
+      schoolClassID: nil, groupID: id(3), frameworkID: id(15)),
   ],
   sessions: [
-    .init(id: id(9), date: day("2026-12-01"), isValidated: true, sequenceID: id(7)),
-    .init(id: id(10), date: day("2027-03-30"), isValidated: false, sequenceID: id(8)),
+    .init(id: id(9), day: schoolDay("2026-12-01"), isValidated: true, sequenceID: id(7)),
+    .init(id: id(10), day: schoolDay("2027-03-30"), isValidated: false, sequenceID: id(8)),
   ],
   attendances: [
     .init(id: id(11), status: .absent, forgotKit: false, isManual: true, studentID: id(5), sessionID: id(9)),
@@ -40,8 +40,37 @@ private let sample = BackupContent(
       sessionID: id(9)),
   ],
   exemptions: [
-    .init(id: id(13), startDate: day("2026-12-01"), endDate: day("2026-12-15"), studentID: id(6)),
-    .init(id: id(14), startDate: day("2027-01-05"), endDate: day("2027-01-05"), studentID: id(5)),
+    .init(id: id(13), startDay: schoolDay("2026-12-01"), endDay: schoolDay("2026-12-15"), studentID: id(6)),
+    .init(id: id(14), startDay: schoolDay("2027-01-05"), endDay: schoolDay("2027-01-05"), studentID: id(5)),
+  ],
+  frameworks: [
+    .init(
+      id: id(15), name: "Volley 2de", activity: "Volley", level: .seconde, track: nil, levelCount: 2,
+      isArchived: false,
+      criteria: [
+        .init(
+          id: id(16), name: "Servir", details: "", position: 0, gradeMoment: .final, isRequired: true,
+          levels: [
+            .init(id: id(17), rank: 1, details: "Au sol", points: 0),
+            .init(id: id(18), rank: 2, details: "Dans le terrain", points: 7.5),
+          ])
+      ])
+  ],
+  assessments: [
+    .init(id: id(19), moment: .diagnostic, day: nil, sequenceID: id(8)),
+    .init(id: id(20), moment: .final, day: schoolDay("2027-03-30"), sequenceID: id(8)),
+  ],
+  results: [
+    .init(id: id(21), rank: nil, assessmentID: id(19), criterionID: id(16), studentID: id(5)),
+    .init(id: id(22), rank: 2, assessmentID: id(20), criterionID: id(16), studentID: id(5)),
+  ],
+  grades: [
+    .init(
+      id: id(23), title: "", day: schoolDay("2027-03-30"), value: 15.5, isCorrection: true, studentID: id(5),
+      sequenceID: id(8)),
+    .init(
+      id: id(24), title: "Exposé", day: schoolDay("2027-01-05"), value: 0, isCorrection: false,
+      studentID: id(6), sequenceID: nil),
   ])
 
 private let createdAt = day("2026-12-28")
@@ -79,8 +108,9 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
 @Test func backupFileHasVersionDateAndContent() throws {
   let text = String(decoding: try encoded(BackupContent()), as: UTF8.self)
   #expect(
-    text == #"{"content":{"attendances":[],"exemptions":[],"groups":[],"schoolClasses":[],"#
-      + #""sequences":[],"sessions":[],"students":[]},"createdAt":"2026-12-27T23:00:00Z","formatVersion":1}"#)
+    text == #"{"content":{"assessments":[],"attendances":[],"exemptions":[],"frameworks":[],"grades":[],"#
+      + #""groups":[],"results":[],"schoolClasses":[],"sequences":[],"sessions":[],"students":[]},"#
+      + #""createdAt":"2026-12-27T23:00:00Z","formatVersion":3}"#)
 }
 
 @Test func arrayOrderDoesNotChangeTheFile() throws {
@@ -93,20 +123,89 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
   shuffled.groups[0].studentIDs.reverse()
   shuffled.groups.reverse()
   shuffled.exemptions.reverse()
+  shuffled.frameworks[0].criteria[0].levels.reverse()
+  shuffled.assessments.reverse()
+  shuffled.results.reverse()
+  shuffled.grades.reverse()
 
   #expect(shuffled != sample)
   #expect(try encoded(shuffled) == encoded(sample))
 }
 
-/// Dates are kept to the whole second, rounded down, so that a date never moves to the next day.
-@Test func datesDropFractionsOfASecond() throws {
-  var content = sample
-  content.sessions[0].date = day("2026-12-02").addingTimeInterval(-0.001)
-  let file = try encoded(content)
-  let restored = try decodeBackup(file)
+/// As written by the first version of the app, in Paris: instants, and no assessment.
+private let firstVersionFile = Data(
+  """
+  {"formatVersion":1,"createdAt":"2026-12-27T23:00:00Z","content":{
+  "schoolClasses":[{"id":"\(id(1))","name":"2de 4","level":"seconde","track":"gt","schoolYear":"2026-2027",
+  "isArchived":false}],
+  "groups":[],"students":[{"id":"\(id(5))","fullName":"Élève A","isArchived":false,"schoolClassID":"\(id(1))"}],
+  "sequences":[{"id":"\(id(7))","title":"","activity":"Badminton","objective":"",
+  "startDate":"2026-08-31T22:00:00Z","schoolClassID":"\(id(1))"}],
+  "sessions":[{"id":"\(id(9))","date":"2026-08-31T22:00:00Z","isValidated":true,"sequenceID":"\(id(7))"}],
+  "attendances":[],"exemptions":[{"id":"\(id(13))","startDate":"2026-11-30T23:00:00Z",
+  "endDate":"2026-12-14T23:00:00Z","studentID":"\(id(5))"}]}}
+  """.utf8)
 
-  #expect(restored.sessions[0].date == day("2026-12-02").addingTimeInterval(-1))
-  #expect(try encoded(restored) == file)
+/// Wherever it is opened.
+@Test(arguments: ["Europe/Paris", "America/New_York", "Asia/Tokyo", "Pacific/Auckland", "GMT"])
+func firstVersionGivesTheDaysOfParis(_ zone: String) throws {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = try #require(TimeZone(identifier: zone))
+  let content = try decodeBackup(firstVersionFile, calendar: calendar)
+  #expect(content.sessions.map(\.day) == [schoolDay("2026-09-01")])
+  #expect(content.sequences.map(\.startDay) == [schoolDay("2026-09-01")])
+  #expect(content.exemptions.map(\.startDay) == [schoolDay("2026-12-01")])
+  #expect(content.exemptions.map(\.endDay) == [schoolDay("2026-12-15")])
+  #expect(content.frameworks.isEmpty && content.results.isEmpty)
+}
+
+@Test func daysAreWrittenWithoutATimeZone() throws {
+  let text = String(decoding: try encoded(sample), as: UTF8.self)
+  #expect(text.contains(#""date":"2026-12-01""#))
+  #expect(text.components(separatedBy: "T").filter { $0.hasSuffix("-27") }.count == 1)
+}
+
+// MARK: Duplicates
+
+private func record(
+  _ number: Int, _ status: AttendanceStatus, kit: Bool = false, manual: Bool = true, late: Bool = false
+) -> BackupContent.Attendance {
+  .init(
+    id: id(number), status: status, forgotKit: kit, isManual: manual, isLateAddition: late, studentID: id(5),
+    sessionID: id(9))
+}
+
+/// Of two marks of one student in one session, the second one is kept.
+@Test(arguments: [
+  (record(31, .absent, manual: false), record(32, .present)),
+  (record(31, .present), record(32, .absent)),
+  (record(31, .exempt), record(32, .absent)),
+  (record(31, .present), record(32, .exempt)),
+  (record(31, .present), record(32, .present, kit: true)),
+  (record(31, .absent, late: true), record(32, .absent)),
+  (record(32, .absent), record(31, .absent)),
+])
+func oneMarkIsKeptWhateverTheOrder(lost: BackupContent.Attendance, kept: BackupContent.Attendance) throws {
+  for pair in [[lost, kept], [kept, lost]] {
+    var content = sample
+    content.attendances = pair + [sample.attendances[1]]
+    let file = try decodeBackupFile(encoded(content))
+    #expect(Set(file.content.attendances.map(\.id)) == [kept.id, id(12)])
+    #expect(file.duplicateCount == 1)
+  }
+}
+
+@Test func oneResultIsKeptAndALevelComesFirst() throws {
+  var content = sample
+  content.results.append(
+    .init(id: id(20), rank: nil, assessmentID: id(20), criterionID: id(16), studentID: id(5)))
+  let file = try decodeBackupFile(encoded(content))
+  #expect(file.content == sample)
+  #expect(file.duplicateCount == 1)
+}
+
+@Test func nothingIsLeftOutWithoutDuplicates() throws {
+  #expect(try decodeBackupFile(encoded(sample)).duplicateCount == 0)
 }
 
 @Test(arguments: [
@@ -121,22 +220,24 @@ func unreadableFileIsCorrupt(_ text: String) {
 }
 
 @Test func versionBelowOneIsCorruptEvenWithValidContent() throws {
-  let file = try sampleFile(replacing: #""formatVersion":1"#, with: #""formatVersion":0"#)
+  let file = try sampleFile(replacing: #""formatVersion":3"#, with: #""formatVersion":0"#)
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
 }
 
 @Test(arguments: [
-  #"{"formatVersion":3}"#,
-  #"{"formatVersion":3,"createdAt":12,"content":{"videos":"new shape"}}"#,
+  #"{"formatVersion":4}"#,
+  #"{"formatVersion":4,"createdAt":12,"content":{"videos":"new shape"}}"#,
 ])
 func newerFileIsReportedWhateverItsShape(_ text: String) {
-  #expect(throws: BackupError.newerVersion(3)) { try decodeBackup(Data(text.utf8)) }
+  #expect(throws: BackupError.newerVersion(4)) { try decodeBackup(Data(text.utf8)) }
 }
 
 @Test(arguments: [
   (#""status":"absent""#, #""status":"late""#),
   (#""level":"seconde""#, #""level":"sixieme""#),
   (#""track":"gt""#, #""track":"techno""#),
+  (#""moment":"final""#, #""moment":"end""#),
+  (#""date":"2026-12-01""#, #""date":"2026-02-30""#),
   (#""isLateAddition":true"#, #""isLateAddition":"yes""#),
   (#""createdAt":"2026-12-27T23:00:00Z""#, #""createdAt":"yesterday""#),
 ])
@@ -154,6 +255,12 @@ func unknownValueIsCorrupt(old: String, new: String) throws {
     { $0.sessions.append($0.sessions[0]) },
     { $0.attendances.append($0.attendances[0]) },
     { $0.exemptions.append($0.exemptions[0]) },
+    { $0.frameworks.append($0.frameworks[0]) },
+    { $0.frameworks[0].criteria.append($0.frameworks[0].criteria[0]) },
+    { $0.frameworks[0].criteria[0].levels.append($0.frameworks[0].criteria[0].levels[0]) },
+    { $0.assessments.append($0.assessments[0]) },
+    { $0.results.append($0.results[0]) },
+    { $0.grades.append($0.grades[0]) },
     { $0.groups[0].studentIDs.append(id(5)) },
   ] as [@Sendable (inout BackupContent) -> Void])
 func duplicateIdIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) throws {
@@ -173,6 +280,13 @@ func duplicateIdIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) throw
     { $0.attendances[0].studentID = id(99) },
     { $0.attendances[0].sessionID = id(99) },
     { $0.exemptions[0].studentID = id(99) },
+    { $0.sequences[1].frameworkID = id(99) },
+    { $0.assessments[0].sequenceID = id(99) },
+    { $0.results[0].assessmentID = id(99) },
+    { $0.results[0].criterionID = id(99) },
+    { $0.results[0].studentID = id(99) },
+    { $0.grades[0].studentID = id(99) },
+    { $0.grades[0].sequenceID = id(99) },
     // An id of the wrong kind is missing too.
     { $0.exemptions[0].studentID = id(1) },
   ] as [@Sendable (inout BackupContent) -> Void])
@@ -197,7 +311,7 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
 
 @Test func reversedExemptionIsCorrupt() throws {
   var content = sample
-  content.exemptions[0].endDate = day("2026-11-30")
+  content.exemptions[0].endDay = schoolDay("2026-11-30")
   let file = try encoded(content)
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
 }
@@ -209,18 +323,15 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
 /// The content sealed in an envelope has a version of its own, below that of the
 /// envelope: a newer one is not a damaged file.
 @Test func newerContentInsideAnEnvelopeIsReported() throws {
-  let newer = try sampleFile(replacing: #""formatVersion":1"#, with: #""formatVersion":2"#)
-  #expect(throws: BackupError.newerVersion(2)) { try decodeBackupFile(newer) }
-  #expect(throws: BackupError.newerVersion(2)) {
-    try decodeBackupFile(Data(#"{"formatVersion":2,"content":{"videos":[]}}"#.utf8))
-  }
+  let newer = try sampleFile(replacing: #""formatVersion":3"#, with: #""formatVersion":4"#)
+  #expect(throws: BackupError.newerVersion(4)) { try decodeBackupFile(newer) }
 }
 
 /// A date is only given for a file that can be restored.
 @Test func aFileThatCannotBeRestoredHasNoDate() throws {
   let damaged = try sampleFile(replacing: #""level":"seconde""#, with: #""level":"sixieme""#)
   #expect(throws: BackupError.corrupt) { try decodeBackupFile(damaged) }
-  #expect(throws: BackupError.newerVersion(3)) { try decodeBackupFile(Data(#"{"formatVersion":3}"#.utf8)) }
+  #expect(throws: BackupError.newerVersion(4)) { try decodeBackupFile(Data(#"{"formatVersion":4}"#.utf8)) }
 }
 
 private func due(last: Date?, now: Date, hasData: Bool = true) -> Bool {

@@ -3,7 +3,7 @@ import SenseiCore
 import SwiftData
 
 /// Sequences and their sessions. As everywhere in the store, a change is saved
-/// before the method returns. Days are kept as their start, texts are trimmed,
+/// before the method returns. Days have no time zone, texts are trimmed,
 /// and a sequence starts on the day of its first session.
 extension SenseiStore {
     // MARK: Sequences
@@ -21,14 +21,14 @@ extension SenseiStore {
 
         let sequence = TeachingSequence(
             title: title.trimmed, activity: activity.trimmed, objective: objective.trimmed,
-            startDate: firstDay)
+            startDay: day(firstDay))
         context.insert(sequence)
         switch owner {
         case .schoolClass(let schoolClass): sequence.schoolClass = schoolClass
         case .group(let group): sequence.group = group
         }
         for date in dates {
-            let session = ClassSession(date: date)
+            let session = ClassSession(day: day(date))
             context.insert(session)
             session.sequence = sequence
         }
@@ -58,10 +58,19 @@ extension SenseiStore {
         let sessions = try context.fetch(FetchDescriptor<ClassSession>())
             .filter { $0.sequence?.id == sequence.id }
         let records = try records(of: sessions)
+        let assessments = try context.fetch(FetchDescriptor<Assessment>())
+            .filter { $0.sequence?.id == sequence.id }
+        let results = try context.fetch(FetchDescriptor<CriterionResult>())
+            .filter { $0.assessment?.sequence?.id == sequence.id }
+        let grades = try context.fetch(FetchDescriptor<Grade>())
+            .filter { $0.sequence?.id == sequence.id }
         // Detached first, so that the list of its class or group is right at once.
         let (schoolClass, group) = (sequence.schoolClass, sequence.group)
         sequence.schoolClass = nil
         sequence.group = nil
+        results.forEach { context.delete($0) }
+        assessments.forEach { context.delete($0) }
+        grades.forEach { context.delete($0) }
         records.forEach { context.delete($0) }
         sessions.forEach { context.delete($0) }
         context.delete(sequence)
@@ -75,22 +84,22 @@ extension SenseiStore {
 
     /// The date to propose for one more session: a week after the last one.
     func proposedSessionDate(for sequence: TeachingSequence) -> Date {
-        let last = (sequence.sessions ?? []).map(\.date).max() ?? sequence.startDate
+        let last = ((sequence.sessions ?? []).map(\.day).max() ?? sequence.startDay).start(in: calendar)
         return calendar.date(byAdding: .weekOfYear, value: 1, to: last) ?? last
     }
 
     @discardableResult
     func addSession(on date: Date, to sequence: TeachingSequence) throws -> ClassSession {
-        let day = calendar.startOfDay(for: date)
+        let day = self.day(date)
         let allDays = try days(of: sequence, adding: day, replacing: nil)
-        let oldStart = sequence.startDate
-        let session = ClassSession(date: day)
+        let oldStart = sequence.startDay
+        let session = ClassSession(day: day)
         context.insert(session)
         session.sequence = sequence
-        sequence.startDate = allDays.min() ?? day
+        sequence.startDay = allDays.min() ?? day
         try save {
             session.sequence = nil
-            sequence.startDate = oldStart
+            sequence.startDay = oldStart
         }
         return session
     }
@@ -98,17 +107,15 @@ extension SenseiStore {
     /// Records set by hand stay. The other marks are computed from the
     /// exemptions, and so follow the new date.
     func move(_ session: ClassSession, to date: Date) throws {
-        let day = calendar.startOfDay(for: date)
-        guard let sequence = session.sequence, !calendar.isDate(session.date, inSameDayAs: day) else {
-            return
-        }
+        let day = self.day(date)
+        guard let sequence = session.sequence, session.day != day else { return }
         let allDays = try days(of: sequence, adding: day, replacing: session)
-        let (oldDate, oldStart) = (session.date, sequence.startDate)
-        session.date = day
-        sequence.startDate = allDays.min() ?? day
+        let (oldDay, oldStart) = (session.day, sequence.startDay)
+        session.day = day
+        sequence.startDay = allDays.min() ?? day
         try save {
-            session.date = oldDate
-            sequence.startDate = oldStart
+            session.day = oldDay
+            sequence.startDay = oldStart
         }
     }
 
@@ -116,16 +123,16 @@ extension SenseiStore {
     func delete(_ session: ClassSession) throws {
         guard let sequence = session.sequence else { return }
         let others = (sequence.sessions ?? []).filter { $0.id != session.id }
-        guard let firstDay = others.map(\.date).min() else { throw StoreError.noSessions }
+        guard let firstDay = others.map(\.day).min() else { throw StoreError.noSessions }
         let records = try records(of: [session])
-        let oldStart = sequence.startDate
+        let oldStart = sequence.startDay
         session.sequence = nil
         records.forEach { context.delete($0) }
         context.delete(session)
-        sequence.startDate = firstDay
+        sequence.startDay = firstDay
         try save {
             session.sequence = sequence
-            sequence.startDate = oldStart
+            sequence.startDay = oldStart
         }
     }
 
@@ -143,23 +150,21 @@ extension SenseiStore {
     /// The days of the sequence once `day` is one of them, instead of the day of
     /// `replaced`. Refuses a day taken twice, or in another sequence's range.
     private func days(
-        of sequence: TeachingSequence, adding day: Date, replacing replaced: ClassSession?
-    ) throws -> [Date] {
-        let kept = (sequence.sessions ?? []).filter { $0.id != replaced?.id }.map(\.date)
-        guard !kept.contains(where: { calendar.isDate($0, inSameDayAs: day) }) else {
-            throw StoreError.duplicateDay(day)
-        }
+        of sequence: TeachingSequence, adding day: SchoolDay, replacing replaced: ClassSession?
+    ) throws -> [SchoolDay] {
+        let kept = (sequence.sessions ?? []).filter { $0.id != replaced?.id }.map(\.day)
+        guard !kept.contains(day) else { throw StoreError.duplicateDay(day.start(in: calendar)) }
         let days = kept + [day]
         let others = (sequence.owner?.sequences ?? []).filter { $0.id != sequence.id }
-        try refuseOverlap(of: days, with: others)
+        try refuseOverlap(of: days.map { $0.start(in: calendar) }, with: others)
         return days
     }
 
     /// A class or group follows one sequence at a time.
     private func refuseOverlap(of days: [Date], with others: [TeachingSequence]) throws {
         guard let range = dayRange(covering: days, calendar: calendar) else { return }
-        let ranges = others.sorted { $0.startDate < $1.startDate }.compactMap { other in
-            dayRange(covering: (other.sessions ?? []).map(\.date), calendar: calendar)
+        let ranges = others.sorted { $0.startDay < $1.startDay }.compactMap { other in
+            other.days(calendar: calendar)
                 .map { (activity: other.activity, range: $0) }
         }
         if let index = firstOverlap(of: range, in: ranges.map(\.range), calendar: calendar) {
@@ -172,14 +177,14 @@ extension Sequence<TeachingSequence> {
     /// From the earliest to the latest.
     func sortedByStart() -> [TeachingSequence] {
         sorted {
-            ($0.startDate, $0.id.uuidString) < ($1.startDate, $1.id.uuidString)
+            ($0.startDay, $0.id.uuidString) < ($1.startDay, $1.id.uuidString)
         }
     }
 
     /// The sequence of a class or group to show, chosen by `currentSequenceIndex`.
     func current(on today: Date, calendar: Calendar) -> TeachingSequence? {
         let dated = sortedByStart().compactMap { sequence in
-            dayRange(covering: (sequence.sessions ?? []).map(\.date), calendar: calendar)
+            sequence.days(calendar: calendar)
                 .map { (sequence: sequence, range: $0) }
         }
         let index = currentSequenceIndex(dated.map(\.range), today: today, calendar: calendar)

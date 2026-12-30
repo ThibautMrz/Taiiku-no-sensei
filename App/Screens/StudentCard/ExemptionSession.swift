@@ -39,8 +39,8 @@ struct ExemptionSession: Identifiable, Equatable, Sendable {
         let byID = Dictionary(
             (expected + recorded).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let sessions = byID.values
-            .filter { range.contains($0.date, calendar: calendar) }
-            .sorted { ($0.date, $0.id.uuidString) < ($1.date, $1.id.uuidString) }
+            .filter { range.contains(store.date(of: $0), calendar: calendar) }
+            .sorted { ($0.day, $0.id.uuidString) < ($1.day, $1.id.uuidString) }
 
         var places: [UUID: String] = [:]
         for session in sessions where places[session.id] == nil {
@@ -48,12 +48,13 @@ struct ExemptionSession: Identifiable, Equatable, Sendable {
         }
         return sessions.map { session in
             let place = places[session.id] ?? ""
+            let date = store.date(of: session)
             let keepsCorrection = records[session.id]?.isManual ?? false
             return ExemptionSession(
-                id: session.id, day: shortDayText(session.date, today: today, calendar: calendar),
+                id: session.id, day: shortDayText(date, today: today, calendar: calendar),
                 place: place, isValidated: session.isValidated, keepsCorrection: keepsCorrection,
                 words: [
-                    fullDayText(session.date, calendar: calendar), place,
+                    fullDayText(date, calendar: calendar), place,
                     session.isValidated ? "séance validée" : "brouillon",
                     keepsCorrection ? "correction gardée" : nil,
                 ].compactMap { $0 }.joined(separator: ", "))

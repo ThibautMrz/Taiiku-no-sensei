@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Chooses the tests app.yml runs. A push to ci/only-<UITestClass> runs the unit
 # tests and that UI test class only; ci/ipad-<UITestClass> runs them on the iPad
-# only; ci/unit runs the unit tests alone, on the iPad only; anything else runs
-# everything. Prints the class, followed by " iPad" for the iPad only, or "-" in
+# only; ci/unit runs the unit tests alone, on the iPad only, and so does a pull
+# request; anything else runs everything. An agent puts its name first, as in
+# ci/claude/unit, so that two of them never overwrite each other's branch. Prints the class, followed by " iPad" for the iPad only, or "-" in
 # place of the class for no UI test, or nothing for everything.
 # Usage: select-tests.sh <event name> <branch name>
 set -euo pipefail
@@ -10,7 +11,10 @@ export LC_ALL=C
 
 event="${1:-}"
 branch="${2:-}"
-if [[ "$event" == push && "$branch" == ci/unit ]]; then
+if [[ "$event" == push && "$branch" =~ ^ci/(claude|crapaud)/(.+)$ ]]; then
+  branch="ci/${BASH_REMATCH[2]}"
+fi
+if [[ "$event" == pull_request || ("$event" == push && "$branch" == ci/unit) ]]; then
   echo "- iPad"
   exit 0
 fi

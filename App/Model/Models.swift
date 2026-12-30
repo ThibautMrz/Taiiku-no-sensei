@@ -6,6 +6,13 @@ import SwiftData
 // turned on later: a default value for each attribute, optional relationships
 // and no unique constraint. Each relationship is declared on one side only,
 // with its inverse.
+//
+// This is version 2 of the schema. It can still change until the app is installed for
+// the first time. Then it is frozen in a file of its own, as SenseiSchemaV1 is, and a
+// change makes a version 3. The rules are in docs/parallel-development.md.
+//
+// A day is stored as the number of a SchoolDay. The dates of version 1 are only kept
+// to be read once, by SenseiDatabase.
 
 @Model final class SchoolClass {
     var id: UUID = UUID()
@@ -71,6 +78,10 @@ import SwiftData
     var attendances: [Attendance]?
     @Relationship(deleteRule: .cascade, inverse: \Exemption.student)
     var exemptions: [Exemption]?
+    @Relationship(deleteRule: .cascade, inverse: \CriterionResult.student)
+    var results: [CriterionResult]?
+    @Relationship(deleteRule: .cascade, inverse: \Grade.student)
+    var grades: [Grade]?
 
     init(fullName: String, isArchived: Bool = false, id: UUID = UUID()) {
         self.id = id
@@ -85,32 +96,50 @@ import SwiftData
     var title: String = ""
     var activity: String = ""
     var objective: String = ""
-    var startDate: Date = Date.distantPast
+    fileprivate var startDate: Date = Date.distantPast
+    var startDayNumber: Int = 0
     var schoolClass: SchoolClass?
     var group: StudentGroup?
+    /// How its students are assessed. Nil when they are not.
+    var framework: AssessmentFramework?
     @Relationship(deleteRule: .cascade, inverse: \ClassSession.sequence)
     var sessions: [ClassSession]?
+    @Relationship(deleteRule: .cascade, inverse: \Assessment.sequence)
+    var assessments: [Assessment]?
+    @Relationship(deleteRule: .cascade, inverse: \Grade.sequence)
+    var grades: [Grade]?
 
-    init(title: String, activity: String, objective: String, startDate: Date, id: UUID = UUID()) {
+    var startDay: SchoolDay {
+        get { SchoolDay(number: startDayNumber) ?? .unknown }
+        set { startDayNumber = newValue.number }
+    }
+
+    init(title: String, activity: String, objective: String, startDay: SchoolDay, id: UUID = UUID()) {
         self.id = id
         self.title = title
         self.activity = activity
         self.objective = objective
-        self.startDate = startDate
+        startDayNumber = startDay.number
     }
 }
 
 @Model final class ClassSession {
     var id: UUID = UUID()
-    var date: Date = Date.distantPast
+    fileprivate var date: Date = Date.distantPast
+    var dayNumber: Int = 0
     var isValidated: Bool = false
     var sequence: TeachingSequence?
     @Relationship(deleteRule: .cascade, inverse: \Attendance.session)
     var attendances: [Attendance]?
 
-    init(date: Date, isValidated: Bool = false, id: UUID = UUID()) {
+    var day: SchoolDay {
+        get { SchoolDay(number: dayNumber) ?? .unknown }
+        set { dayNumber = newValue.number }
+    }
+
+    init(day: SchoolDay, isValidated: Bool = false, id: UUID = UUID()) {
         self.id = id
-        self.date = date
+        dayNumber = day.number
         self.isValidated = isValidated
     }
 }
@@ -149,30 +178,65 @@ import SwiftData
 /// Whole days during which a student does not practise. The reason is never asked.
 @Model final class Exemption {
     var id: UUID = UUID()
-    var startDate: Date = Date.distantPast
-    var endDate: Date = Date.distantPast
+    fileprivate var startDate: Date = Date.distantPast
+    fileprivate var endDate: Date = Date.distantPast
+    var startDayNumber: Int = 0
+    var endDayNumber: Int = 0
     var student: Student?
 
-    init(startDate: Date, endDate: Date, id: UUID = UUID()) {
+    var startDay: SchoolDay {
+        get { SchoolDay(number: startDayNumber) ?? .unknown }
+        set { startDayNumber = newValue.number }
+    }
+
+    var endDay: SchoolDay {
+        get { SchoolDay(number: endDayNumber) ?? .unknown }
+        set { endDayNumber = newValue.number }
+    }
+
+    init(startDay: SchoolDay, endDay: SchoolDay, id: UUID = UUID()) {
         self.id = id
-        self.startDate = startDate
-        self.endDate = endDate
+        startDayNumber = startDay.number
+        endDayNumber = endDay.number
+    }
+}
+
+enum SenseiSchemaV2: VersionedSchema {
+    static let versionIdentifier = Schema.Version(2, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            SchoolClass.self, StudentGroup.self, Student.self, TeachingSequence.self,
+            ClassSession.self, Attendance.self, Exemption.self,
+            AssessmentFramework.self, FrameworkCriterion.self, CriterionLevel.self, Assessment.self,
+            CriterionResult.self, Grade.self,
+        ]
+    }
+}
+
+/// Every version since the first one. A stage only adds attributes and models: what
+/// has to be computed is written by `SenseiDatabase.fillDays`, which can start again
+/// after an interruption.
+enum SenseiMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [SenseiSchemaV1.self, SenseiSchemaV2.self] }
+
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SenseiSchemaV1.self, toVersion: SenseiSchemaV2.self)]
     }
 }
 
 enum SenseiDatabase {
-    static var schema: Schema {
-        Schema([
-            SchoolClass.self, StudentGroup.self, Student.self, TeachingSequence.self,
-            ClassSession.self, Attendance.self, Exemption.self,
-        ])
-    }
+    static var schema: Schema { Schema(versionedSchema: SenseiSchemaV2.self) }
 
     /// Opens the database stored in this file, creating it when it does not exist.
-    static func container(at url: URL) throws -> ModelContainer {
+    /// `calendar` gives the days of a database of version 1.
+    static func container(at url: URL, calendar: Calendar = .current) throws -> ModelContainer {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return try container(ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        let container = try container(
+            ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        try fillDays(in: ModelContext(container), calendar: calendar)
+        return container
     }
 
     static func inMemory() throws -> ModelContainer {
@@ -181,6 +245,28 @@ enum SenseiDatabase {
     }
 
     private static func container(_ configuration: ModelConfiguration) throws -> ModelContainer {
-        try ModelContainer(for: schema, configurations: [configuration])
+        try ModelContainer(
+            for: schema, migrationPlan: SenseiMigrationPlan.self, configurations: [configuration])
+    }
+
+    /// Writes the days of what version 1 stored as dates. Saved all at once, and only
+    /// where the day is missing: nothing is done the next time.
+    private static func fillDays(in context: ModelContext, calendar: Calendar) throws {
+        func number(_ date: Date) -> Int { SchoolDay(storedMidnight: date, calendar: calendar).number }
+        for session in try context.fetch(FetchDescriptor<ClassSession>(predicate: #Predicate { $0.dayNumber == 0 })) {
+            session.dayNumber = number(session.date)
+        }
+        for sequence in try context.fetch(
+            FetchDescriptor<TeachingSequence>(predicate: #Predicate { $0.startDayNumber == 0 }))
+        {
+            sequence.startDayNumber = number(sequence.startDate)
+        }
+        for exemption in try context.fetch(
+            FetchDescriptor<Exemption>(predicate: #Predicate { $0.startDayNumber == 0 || $0.endDayNumber == 0 }))
+        {
+            exemption.startDayNumber = number(exemption.startDate)
+            exemption.endDayNumber = number(exemption.endDate)
+        }
+        if context.hasChanges { try context.save() }
     }
 }

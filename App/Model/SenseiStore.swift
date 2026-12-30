@@ -30,6 +30,13 @@ extension TeachingSequence {
     }
 }
 
+extension Exemption {
+    /// Nil when it ends before it starts.
+    func range(in calendar: Calendar) -> DayRange? {
+        DayRange(start: startDay.start(in: calendar), end: endDay.start(in: calendar))
+    }
+}
+
 enum StoreError: Error, Equatable {
     /// The class or group already follows this activity, until `end`.
     case overlap(activity: String, end: Date)
@@ -118,7 +125,7 @@ enum StoreError: Error, Equatable {
         if let record, record.isManual { return record.mark }
         if record == nil && (session.isValidated || !isExpected) { return nil }
         // Computed at each read, so that a later change of exemption applies.
-        return SenseiCore.defaultMark(on: session.date, exemptions: exemptions, calendar: calendar)
+        return SenseiCore.defaultMark(on: date(of: session), exemptions: exemptions, calendar: calendar)
     }
 
     /// Those the validation records: the active students of the class or group.
@@ -127,8 +134,14 @@ enum StoreError: Error, Equatable {
     }
 
     func exemptionRanges(of student: Student) -> [DayRange] {
-        (student.exemptions ?? []).compactMap { DayRange(start: $0.startDate, end: $0.endDate) }
+        (student.exemptions ?? []).compactMap { $0.range(in: calendar) }
     }
+
+    /// The start of the day of the session, here.
+    func date(of session: ClassSession) -> Date { session.day.start(in: calendar) }
+
+    /// The day it is here at this moment.
+    func day(_ date: Date) -> SchoolDay { SchoolDay(date, calendar: calendar) }
 
     /// Sets a mark by hand: a later change of exemption leaves it as it is.
     func setMark(_ mark: AttendanceMark, for student: Student, in session: ClassSession) throws {
@@ -213,7 +226,7 @@ enum StoreError: Error, Equatable {
     /// validate, nor any board to do it on.
     func needsValidation(_ session: ClassSession, today: Date) -> Bool {
         !session.isValidated
-            && calendar.compare(session.date, to: today, toGranularity: .day) == .orderedAscending
+            && session.day < day(today)
             && hasStudents(session)
     }
 
@@ -233,7 +246,7 @@ enum StoreError: Error, Equatable {
         let entries = (student.attendances ?? []).compactMap { record -> AttendanceEntry? in
             guard let session = record.session,
                 sequence == nil || session.sequence?.id == sequence?.id,
-                year == nil || schoolYear(of: session.date, calendar: calendar) == year,
+                year == nil || schoolYear(of: date(of: session), calendar: calendar) == year,
                 let mark = mark(of: record, in: session, exemptions: ranges, isExpected: true)
             else { return nil }
             return AttendanceEntry(mark: mark, isValidated: session.isValidated)
@@ -244,20 +257,19 @@ enum StoreError: Error, Equatable {
     // MARK: Exemptions
 
     func addExemption(_ range: DayRange, to student: Student) throws {
-        let exemption = Exemption(
-            startDate: calendar.startOfDay(for: range.start), endDate: calendar.startOfDay(for: range.end))
+        let exemption = Exemption(startDay: day(range.start), endDay: day(range.end))
         context.insert(exemption)
         exemption.student = student
         try save { exemption.student = nil }
     }
 
     func updateExemption(_ exemption: Exemption, to range: DayRange) throws {
-        let (oldStart, oldEnd) = (exemption.startDate, exemption.endDate)
-        exemption.startDate = calendar.startOfDay(for: range.start)
-        exemption.endDate = calendar.startOfDay(for: range.end)
+        let (oldStart, oldEnd) = (exemption.startDay, exemption.endDay)
+        exemption.startDay = day(range.start)
+        exemption.endDay = day(range.end)
         try save {
-            exemption.startDate = oldStart
-            exemption.endDate = oldEnd
+            exemption.startDay = oldStart
+            exemption.endDay = oldEnd
         }
     }
 
@@ -318,7 +330,19 @@ enum StoreError: Error, Equatable {
         let records = try context.fetch(FetchDescriptor<Attendance>()).filter { record in
             isDeleted(record.student) || (record.session.map { sessionIDs.contains($0.id) } ?? false)
         }
+        let sequenceIDs = Set(sequences.map(\.id))
+        func isGoing(_ sequence: TeachingSequence?) -> Bool {
+            sequence.map { sequenceIDs.contains($0.id) } ?? false
+        }
+        let assessments = try context.fetch(FetchDescriptor<Assessment>()).filter { isGoing($0.sequence) }
+        let results = try context.fetch(FetchDescriptor<CriterionResult>())
+            .filter { isDeleted($0.student) || isGoing($0.assessment?.sequence) }
+        let grades = try context.fetch(FetchDescriptor<Grade>())
+            .filter { isDeleted($0.student) || isGoing($0.sequence) }
         // What belongs to another object goes before it.
+        results.forEach { context.delete($0) }
+        assessments.forEach { context.delete($0) }
+        grades.forEach { context.delete($0) }
         records.forEach { context.delete($0) }
         exemptions.forEach { context.delete($0) }
         sessions.forEach { context.delete($0) }
@@ -426,6 +450,6 @@ enum StoreError: Error, Equatable {
 
     private func defaultMark(for student: Student, in session: ClassSession) -> AttendanceMark {
         SenseiCore.defaultMark(
-            on: session.date, exemptions: exemptionRanges(of: student), calendar: calendar)
+            on: date(of: session), exemptions: exemptionRanges(of: student), calendar: calendar)
     }
 }

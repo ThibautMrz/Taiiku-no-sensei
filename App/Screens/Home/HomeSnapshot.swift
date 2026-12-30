@@ -61,7 +61,7 @@ struct HomeSnapshot: Equatable, Sendable {
         // In the order of the classes and groups, kept within each day.
         let all = owners.flatMap { owner in
             owner.sequences.filter { !$0.isGone }.sortedByStart().flatMap { sequence in
-                let sessions = (sequence.sessions ?? []).filter { !$0.isGone }.sorted { $0.date < $1.date }
+                let sessions = (sequence.sessions ?? []).filter { !$0.isGone }.sorted { $0.day < $1.day }
                 return sessions.enumerated().map { index, session in
                     Place(
                         owner: owner, sequence: sequence, session: session, number: index + 1,
@@ -78,9 +78,9 @@ struct HomeSnapshot: Equatable, Sendable {
 
         late = all.enumerated()
             .filter { store.needsValidation($0.element.session, today: today) }
-            .sorted { ($0.element.session.date, $0.offset) < ($1.element.session.date, $1.offset) }
+            .sorted { ($0.element.session.day, $0.offset) < ($1.element.session.day, $1.offset) }
             .map { shown($0.element) }
-        let byDay = Dictionary(grouping: all) { calendar.startOfDay(for: $0.session.date) }
+        let byDay = Dictionary(grouping: all) { store.date(of: $0.session) }
         days = schoolWeek(of: today, sessions: Array(byDay.keys), calendar: calendar).map { day in
             let sessions = (byDay[day] ?? []).map(shown)
             let isToday = calendar.isDate(day, inSameDayAs: today)
@@ -129,8 +129,9 @@ extension HomeSnapshot.Session {
         activity = place.sequence.activity
         self.place = sessionPlaceText(
             activity: place.sequence.activity, number: place.number, count: place.count)
-        day = shortDayText(place.session.date, today: today, calendar: calendar)
-        spokenDay = spokenDayText(place.session.date, calendar: calendar)
+        let date = place.session.day.start(in: calendar)
+        day = shortDayText(date, today: today, calendar: calendar)
+        spokenDay = spokenDayText(date, calendar: calendar)
         isValidated = place.session.isValidated
         self.isLate = isLate
     }

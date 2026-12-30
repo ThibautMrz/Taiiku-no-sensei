@@ -119,7 +119,7 @@ struct StudentCardSnapshot: Equatable, Sendable {
             else { return nil }
             return Entry(
                 recordID: record.id, session: session, mark: mark, sequence: sequence,
-                schoolYear: SenseiCore.schoolYear(of: session.date, calendar: calendar))
+                schoolYear: SenseiCore.schoolYear(of: store.date(of: session), calendar: calendar))
         }
         year = store.totals(for: student, in: nil, during: thisYear)
         pastYears = Set(entries.map(\.schoolYear)).filter { $0 < thisYear }.sorted(by: >)
@@ -159,15 +159,16 @@ struct StudentCardSnapshot: Equatable, Sendable {
             entries
                 // The id keeps the same order for two sessions of one day.
                 .sorted {
-                    ($0.session.date, $0.recordID.uuidString) > ($1.session.date, $1.recordID.uuidString)
+                    ($0.session.day, $0.recordID.uuidString) > ($1.session.day, $1.recordID.uuidString)
                 }
                 .compactMap { entry in
                     eventText(entry.mark).map { text in
-                        Event(
+                        let date = store.date(of: entry.session)
+                        return Event(
                             id: entry.recordID, text: text, isAbsence: entry.mark.status == .absent,
                             activity: entry.sequence.activity, place: places[entry.session.id] ?? "",
-                            day: shortDayText(entry.session.date, today: today, calendar: calendar),
-                            spokenDay: fullDayText(entry.session.date, calendar: calendar))
+                            day: shortDayText(date, today: today, calendar: calendar),
+                            spokenDay: fullDayText(date, calendar: calendar))
                     }
                 }
         }
@@ -200,9 +201,9 @@ struct StudentCardSnapshot: Equatable, Sendable {
             (onBoards.isEmpty ? recentFirst : onBoards).current(on: today, calendar: calendar)?.id
 
         exemptions = (student.exemptions ?? [])
-            .sorted { ($0.startDate, $0.endDate, $0.id.uuidString) > ($1.startDate, $1.endDate, $1.id.uuidString) }
+            .sorted { ($0.startDay, $0.endDay, $0.id.uuidString) > ($1.startDay, $1.endDay, $1.id.uuidString) }
             .compactMap { exemption in
-                DayRange(start: exemption.startDate, end: exemption.endDate).map { range in
+                exemption.range(in: calendar).map { range in
                     ExemptionPeriod(
                         id: exemption.id, range: range,
                         text: startingWithCapital(
@@ -229,12 +230,12 @@ extension Student {
 extension TeachingSequence {
     /// From the first session to the last one. Nil without a session.
     func days(calendar: Calendar) -> DayRange? {
-        dayRange(covering: (sessions ?? []).map(\.date), calendar: calendar)
+        dayRange(covering: (sessions ?? []).map { $0.day.start(in: calendar) }, calendar: calendar)
     }
 
     /// "Volley-ball · Séance 3/6" for each session, by its id.
     var placeTexts: [UUID: String] {
-        let ordered = (sessions ?? []).sorted { $0.date < $1.date }
+        let ordered = (sessions ?? []).sorted { $0.day < $1.day }
         let texts = ordered.enumerated().map { index, session in
             (
                 session.id,
