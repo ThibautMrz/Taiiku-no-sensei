@@ -1,0 +1,27 @@
+status: success
+commit: 4b09b94cc0f2ec641f4a5b110ea1cff3316c7487 (ci/claude/ipad-AssessmentTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52849575891
+tests: unit tests and UI test class AssessmentTests only, on the iPad only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2026-12-31 08:10:53 +0900
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 344 | 0 | 0 | 2.25 | 23.61 | 3 |
+| AssessmentTests | iPad | Passed | 4 | 0 | 0 | 22.20 | 21.14 | 4 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 3628 ms
+FULL YEAR read for an export (main thread): 1511 ms
+FULL YEAR encode, encrypt and check: 488 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 214 ms
+FULL YEAR trial in memory: 7893 ms
+FULL YEAR restore over a full year (main thread): 13146 ms
+FULL YEAR board of a sequence (main thread): 224 ms
+FULL YEAR delete a session (main thread): 1178 ms
+FULL YEAR delete a class (main thread): 2086 ms
