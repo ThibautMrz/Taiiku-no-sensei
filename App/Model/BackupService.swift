@@ -88,15 +88,8 @@ struct BackupDatabase {
                 id: session.id, day: session.day, isValidated: session.isValidated, sequenceID: sequenceID)
         }
         let sessionIDs = Set(sessions.map(\.id))
-        let records = try all(Attendance.self).compactMap { record -> BackupContent.Attendance? in
-            guard let studentID = record.student?.id, let sessionID = record.session?.id,
-                sessionIDs.contains(sessionID)
-            else { return nil }
-            let mark = record.mark
-            return BackupContent.Attendance(
-                id: record.id, status: mark.status, forgotKit: mark.forgotKit, isManual: record.isManual,
-                isLateAddition: record.isLateAddition, studentID: studentID, sessionID: sessionID)
-        }
+        let records = try all(Attendance.self).compactMap { markItem($0) }
+            .filter { sessionIDs.contains($0.sessionID) }
         let exemptions = try all(Exemption.self).compactMap { exemption -> BackupContent.Exemption? in
             guard let studentID = exemption.student?.id, exemption.endDay >= exemption.startDay
             else { return nil }
@@ -167,6 +160,21 @@ struct BackupDatabase {
         return BackupContent.CriterionResult(
             id: result.id, rank: result.rank, assessmentID: assessment.id, criterionID: criterion.id,
             studentID: student.id)
+    }
+
+    private func markItem(_ record: Attendance) -> BackupContent.Attendance? {
+        guard let studentID = record.student?.id, let sessionID = record.session?.id else { return nil }
+        let mark = record.mark
+        return BackupContent.Attendance(
+            id: record.id, status: mark.status, forgotKit: mark.forgotKit, isManual: record.isManual,
+            isLateAddition: record.isLateAddition, studentID: studentID, sessionID: sessionID)
+    }
+
+    /// By the rule of the backups. The caller saves.
+    func deleteDuplicateMarks() throws {
+        let records = try all(Attendance.self)
+        let extra = duplicateMarkIDs(in: records.compactMap { markItem($0) })
+        for record in records where extra.contains(record.id) { context.delete(record) }
     }
 
     private func sequenceItem(_ sequence: TeachingSequence) -> BackupContent.TeachingSequence? {

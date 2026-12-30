@@ -26,7 +26,7 @@ struct MigrationTests {
 
     /// A class with a sequence over the change of clocks, an exemption, a mark and a
     /// group. As the first version did, the schema is given without a version.
-    private func writeOldDatabase() throws -> (session: UUID, record: UUID) {
+    private func writeOldDatabase(extraMarks: [String] = []) throws -> (session: UUID, record: UUID) {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let schema = Schema(Old.models)
         let container = try ModelContainer(
@@ -69,6 +69,14 @@ struct MigrationTests {
         context.insert(record)
         record.student = student
         record.session = sessions[0]
+        for status in extraMarks {
+            let extra = Old.Attendance()
+            extra.statusRaw = status
+            extra.isManual = true
+            context.insert(extra)
+            extra.student = student
+            extra.session = sessions[0]
+        }
         let exemption = Old.Exemption()
         exemption.startDate = try midnight(10, 25)
         exemption.endDate = try midnight(11, 2)
@@ -102,6 +110,25 @@ struct MigrationTests {
             #expect(record.id == old.record && record.sessionID == old.session)
             #expect(record.status == .absent && record.isManual)
             #expect(content.frameworks.isEmpty)
+        }
+    }
+
+    /// Version 1 could restore two marks of one student in one session: an absence then
+    /// counted twice.
+    @Test func anOldDatabaseLosesItsDuplicateMarks() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let old = try writeOldDatabase(extraMarks: ["present", "absent", "exempt"])
+
+        for _ in 0..<2 {
+            let container = try SenseiDatabase.container(at: url, calendar: paris)
+            let context = ModelContext(container)
+            let records = try context.fetch(FetchDescriptor<Attendance>())
+            #expect(records.count == 1)
+            #expect(records.first?.mark.status == .absent)
+            #expect(records.first?.session?.id == old.session)
+            let main = container.mainContext
+            let student = try #require(try main.fetch(FetchDescriptor<Student>()).first)
+            #expect(SenseiStore(context: main, calendar: paris).totals(for: student, in: nil).absences == 1)
         }
     }
 

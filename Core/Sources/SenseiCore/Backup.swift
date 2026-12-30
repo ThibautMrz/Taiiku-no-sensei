@@ -358,9 +358,7 @@ public struct BackupFileContent: Equatable, Sendable {
     public init(createdAt: Date, content: BackupContent) {
         self.createdAt = createdAt
         self.content = content.withoutDuplicates()
-        duplicateCount =
-            content.attendances.count - self.content.attendances.count
-            + content.results.count - self.content.results.count
+        duplicateCount = content.recordCount - self.content.recordCount
     }
 }
 
@@ -385,7 +383,8 @@ public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Da
 }
 
 /// Returns only content that is safe to restore: known values, unique ids, no broken link,
-/// one mark for a student in a session and no exemption ending before it starts.
+/// one mark for a student in a session, results that fit their framework and no exemption
+/// ending before it starts.
 public func decodeBackup(_ data: Data, calendar: Calendar = .current) throws -> BackupContent {
     try decodeBackupFile(data, calendar: calendar).content
 }
@@ -398,7 +397,8 @@ public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
     decoder.userInfo[SchoolDay.calendarKey] = calendar
-    guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent
+    guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent,
+        file.content.hasValidAssessments
     else { throw BackupError.corrupt }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
@@ -539,6 +539,39 @@ extension BackupContent {
             && grades.allSatisfy {
                 studentIDs.contains($0.studentID) && ($0.sequenceID.map(sequenceIDs.contains) ?? true)
             }
+    }
+}
+
+extension BackupContent {
+    /// The rules of docs/parallel-development.md that no choice can repair: a file
+    /// that breaks one is refused before anything is written. Duplicates are not in
+    /// them, as `withoutDuplicates` keeps one. The links were checked before.
+    fileprivate var hasValidAssessments: Bool {
+        for framework in frameworks {
+            guard (2...6).contains(framework.levelCount) else { return false }
+            for criterion in framework.criteria {
+                let ranks = criterion.levels.map(\.rank)
+                guard Set(ranks).count == ranks.count,
+                    ranks.allSatisfy({ (1...framework.levelCount).contains($0) }),
+                    criterion.levels.allSatisfy({ $0.points.isFinite && $0.points >= 0 })
+                else { return false }
+            }
+        }
+        guard grades.allSatisfy({ (0...20).contains($0.value) && (!$0.isCorrection || $0.sequenceID != nil) })
+        else { return false }
+
+        // Each result is about a criterion of the framework that its sequence follows.
+        let frameworkOfSequence = Dictionary(uniqueKeysWithValues: sequences.map { ($0.id, $0.frameworkID) })
+        let sequenceOfAssessment = Dictionary(uniqueKeysWithValues: assessments.map { ($0.id, $0.sequenceID) })
+        let frameworkOfCriterion = Dictionary(
+            uniqueKeysWithValues: frameworks.flatMap { framework in framework.criteria.map { ($0.id, framework) } })
+        return results.allSatisfy { result in
+            guard let framework = frameworkOfCriterion[result.criterionID],
+                let sequenceID = sequenceOfAssessment[result.assessmentID],
+                frameworkOfSequence[sequenceID] == framework.id
+            else { return false }
+            return result.rank.map((1...framework.levelCount).contains) ?? true
+        }
     }
 }
 
