@@ -1,0 +1,27 @@
+status: success
+commit: 2b5f92d1637fa294530bd97958572bccb977dcd7 (ci/claude/ipad-LibraryUITests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52846885992
+tests: unit tests and UI test class LibraryUITests only, on the iPad only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2026-12-31 08:54:19 +1100
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 343 | 0 | 0 | 6.21 | 14.61 | 3 |
+| LibraryUITests | iPad | Passed | 3 | 0 | 0 | 12.74 | 12.42 | 4 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 3646 ms
+FULL YEAR read for an export (main thread): 3344 ms
+FULL YEAR encode, encrypt and check: 587 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 236 ms
+FULL YEAR trial in memory: 7022 ms
+FULL YEAR restore over a full year (main thread): 21303 ms
+FULL YEAR board of a sequence (main thread): 147 ms
+FULL YEAR delete a session (main thread): 1500 ms
+FULL YEAR delete a class (main thread): 2848 ms
