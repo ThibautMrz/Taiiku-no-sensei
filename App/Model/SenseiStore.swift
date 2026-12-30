@@ -42,7 +42,7 @@ enum StoreError: Error, Equatable {
     case overlap(activity: String, end: Date)
     /// A sequence needs at least one session.
     case noSessions
-    /// The sequence already has a session on this day.
+    /// The sequence already has a session on this day, at the same hours or without any.
     case duplicateDay(Date)
 }
 
@@ -208,7 +208,7 @@ enum StoreError: Error, Equatable {
     /// Records every active student who has no record yet. A session already
     /// validated is left as it is: students who arrived since were not there.
     func validate(_ session: ClassSession) throws {
-        guard !session.isValidated else { return }
+        guard !session.isValidated, !session.isCancelled else { return }
         var added: [Attendance] = []
         for student in session.sequence?.owner?.students ?? []
         where !student.isArchived && record(for: student, in: session) == nil {
@@ -225,7 +225,7 @@ enum StoreError: Error, Equatable {
     /// A past session not validated yet. Without any student there is nothing to
     /// validate, nor any board to do it on.
     func needsValidation(_ session: ClassSession, today: Date) -> Bool {
-        !session.isValidated
+        !session.isValidated && !session.isCancelled
             && session.day < day(today)
             && hasStudents(session)
     }
@@ -244,7 +244,7 @@ enum StoreError: Error, Equatable {
     ) -> AttendanceTotals {
         let ranges = exemptionRanges(of: student)
         let entries = (student.attendances ?? []).compactMap { record -> AttendanceEntry? in
-            guard let session = record.session,
+            guard let session = record.session, !session.isCancelled,
                 sequence == nil || session.sequence?.id == sequence?.id,
                 year == nil || schoolYear(of: date(of: session), calendar: calendar) == year,
                 let mark = mark(of: record, in: session, exemptions: ranges, isExpected: true)
@@ -330,6 +330,13 @@ enum StoreError: Error, Equatable {
         let records = try context.fetch(FetchDescriptor<Attendance>()).filter { record in
             isDeleted(record.student) || (record.session.map { sessionIDs.contains($0.id) } ?? false)
         }
+        let plans = try plans(of: sessions)
+        let slots = try context.fetch(FetchDescriptor<TimeSlot>()).filter { slot in
+            switch owner {
+            case .schoolClass(let schoolClass): slot.schoolClass?.id == schoolClass.id
+            case .group(let group): slot.group?.id == group.id
+            }
+        }
         let sequenceIDs = Set(sequences.map(\.id))
         func isGoing(_ sequence: TeachingSequence?) -> Bool {
             sequence.map { sequenceIDs.contains($0.id) } ?? false
@@ -345,6 +352,8 @@ enum StoreError: Error, Equatable {
         grades.forEach { context.delete($0) }
         records.forEach { context.delete($0) }
         exemptions.forEach { context.delete($0) }
+        plans.forEach { context.delete($0) }
+        slots.forEach { context.delete($0) }
         sessions.forEach { context.delete($0) }
         sequences.forEach { context.delete($0) }
         students.forEach { context.delete($0) }

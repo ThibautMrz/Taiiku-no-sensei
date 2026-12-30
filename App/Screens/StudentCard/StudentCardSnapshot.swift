@@ -235,7 +235,7 @@ extension TeachingSequence {
 
     /// "Volley-ball · Séance 3/6" for each session, by its id.
     var placeTexts: [UUID: String] {
-        let ordered = (sessions ?? []).sorted { $0.day < $1.day }
+        let ordered = (sessions ?? []).inOrder()
         let texts = ordered.enumerated().map { index, session in
             (
                 session.id,

@@ -8,30 +8,24 @@ import SwiftData
 extension SenseiStore {
     // MARK: Sequences
 
-    /// Creates a sequence of weekly sessions, the first one on the day of `start`.
+    /// Creates a sequence with the sessions of `lessons(from:count:for:)`.
     func createSequence(
         title: String, activity: String, objective: String, start: Date, sessionCount: Int,
         owner: SequenceOwner
     ) throws -> TeachingSequence {
-        let firstDay = calendar.startOfDay(for: start)
-        let dates = weeklyDates(from: firstDay, count: sessionCount, calendar: calendar)
-            .map { calendar.startOfDay(for: $0) }
-        guard !dates.isEmpty else { throw StoreError.noSessions }
-        try refuseOverlap(of: dates, with: owner.sequences)
+        let lessons = try lessons(from: day(start), count: sessionCount, for: owner)
+        guard let firstDay = lessons.first?.day else { throw StoreError.noSessions }
+        try refuseOverlap(of: lessons.map(\.day), with: owner.sequences)
 
         let sequence = TeachingSequence(
             title: title.trimmed, activity: activity.trimmed, objective: objective.trimmed,
-            startDay: day(firstDay))
+            startDay: firstDay)
         context.insert(sequence)
         switch owner {
         case .schoolClass(let schoolClass): sequence.schoolClass = schoolClass
         case .group(let group): sequence.group = group
         }
-        for date in dates {
-            let session = ClassSession(day: day(date))
-            context.insert(session)
-            session.sequence = sequence
-        }
+        for lesson in lessons { insertSession(lesson, in: sequence) }
         try save {
             sequence.schoolClass = nil
             sequence.group = nil
@@ -57,7 +51,7 @@ extension SenseiStore {
     func delete(_ sequence: TeachingSequence) throws {
         let sessions = try context.fetch(FetchDescriptor<ClassSession>())
             .filter { $0.sequence?.id == sequence.id }
-        let records = try records(of: sessions)
+        let (records, plans) = (try records(of: sessions), try plans(of: sessions))
         let assessments = try context.fetch(FetchDescriptor<Assessment>())
             .filter { $0.sequence?.id == sequence.id }
         let results = try context.fetch(FetchDescriptor<CriterionResult>())
@@ -72,6 +66,7 @@ extension SenseiStore {
         assessments.forEach { context.delete($0) }
         grades.forEach { context.delete($0) }
         records.forEach { context.delete($0) }
+        plans.forEach { context.delete($0) }
         sessions.forEach { context.delete($0) }
         context.delete(sequence)
         try save {
@@ -89,13 +84,13 @@ extension SenseiStore {
     }
 
     @discardableResult
-    func addSession(on date: Date, to sequence: TeachingSequence) throws -> ClassSession {
+    func addSession(
+        on date: Date, time: LessonTime? = nil, place: String = "", to sequence: TeachingSequence
+    ) throws -> ClassSession {
         let day = self.day(date)
-        let allDays = try days(of: sequence, adding: day, replacing: nil)
+        let allDays = try days(of: sequence, adding: day, time: time, replacing: nil)
         let oldStart = sequence.startDay
-        let session = ClassSession(day: day)
-        context.insert(session)
-        session.sequence = sequence
+        let session = insertSession(Lesson(day: day, time: time, place: place.trimmed), in: sequence)
         sequence.startDay = allDays.min() ?? day
         try save {
             session.sequence = nil
@@ -104,19 +99,33 @@ extension SenseiStore {
         return session
     }
 
+    /// Keeps the hours and the place.
+    func move(_ session: ClassSession, to date: Date) throws {
+        try move(session, to: date, time: session.time, place: session.place)
+    }
+
     /// Records set by hand stay. The other marks are computed from the
     /// exemptions, and so follow the new date.
-    func move(_ session: ClassSession, to date: Date) throws {
-        let day = self.day(date)
-        guard let sequence = session.sequence, session.day != day else { return }
-        let allDays = try days(of: sequence, adding: day, replacing: session)
-        let (oldDay, oldStart) = (session.day, sequence.startDay)
-        session.day = day
-        sequence.startDay = allDays.min() ?? day
+    func move(_ session: ClassSession, to date: Date, time: LessonTime?, place: String) throws {
+        let new = Lesson(day: day(date), time: time, place: place.trimmed)
+        let old = Lesson(day: session.day, time: session.time, place: session.place)
+        guard let sequence = session.sequence, new != old else { return }
+        let allDays = try days(of: sequence, adding: new.day, time: time, replacing: session)
+        let oldStart = sequence.startDay
+        session.write(new)
+        sequence.startDay = allDays.min() ?? new.day
         try save {
-            session.day = oldDay
+            session.write(old)
             sequence.startDay = oldStart
         }
+    }
+
+    /// A session cancelled keeps its records and its preparation, and counts in no
+    /// total until it is held again.
+    func setCancelled(_ isCancelled: Bool, for session: ClassSession) throws {
+        let old = session.isCancelled
+        session.isCancelled = isCancelled
+        try save { session.isCancelled = old }
     }
 
     /// Deletes the session and its records. The last one of a sequence stays.
@@ -124,10 +133,11 @@ extension SenseiStore {
         guard let sequence = session.sequence else { return }
         let others = (sequence.sessions ?? []).filter { $0.id != session.id }
         guard let firstDay = others.map(\.day).min() else { throw StoreError.noSessions }
-        let records = try records(of: [session])
+        let (records, plans) = (try records(of: [session]), try plans(of: [session]))
         let oldStart = sequence.startDay
         session.sequence = nil
         records.forEach { context.delete($0) }
+        plans.forEach { context.delete($0) }
         context.delete(session)
         sequence.startDay = firstDay
         try save {
@@ -145,24 +155,50 @@ extension SenseiStore {
             .filter { record in record.session.map { ids.contains($0.id) } ?? false }
     }
 
+    /// The phases and the equipment of these sessions, to delete before them too.
+    func plans(of sessions: [ClassSession]) throws -> [any PersistentModel] {
+        let ids = Set(sessions.map(\.id))
+        func isGoing(_ session: ClassSession?) -> Bool { session.map { ids.contains($0.id) } ?? false }
+        let phases = try context.fetch(FetchDescriptor<SessionPhase>()).filter { isGoing($0.session) }
+        let bookings = try context.fetch(FetchDescriptor<EquipmentBooking>()).filter { isGoing($0.session) }
+        return phases + bookings
+    }
+
+    /// The caller saves.
+    @discardableResult
+    func insertSession(_ lesson: Lesson, in sequence: TeachingSequence) -> ClassSession {
+        let session = ClassSession(day: lesson.day)
+        context.insert(session)
+        session.write(lesson)
+        session.sequence = sequence
+        return session
+    }
+
     // MARK: Rules
 
     /// The days of the sequence once `day` is one of them, instead of the day of
-    /// `replaced`. Refuses a day taken twice, or in another sequence's range.
+    /// `replaced`. Refuses a day in another sequence's range, and two sessions of one
+    /// day unless their hours tell them apart.
     private func days(
-        of sequence: TeachingSequence, adding day: SchoolDay, replacing replaced: ClassSession?
+        of sequence: TeachingSequence, adding day: SchoolDay, time: LessonTime?, replacing replaced: ClassSession?
     ) throws -> [SchoolDay] {
-        let kept = (sequence.sessions ?? []).filter { $0.id != replaced?.id }.map(\.day)
-        guard !kept.contains(day) else { throw StoreError.duplicateDay(day.start(in: calendar)) }
-        let days = kept + [day]
+        let kept = (sequence.sessions ?? []).filter { $0.id != replaced?.id }
+        let isTaken = kept.contains { other in
+            guard other.day == day else { return false }
+            guard let time, let otherTime = other.time else { return true }
+            return time.overlaps(otherTime)
+        }
+        guard !isTaken else { throw StoreError.duplicateDay(day.start(in: calendar)) }
+        let days = kept.map(\.day) + [day]
         let others = (sequence.owner?.sequences ?? []).filter { $0.id != sequence.id }
-        try refuseOverlap(of: days.map { $0.start(in: calendar) }, with: others)
+        try refuseOverlap(of: days, with: others)
         return days
     }
 
     /// A class or group follows one sequence at a time.
-    private func refuseOverlap(of days: [Date], with others: [TeachingSequence]) throws {
-        guard let range = dayRange(covering: days, calendar: calendar) else { return }
+    func refuseOverlap(of days: [SchoolDay], with others: [TeachingSequence]) throws {
+        guard let range = dayRange(covering: days.map { $0.start(in: calendar) }, calendar: calendar)
+        else { return }
         let ranges = others.sorted { $0.startDay < $1.startDay }.compactMap { other in
             other.days(calendar: calendar)
                 .map { (activity: other.activity, range: $0) }

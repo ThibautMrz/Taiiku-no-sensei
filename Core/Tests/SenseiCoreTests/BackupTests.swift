@@ -31,7 +31,9 @@ private let sample = BackupContent(
   ],
   sessions: [
     .init(id: id(9), day: schoolDay("2026-12-01"), isValidated: true, sequenceID: id(7)),
-    .init(id: id(10), day: schoolDay("2027-03-30"), isValidated: false, sequenceID: id(8)),
+    .init(
+      id: id(10), day: schoolDay("2027-03-30"), isValidated: false, sequenceID: id(8), startMinute: 840, durationMinutes: 115,
+      place: "Gymnase A", isCancelled: true, objective: "Attaquer", notes: "Apporter le filet"),
   ],
   attendances: [
     .init(id: id(11), status: .absent, forgotKit: false, isManual: true, studentID: id(5), sessionID: id(9)),
@@ -71,7 +73,23 @@ private let sample = BackupContent(
     .init(
       id: id(24), title: "Exposé", day: schoolDay("2027-01-05"), value: 0, isCorrection: false,
       studentID: id(6), sequenceID: nil),
-  ])
+  ],
+  timeSlots: [
+    .init(
+      id: id(25), weekday: 1, cycle: .every, startMinute: 840, durationMinutes: 115, place: "Gymnase A",
+      schoolClassID: id(1), groupID: nil),
+    .init(
+      id: id(26), weekday: 4, cycle: .b, startMinute: 510, durationMinutes: 55, place: "", schoolClassID: nil,
+      groupID: id(3)),
+  ],
+  breaks: [.init(id: id(27), name: "Noël", startDay: schoolDay("2026-12-19"), endDay: schoolDay("2027-01-03"))],
+  weekStarts: [.init(id: id(28), day: schoolDay("2026-08-31"))],
+  phases: [
+    .init(id: id(29), title: "Échauffement", details: "", durationMinutes: 15, position: 0, sessionID: id(10)),
+    .init(id: id(30), title: "Matchs", details: "3 contre 3", durationMinutes: 40, position: 1, sessionID: id(10)),
+  ],
+  equipment: [.init(id: id(31), name: "Ballons", quantity: 12, isArchived: false)],
+  bookings: [.init(id: id(32), quantity: 6, isReady: true, sessionID: id(10), itemID: id(31))])
 
 private let createdAt = day("2026-12-28")
 
@@ -108,8 +126,9 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
 @Test func backupFileHasVersionDateAndContent() throws {
   let text = String(decoding: try encoded(BackupContent()), as: UTF8.self)
   #expect(
-    text == #"{"content":{"assessments":[],"attendances":[],"exemptions":[],"frameworks":[],"grades":[],"#
-      + #""groups":[],"results":[],"schoolClasses":[],"sequences":[],"sessions":[],"students":[]},"#
+    text == #"{"content":{"assessments":[],"attendances":[],"bookings":[],"breaks":[],"equipment":[],"#
+      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"phases":[],"results":[],"schoolClasses":[],"#
+      + #""sequences":[],"sessions":[],"students":[],"timeSlots":[],"weekStarts":[]},"#
       + #""createdAt":"2026-12-27T23:00:00Z","formatVersion":3}"#)
 }
 
@@ -157,6 +176,7 @@ func firstVersionGivesTheDaysOfParis(_ zone: String) throws {
   #expect(content.exemptions.map(\.startDay) == [schoolDay("2026-12-01")])
   #expect(content.exemptions.map(\.endDay) == [schoolDay("2026-12-15")])
   #expect(content.frameworks.isEmpty && content.results.isEmpty)
+  #expect(content.sessions.allSatisfy { $0.startMinute == nil && $0.place.isEmpty && !$0.isCancelled })
 }
 
 @Test func daysAreWrittenWithoutATimeZone() throws {
@@ -268,6 +288,44 @@ func assessmentThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) 
   damage(&content)
   let file = try encoded(content)
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
+}
+
+@Test(
+  arguments: [
+    { $0.timeSlots.append($0.timeSlots[0]) },
+    { $0.breaks.append($0.breaks[0]) },
+    { $0.weekStarts.append($0.weekStarts[0]) },
+    { $0.phases.append($0.phases[0]) },
+    { $0.equipment.append($0.equipment[0]) },
+    { $0.bookings.append($0.bookings[0]) },
+    { $0.timeSlots[0].groupID = id(3) },
+    { $0.timeSlots[0].schoolClassID = nil },
+    { $0.timeSlots[1].groupID = id(99) },
+    { $0.timeSlots[0].weekday = 8 },
+    { $0.timeSlots[0].startMinute = 1400 },
+    { $0.breaks[0].endDay = schoolDay("2026-12-01") },
+    { $0.phases[0].sessionID = id(99) },
+    { $0.phases[0].durationMinutes = -1 },
+    { $0.equipment[0].quantity = -1 },
+    { $0.bookings[0].quantity = 0 },
+    { $0.bookings[0].sessionID = id(99) },
+    { $0.bookings[0].itemID = id(99) },
+    { $0.sessions[1].durationMinutes = nil },
+    { $0.sessions[1].startMinute = -5 },
+  ] as [@Sendable (inout BackupContent) -> Void])
+func planningThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) throws {
+  var content = sample
+  damage(&content)
+  let file = try encoded(content)
+  #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
+}
+
+@Test func theLargerBookingIsKept() throws {
+  var content = sample
+  content.bookings.append(.init(id: id(1), quantity: 4, isReady: false, sessionID: id(10), itemID: id(31)))
+  let file = try decodeBackupFile(encoded(content))
+  #expect(file.content == sample)
+  #expect(file.duplicateCount == 1)
 }
 
 @Test func nothingIsLeftOutWithoutDuplicates() throws {

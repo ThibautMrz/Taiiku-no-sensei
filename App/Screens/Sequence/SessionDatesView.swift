@@ -31,7 +31,7 @@ struct SessionDatesView: View {
     }
 
     var body: some View {
-        let sessions = (sequence.sessions ?? []).sorted { $0.day < $1.day }
+        let sessions = (sequence.sessions ?? []).inOrder()
         List {
             Section {
                 ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in

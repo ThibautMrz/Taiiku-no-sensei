@@ -61,7 +61,7 @@ struct HomeSnapshot: Equatable, Sendable {
         // In the order of the classes and groups, kept within each day.
         let all = owners.flatMap { owner in
             owner.sequences.filter { !$0.isGone }.sortedByStart().flatMap { sequence in
-                let sessions = (sequence.sessions ?? []).filter { !$0.isGone }.sorted { $0.day < $1.day }
+                let sessions = (sequence.sessions ?? []).filter { !$0.isGone }.inOrder()
                 return sessions.enumerated().map { index, session in
                     Place(
                         owner: owner, sequence: sequence, session: session, number: index + 1,
@@ -78,11 +78,13 @@ struct HomeSnapshot: Equatable, Sendable {
 
         late = all.enumerated()
             .filter { store.needsValidation($0.element.session, today: today) }
-            .sorted { ($0.element.session.day, $0.offset) < ($1.element.session.day, $1.offset) }
+            .sorted { $0.element.isBefore($1.element, whenEqual: $0.offset < $1.offset) }
             .map { shown($0.element) }
         let byDay = Dictionary(grouping: all) { store.date(of: $0.session) }
         days = schoolWeek(of: today, sessions: Array(byDay.keys), calendar: calendar).map { day in
-            let sessions = (byDay[day] ?? []).map(shown)
+            let sessions = (byDay[day] ?? []).enumerated()
+                .sorted { $0.element.isBefore($1.element, whenEqual: $0.offset < $1.offset) }
+                .map { shown($0.element) }
             let isToday = calendar.isDate(day, inSameDayAs: today)
             let count = sessions.isEmpty ? "aucune séance" : sessionCountText(sessions.count)
             return Day(
@@ -116,6 +118,15 @@ private struct Place {
     /// From 1.
     let number: Int
     let count: Int
+
+    /// By day and hour. Those without hours come last in their day.
+    @MainActor
+    func isBefore(_ other: Place, whenEqual isFirst: Bool) -> Bool {
+        let (key, otherKey) = (
+            (session.dayNumber, session.startMinute ?? .max), (other.session.dayNumber, other.session.startMinute ?? .max)
+        )
+        return key == otherKey ? isFirst : key < otherKey
+    }
 }
 
 extension HomeSnapshot.Session {

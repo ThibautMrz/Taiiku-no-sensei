@@ -80,7 +80,7 @@ struct BoardSnapshot: Equatable, Sendable {
     @MainActor
     init(sequence: TeachingSequence, store: SenseiStore, today: Date) {
         let calendar = store.calendar
-        let ordered = (sequence.sessions ?? []).sorted { $0.day < $1.day }
+        let ordered = (sequence.sessions ?? []).inOrder()
         let isGroup = sequence.group != nil
 
         sessions = ordered.enumerated().map { index, session in
