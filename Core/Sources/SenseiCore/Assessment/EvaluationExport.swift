@@ -30,3 +30,11 @@ public func assessmentCSV(sequence: String, records: [AssessmentExportRecord]) -
     let content = ([columns] + rows).map { $0.map(cell).joined(separator: ";") }.joined(separator: "\r\n")
     return Data(("\u{FEFF}" + content + "\r\n").utf8)
 }
+
+/// A scale only follows a real number, never a placeholder. Used by the PDF
+/// and preview; the CSV uses the same localized number without the suffix.
+public func assessmentGradeText(_ value: Double?, missing: String, outOf20: Bool = false) -> String {
+    guard let value, value.isFinite else { return missing }
+    let text = value.formatted(.number.locale(Locale(identifier: "fr_FR")))
+    return outOf20 ? text + " / 20" : text
+}

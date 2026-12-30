@@ -13,6 +13,13 @@ enum ClassesPage: Hashable {
     case list
 }
 
+/// How the timetable is shown.
+enum PlanningMode: CaseIterable {
+    case week
+    case month
+    case list
+}
+
 /// What a window shows: its section, the class or group, and the sequence and
 /// session picked by hand. It is above the screens, which are made again when the
 /// window goes from wide to narrow. Everything is kept by id: a restore replaces
@@ -41,6 +48,11 @@ enum ClassesPage: Hashable {
     /// On a narrow screen: all the sessions side by side, instead of the list of
     /// one day.
     var showsTable = false
+    var planningMode = PlanningMode.week
+    /// The day of the timetable. It holds until the next day, as the other choices.
+    private var planningChoice: (day: SchoolDay, madeOn: SchoolDay)?
+    /// The session whose preparation is open.
+    var plannedSessionID: UUID?
     private var home = HomeChoice()
 
     /// What was picked at home, for the day of the choice only.
@@ -99,6 +111,25 @@ enum ClassesPage: Hashable {
     func forgetChoices() {
         forgetBoardChoices()
         home = HomeChoice()
+        planningChoice = nil
+        plannedSessionID = nil
+    }
+
+    // MARK: Timetable
+
+    func planningDay(on today: SchoolDay) -> SchoolDay {
+        planningChoice.flatMap { $0.madeOn == today ? $0.day : nil } ?? today
+    }
+
+    /// Opens the preparation of a session, from anywhere.
+    func openPlan(_ id: UUID, day: SchoolDay, today: SchoolDay) {
+        pickPlanningDay(day, today: today)
+        plannedSessionID = id
+        section = .planning
+    }
+
+    func pickPlanningDay(_ day: SchoolDay, today: SchoolDay) {
+        planningChoice = (day, today)
     }
 
     private func forgetBoardChoices() {

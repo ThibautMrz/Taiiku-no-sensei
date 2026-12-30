@@ -93,7 +93,7 @@ struct AssessmentStoreTests {
         try store.setEntry(.level(2), for: student, criterion: criteria[1], sequence: sequence, moment: .formative)
         #expect(store.gradeProposal(for: student, in: sequence).value == 16)
         #expect(try database.context.fetchCount(FetchDescriptor<Grade>()) == 0)
-        let day = store.day(database.day(9, 7))
+        let day = store.day(try database.day(9, 7))
         try store.setCorrection(17, for: student, in: sequence, day: day)
         try store.setCorrection(18, for: student, in: sequence, day: day)
         #expect(store.correction(for: student, in: sequence)?.value == 18)
@@ -102,6 +102,25 @@ struct AssessmentStoreTests {
         #expect(throws: AssessmentRefusal.invalidGrade) { try store.setCorrection(.nan, for: student, in: sequence, day: day) }
         try store.addSimpleGrade(title: "Exposé", value: 0, for: student, day: day)
         #expect(try database.context.fetchCount(FetchDescriptor<Grade>()) == 2)
+    }
+
+    @Test func requiredZeroScaleIsFlaggedBeforeSaving() {
+        var draft = frameworkDraft()
+        #expect(draft.zeroRequiredCriteria.isEmpty)
+        for index in draft.criteria[0].levels.indices { draft.criteria[0].levels[index].points = 0 }
+        #expect(draft.isValid)
+        #expect(draft.zeroRequiredCriteria == ["Placement"])
+        draft.criteria[0].required = false
+        #expect(draft.zeroRequiredCriteria.isEmpty)
+    }
+
+    @Test func deletedGradeCanBeIgnoredByAClosingDetail() throws {
+        let day = store.day(try database.day(9, 7))
+        let grade = try store.addSimpleGrade(title: "Exposé", value: 12, for: student, day: day)
+        try store.deleteGrade(grade)
+        #expect(grade.isGone)
+        try store.deleteGrade(grade)
+        #expect(try database.context.fetchCount(FetchDescriptor<Grade>()) == 0)
     }
 
     @Test func failedSaveRestoresExistingValueAndDoesNotLeaveNewAssessment() throws {

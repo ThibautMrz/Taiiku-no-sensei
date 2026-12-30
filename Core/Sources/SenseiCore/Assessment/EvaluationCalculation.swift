@@ -36,6 +36,11 @@ public struct EvaluationCriterion: Equatable, Sendable {
     }
 }
 
+/// A grade may have more than one explicit reason for being incomplete.
+public enum GradeIssue: Equatable, Sendable {
+    case invalidScale, zeroMaximum, missingRequired, notAssessedRequired, unknownLevel
+}
+
 /// One row of the explanation for a proposed grade. Optional unrecorded criteria
 /// are explicitly omitted from both numerator and denominator.
 public struct GradeComponent: Equatable, Sendable {
@@ -45,6 +50,7 @@ public struct GradeComponent: Equatable, Sendable {
     public let earned: Double?
     public let maximum: Double?
     public let included: Bool
+    public let issues: [GradeIssue]
 }
 
 public struct GradeProposal: Equatable, Sendable {
@@ -70,23 +76,43 @@ public func proposeGrade(
         let maximum = valid ? criterion.levels.map(\.points).max() : nil
         let points = valid ? criterion.levels.first(where: { $0.rank == entry.rank })?.points : nil
         let included = criterion.required || entry.rank != nil
-        if !valid || (included && (maximum == nil || maximum == 0 || points == nil)) {
-            complete = false
+        var issues: [GradeIssue] = []
+        if !valid { issues.append(.invalidScale) }
+        if included && maximum == 0 { issues.append(.zeroMaximum) }
+        switch entry {
+        case .missing where criterion.required: issues.append(.missingRequired)
+        case .notAssessed where criterion.required: issues.append(.notAssessedRequired)
+        case .level where valid && points == nil: issues.append(.unknownLevel)
+        default: break
         }
+        if !issues.isEmpty { complete = false }
         return GradeComponent(
             criterionID: criterion.id, moment: criterion.moment, entry: entry,
-            earned: points, maximum: maximum, included: included)
+            earned: points, maximum: maximum, included: included, issues: issues)
     }
     let scored = components.filter(\.included)
     guard complete, let scale = scored.compactMap(\.maximum).max(), scale > 0 else {
         return GradeProposal(value: nil, components: components)
     }
-    let obtained = scored.compactMap(\.earned).reduce(0.0) { $0 + $1 / scale }
-    let possible = scored.compactMap(\.maximum).reduce(0.0) { $0 + $1 / scale }
+    // Prefer a direct sum for ordinary barèmes, especially integer points.
+    // Scale only when a raw sum overflows (very large finite imported points).
+    let earned = scored.compactMap(\.earned)
+    let maxima = scored.compactMap(\.maximum)
+    let rawObtained = earned.reduce(0, +)
+    let rawPossible = maxima.reduce(0, +)
+    let obtained = rawPossible.isFinite && rawObtained.isFinite
+        ? rawObtained : earned.reduce(0.0) { $0 + $1 / scale }
+    let possible = rawPossible.isFinite && rawObtained.isFinite
+        ? rawPossible : maxima.reduce(0.0) { $0 + $1 / scale }
     guard obtained.isFinite, possible.isFinite, possible > 0 else {
         return GradeProposal(value: nil, components: components)
     }
-    let value = (min(20, max(0, obtained / possible * 20)) * 2).rounded() / 2
+    let doubled = min(40, max(0, obtained / possible * 40))
+    // Rescue a half-boundary crossed by floating-point noise, not genuinely
+    // lower values. Use a handful of ULPs rather than a fixed grading margin.
+    let boundary = doubled.rounded(.down) + 0.5
+    let stabilized = doubled < boundary && boundary - doubled <= 8 * boundary.ulp ? boundary : doubled
+    let value = stabilized.rounded() / 2
     return GradeProposal(value: value, components: components)
 }
 

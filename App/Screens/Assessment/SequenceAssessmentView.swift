@@ -16,43 +16,47 @@ struct SequenceAssessmentView: View {
     private var store: SenseiStore { SenseiStore(context: context) }
 
     var body: some View {
-        List {
-            Section("Référentiel") {
-                if let framework = sequence.framework {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(framework.name).font(.headline)
-                        Text("\(framework.orderedAssessmentCriteria.count) critères · \(framework.levelCount) niveaux")
-                            .foregroundStyle(.secondary)
-                        if sequence.hasAssessmentResults {
-                            Label("Référentiel verrouillé", systemImage: "lock")
+        if sequence.isGone {
+            AssessmentUnavailableView()
+        } else {
+            List {
+                Section("Référentiel") {
+                    if let framework = sequence.framework, !framework.isGone {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(framework.name).font(.headline)
+                            Text("\(framework.orderedAssessmentCriteria.count) critères · \(framework.levelCount) niveaux")
+                                .foregroundStyle(.secondary)
+                            if sequence.hasAssessmentResults {
+                                Label("Référentiel verrouillé", systemImage: "lock")
+                            }
                         }
+                    } else {
+                        Text("Aucun référentiel associé.")
                     }
-                } else {
-                    Text("Aucun référentiel associé.")
-                }
-                if !sequence.hasAssessmentResults {
-                    Button(sequence.framework == nil ? "Choisir un référentiel" : "Changer de référentiel") {
-                        choosingFramework = true
+                    if !sequence.hasAssessmentResults {
+                        Button(sequence.framework == nil ? "Choisir un référentiel" : "Changer de référentiel") {
+                            choosingFramework = true
+                        }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("assessment-choose-framework")
                     }
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("assessment-choose-framework")
+                    NavigationLink("Gérer les référentiels") { FrameworkListView() }
+                        .frame(minHeight: 44)
                 }
-                NavigationLink("Gérer les référentiels") { FrameworkListView() }
-                    .frame(minHeight: 44)
+                if let framework = sequence.framework, !framework.isGone {
+                    assessmentSections(framework)
+                }
             }
-            if let framework = sequence.framework {
-                assessmentSections(framework)
+            .navigationTitle("Évaluation")
+            .sheet(isPresented: $choosingFramework) { frameworkChooser }
+            .sheet(isPresented: $dateEditor) {
+                AssessmentDateEditor(sequence: sequence, moment: moment)
             }
+            .sheet(isPresented: $exportEditor) {
+                AssessmentExportView(sequence: sequence)
+            }
+            .assessmentAlert($failure)
         }
-        .navigationTitle("Évaluation")
-        .sheet(isPresented: $choosingFramework) { frameworkChooser }
-        .sheet(isPresented: $dateEditor) {
-            AssessmentDateEditor(sequence: sequence, moment: moment)
-        }
-        .sheet(isPresented: $exportEditor) {
-            AssessmentExportView(sequence: sequence)
-        }
-        .assessmentAlert($failure)
     }
 
     @ViewBuilder
@@ -66,7 +70,8 @@ struct SequenceAssessmentView: View {
             Button {
                 dateEditor = true
             } label: {
-                LabeledContent("Date", value: store.assessment(for: sequence, moment: moment)?.day?.text ?? "À préciser")
+                let scheduledDay = store.assessment(for: sequence, moment: moment)?.day
+                LabeledContent("Date", value: scheduledDay.map { assessmentDayText($0, calendar: store.calendar) } ?? "À préciser")
             }
             .frame(minHeight: 44)
             Picker("Organisation", selection: $entryMode) {
@@ -137,7 +142,7 @@ struct SequenceAssessmentView: View {
         NavigationStack {
             List {
                 Button("Aucun référentiel") { select(nil) }.frame(minHeight: 44)
-                ForEach(frameworks.filter { !$0.isArchived }) { framework in
+                ForEach(frameworks.filter { !$0.isGone && !$0.isArchived }) { framework in
                     Button { select(framework) } label: {
                         VStack(alignment: .leading) {
                             Text(framework.name).font(.headline)
@@ -173,33 +178,37 @@ private struct AssessmentDateEditor: View {
     @State private var failure: String?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Toggle("Date renseignée", isOn: $hasDate)
-                if hasDate { DatePicker("Jour", selection: $date, displayedComponents: .date).frenchDates() }
-            }
-            .navigationTitle(moment.assessmentLabel)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") {
-                        let store = SenseiStore(context: context)
-                        do {
-                            try store.setAssessmentDay(hasDate ? store.day(date) : nil, for: sequence, moment: moment)
-                            dismiss()
-                        } catch { failure = assessmentErrorMessage(error) }
+        if sequence.isGone {
+            AssessmentUnavailableView()
+        } else {
+            NavigationStack {
+                Form {
+                    Toggle("Date renseignée", isOn: $hasDate)
+                    if hasDate { DatePicker("Jour", selection: $date, displayedComponents: .date).frenchDates() }
+                }
+                .navigationTitle(moment.assessmentLabel)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Enregistrer") {
+                            let store = SenseiStore(context: context)
+                            do {
+                                try store.setAssessmentDay(hasDate ? store.day(date) : nil, for: sequence, moment: moment)
+                                dismiss()
+                            } catch { failure = assessmentErrorMessage(error) }
+                        }
+                    }
+                }
+                .onAppear {
+                    if let day = SenseiStore(context: context).assessment(for: sequence, moment: moment)?.day {
+                        hasDate = true
+                        date = day.start(in: .current)
                     }
                 }
             }
-            .onAppear {
-                if let day = SenseiStore(context: context).assessment(for: sequence, moment: moment)?.day {
-                    hasDate = true
-                    date = day.start(in: .current)
-                }
-            }
+            .assessmentAlert($failure)
         }
-        .assessmentAlert($failure)
     }
 }
 
@@ -209,24 +218,28 @@ private struct AssessmentStudentEntryView: View {
     let moment: AssessmentMoment
 
     var body: some View {
-        List {
-            Section(moment.assessmentLabel) {
-                ForEach(sequence.framework?.orderedAssessmentCriteria ?? []) { criterion in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(criterion.name).font(.headline)
-                        if !criterion.details.isEmpty { Text(criterion.details) }
-                        AssessmentEntryMenu(sequence: sequence, student: student, criterion: criterion, moment: moment)
+        if sequence.isGone || student.isGone {
+            AssessmentUnavailableView()
+        } else {
+            List {
+                Section(moment.assessmentLabel) {
+                    ForEach(sequence.framework?.orderedAssessmentCriteria ?? []) { criterion in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(criterion.name).font(.headline)
+                            if !criterion.details.isEmpty { Text(criterion.details) }
+                            AssessmentEntryMenu(sequence: sequence, student: student, criterion: criterion, moment: moment)
+                        }
                     }
                 }
-            }
-            Section {
-                NavigationLink("Voir la note détaillée") {
-                    AssessmentGradeDetailView(sequence: sequence, student: student)
+                Section {
+                    NavigationLink("Voir la note détaillée") {
+                        AssessmentGradeDetailView(sequence: sequence, student: student)
+                    }
+                    NavigationLink("Voir la progression") { StudentProgressView(student: student) }
                 }
-                NavigationLink("Voir la progression") { StudentProgressView(student: student) }
             }
+            .navigationTitle(student.fullName)
         }
-        .navigationTitle(student.fullName)
     }
 }
 
@@ -237,33 +250,37 @@ private struct AssessmentCriterionEntryView: View {
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        let store = SenseiStore(context: context)
-        let students = store.assessmentRows(for: sequence)
-        List {
-            Section(moment.assessmentLabel) {
-                if !criterion.details.isEmpty { Text(criterion.details) }
-                ForEach((criterion.levels ?? []).sorted { $0.rank < $1.rank }) { level in
-                    VStack(alignment: .leading) {
-                        Text("Niveau \(level.rank) · \(level.points.formatted()) points").font(.headline)
-                        if !level.details.isEmpty { Text(level.details) }
+        if sequence.isGone || criterion.isGone {
+            AssessmentUnavailableView()
+        } else {
+            let store = SenseiStore(context: context)
+            let students = store.assessmentRows(for: sequence)
+            List {
+                Section(moment.assessmentLabel) {
+                    if !criterion.details.isEmpty { Text(criterion.details) }
+                    ForEach((criterion.levels ?? []).filter { !$0.isGone }.sorted { $0.rank < $1.rank }) { level in
+                        VStack(alignment: .leading) {
+                            Text("Niveau \(level.rank) · \(level.points.formatted()) points").font(.headline)
+                            if !level.details.isEmpty { Text(level.details) }
+                        }
                     }
                 }
-            }
-            Section("Élèves") {
-                ForEach(students) { student in
-                    VStack(alignment: .leading) {
-                        Text(student.fullName).font(.headline)
-                        AssessmentEntryMenu(sequence: sequence, student: student, criterion: criterion, moment: moment)
+                Section("Élèves") {
+                    ForEach(students) { student in
+                        VStack(alignment: .leading) {
+                            Text(student.fullName).font(.headline)
+                            AssessmentEntryMenu(sequence: sequence, student: student, criterion: criterion, moment: moment)
+                        }
                     }
                 }
+                Section("Distribution") {
+                    AssessmentDistributionRow(criterion: criterion, entries: students.map {
+                        store.entry(for: $0, criterion: criterion, sequence: sequence, moment: moment)
+                    })
+                }
             }
-            Section("Distribution") {
-                AssessmentDistributionRow(criterion: criterion, entries: students.map {
-                    store.entry(for: $0, criterion: criterion, sequence: sequence, moment: moment)
-                })
-            }
+            .navigationTitle(criterion.name)
         }
-        .navigationTitle(criterion.name)
     }
 }
 
@@ -276,23 +293,27 @@ private struct AssessmentEntryMenu: View {
     @State private var failure: String?
 
     var body: some View {
-        let entry = SenseiStore(context: context).entry(for: student, criterion: criterion,
-                                                       sequence: sequence, moment: moment)
-        Menu {
-            choice(.missing, title: "Non saisi (effacer)", current: entry)
-            choice(.notAssessed, title: "NE · Non évalué", current: entry)
-            ForEach((criterion.levels ?? []).sorted { $0.rank < $1.rank }) { level in
-                choice(.level(level.rank),
-                       title: "Niveau \(level.rank) · \(level.points.formatted()) points"
-                       + (level.details.isEmpty ? "" : " · \(level.details)"), current: entry)
+        if sequence.isGone || student.isGone || criterion.isGone {
+            AssessmentUnavailableView()
+        } else {
+            let entry = SenseiStore(context: context).entry(for: student, criterion: criterion,
+                                                           sequence: sequence, moment: moment)
+            Menu {
+                choice(.missing, title: "Non saisi (effacer)", current: entry)
+                choice(.notAssessed, title: "NE · Non évalué", current: entry)
+                ForEach((criterion.levels ?? []).filter { !$0.isGone }.sorted { $0.rank < $1.rank }) { level in
+                    choice(.level(level.rank),
+                           title: "Niveau \(level.rank) · \(level.points.formatted()) points"
+                           + (level.details.isEmpty ? "" : " · \(level.details)"), current: entry)
+                }
+            } label: {
+                Label(entry.assessmentLabel, systemImage: "chevron.up.chevron.down")
+                    .frame(minHeight: 44, alignment: .leading)
             }
-        } label: {
-            Label(entry.assessmentLabel, systemImage: "chevron.up.chevron.down")
-                .frame(minHeight: 44, alignment: .leading)
+            .accessibilityLabel("\(student.fullName), \(criterion.name), \(entry.assessmentLabel)")
+            .accessibilityHint("Choisir un niveau, non évalué ou effacer la saisie.")
+            .assessmentAlert($failure)
         }
-        .accessibilityLabel("\(student.fullName), \(criterion.name), \(entry.assessmentLabel)")
-        .accessibilityHint("Choisir un niveau, non évalué ou effacer la saisie.")
-        .assessmentAlert($failure)
     }
 
     private func choice(_ option: EvaluationEntry, title: String, current: EvaluationEntry) -> some View {
@@ -313,25 +334,29 @@ private struct AssessmentDistributionRow: View {
     let entries: [EvaluationEntry]
 
     var body: some View {
-        let distribution = LevelDistribution(entries)
-        VStack(alignment: .leading, spacing: 6) {
-            Text(criterion.name).font(.headline)
-            ForEach((criterion.levels ?? []).sorted { $0.rank < $1.rank }) { level in
-                let count = distribution.counts[level.rank, default: 0]
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Niveau \(level.rank) : \(count)")
-                        .font(.subheadline)
-                    if !entries.isEmpty {
-                        ProgressView(value: Double(count), total: Double(entries.count))
-                            .accessibilityHidden(true)
+        if criterion.isGone {
+            AssessmentUnavailableView()
+        } else {
+            let distribution = LevelDistribution(entries)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(criterion.name).font(.headline)
+                ForEach((criterion.levels ?? []).filter { !$0.isGone }.sorted { $0.rank < $1.rank }) { level in
+                    let count = distribution.counts[level.rank, default: 0]
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Niveau \(level.rank) : \(count)")
+                            .font(.subheadline)
+                        if !entries.isEmpty {
+                            ProgressView(value: Double(count), total: Double(entries.count))
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
-            }
-            Text("NE : \(distribution.notAssessed) · Non saisis : \(distribution.missing)")
-                .font(.subheadline)
-            if let average = averageLevel(entries) {
-                Text("Moyenne des niveaux : \(average.formatted(.number.precision(.fractionLength(0...2))))")
+                Text("NE : \(distribution.notAssessed) · Non saisis : \(distribution.missing)")
                     .font(.subheadline)
+                if let average = averageLevel(entries) {
+                    Text("Moyenne des niveaux : \(average.formatted(.number.precision(.fractionLength(0...2))))")
+                        .font(.subheadline)
+                }
             }
         }
     }

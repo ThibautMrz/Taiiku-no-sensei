@@ -23,3 +23,7 @@ La saisie est possible par élève ou par critère. La distribution affiche les 
 - Store : unicité, verrouillage, copie avec nouveaux IDs, refus de rang étranger/non fini, correction unique, note simple, rollback.
 - À tester avec l'intégration Claude et la CI finale : créer un référentiel fictif, associer une séquence, saisir les trois moments, comparer la proposition et la correction, exporter seulement Élève A en CSV et PDF et contrôler le fichier ; revenir à la fiche, vérifier les trous de la courbe, archiver et dupliquer. Test iPad portrait/paysage + iPhone, grande taille de texte, VoiceOver et appareil physique.
 - Aucune mise en production ni IPA à ce stade. Ce lot ne modifie aucun fichier de navigation, d'écrans existants ni de sauvegarde.
+
+## Relecture Claude — corrections
+
+Le calcul utilise les sommes directes lorsqu'elles sont finies, sinon une normalisation anti-débordement et une correction limitée aux quelques ULP de la frontière d'arrondi ; 3/4 + 4/12 donne bien 9/20. Le barème obligatoire à zéro reçoit un avertissement et une confirmation explicite, et les causes d'une note incomplète sont détaillées. La copie de référentiel reste un brouillon jusqu'à l'enregistrement. Les vues protègent l'accès aux objets SwiftData supprimés, affichent les jours civils au format français et le PDF ne place l'échelle /20 qu'après une note numérique.

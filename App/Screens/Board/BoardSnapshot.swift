@@ -15,7 +15,10 @@ struct BoardSnapshot: Equatable, Sendable {
         let fullDay: String
         /// "8 décembre"
         let spokenDay: String
+        /// It counts in the totals: never when it is cancelled.
         let isValidated: Bool
+        /// Its marks are kept, and count nowhere.
+        let isCancelled: Bool
         /// Past and not validated.
         let isLate: Bool
         /// After today.
@@ -43,10 +46,12 @@ struct BoardSnapshot: Equatable, Sendable {
     struct Cell: Equatable, Sendable {
         /// Nil when the student was not in the session, or left before it.
         let mark: AttendanceMark?
+        /// As for the session: never when it is cancelled.
         let isValidated: Bool
+        let isCancelled: Bool
 
         var text: String { cellText(mark, isValidated: isValidated) }
-        var words: String { cellWords(mark, isValidated: isValidated) }
+        var words: String { cellWords(mark, isValidated: isValidated, isCancelled: isCancelled) }
         var isAbsent: Bool { mark?.status == .absent }
         var isExempt: Bool { mark?.status == .exempt }
         var forgotKit: Bool { mark?.forgotKit ?? false }
@@ -80,7 +85,7 @@ struct BoardSnapshot: Equatable, Sendable {
     @MainActor
     init(sequence: TeachingSequence, store: SenseiStore, today: Date) {
         let calendar = store.calendar
-        let ordered = (sequence.sessions ?? []).sorted { $0.day < $1.day }
+        let ordered = (sequence.sessions ?? []).inOrder()
         let isGroup = sequence.group != nil
 
         sessions = ordered.enumerated().map { index, session in
@@ -90,7 +95,7 @@ struct BoardSnapshot: Equatable, Sendable {
                 day: numericDayText(date, calendar: calendar),
                 fullDay: shortDayText(date, today: today, calendar: calendar),
                 spokenDay: spokenDayText(date, calendar: calendar),
-                isValidated: session.isValidated,
+                isValidated: session.isValidated && !session.isCancelled, isCancelled: session.isCancelled,
                 isLate: store.needsValidation(session, today: today),
                 isUpcoming: session.day > store.day(today))
         }
@@ -114,7 +119,8 @@ struct BoardSnapshot: Equatable, Sendable {
                     mark: store.mark(
                         of: records[index][studentID], in: ordered[index], exemptions: exemptions,
                         isExpected: isExpected),
-                    isValidated: ordered[index].isValidated)
+                    isValidated: ordered[index].isValidated && !ordered[index].isCancelled,
+                    isCancelled: ordered[index].isCancelled)
             }
             let totals = AttendanceTotals(
                 cells.compactMap { cell in
@@ -131,8 +137,9 @@ struct BoardSnapshot: Equatable, Sendable {
 
     // MARK: One session, one student
 
+    /// Nobody in a cancelled session.
     func counts(at index: Int) -> Counts {
-        let marks = rows.compactMap { $0.cells[index].mark }
+        let marks = sessions[index].isCancelled ? [] : rows.compactMap { $0.cells[index].mark }
         let present = marks.filter { $0.status == .present }
         return Counts(
             present: present.count, forgottenKits: present.count { $0.forgotKit },

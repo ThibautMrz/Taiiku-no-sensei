@@ -78,6 +78,7 @@ struct BackupServiceTests {
             name: "Tle 6", level: .terminale, track: .pro, schoolYear: "2025-2026", isArchived: true)
         context.insert(old)
         try addAssessment()
+        try addPlanning()
         try context.save()
     }
 
@@ -113,6 +114,27 @@ struct BackupServiceTests {
             grade.student = students[0]
             if isCorrection { grade.sequence = sequence }
         }
+    }
+
+    /// Something of each kind, some of it archived or cancelled.
+    private func addPlanning() throws {
+        let time = try #require(LessonTime(start: 840, duration: 115))
+        try store.addSlot(WeeklySlot(weekday: 1, time: time, place: "Gymnase A"), to: .schoolClass(classe))
+        let group = try #require(groupSession.sequence?.group)
+        try store.addSlot(WeeklySlot(weekday: 4, cycle: .b, time: time), to: .group(group))
+        try store.addBreak(named: "Noël", days: store.day(database.day(12, 19))...store.day(database.day(1, 3, year: 2027)))
+        try store.startWeeksA(on: store.day(database.day(8, 31)))
+        try store.move(session2, to: session2.date, time: time, place: "Gymnase A")
+        try store.setCancelled(true, for: session2)
+        try store.prepare(
+            session2, objective: "Attaquer", notes: "Apporter le filet",
+            phases: [
+                PhaseDraft(title: "Échauffement", durationMinutes: 15), PhaseDraft(title: "Matchs", details: "3 contre 3"),
+            ])
+        let item = try store.createItem(named: "Volants", quantity: 24)
+        try store.book(12, of: item, for: session2)
+        try store.setReady(true, for: try #require(session2.bookings?.first))
+        try store.update(try store.createItem(named: "Filet", quantity: 1), name: "Filet", quantity: 1, isArchived: true)
     }
 
     /// What is really saved, read past the objects in memory.
@@ -242,6 +264,32 @@ struct BackupServiceTests {
         #expect(results.allSatisfy { $0.student?.fullName == "Élève 10" && $0.criterion?.id == criterion.id })
         #expect(sequence.grades?.map(\.value) == [14.5])
         #expect(results.first?.student?.grades?.count == 2)
+    }
+
+    @Test func thePlanningIsBackAfterARestore() throws {
+        try fill()
+        try service.restore(service.export(now: now))
+
+        let session = try #require(try context.fetch(FetchDescriptor<ClassSession>()).first { $0.isCancelled })
+        #expect(session.time == LessonTime(start: 840, duration: 115))
+        #expect(session.place == "Gymnase A" && session.objective == "Attaquer" && session.notes == "Apporter le filet")
+        #expect(session.phaseDrafts.map(\.title) == ["Échauffement", "Matchs"])
+        let booking = try #require(session.bookings?.first)
+        #expect(booking.isReady && booking.quantity == 12 && booking.item?.name == "Volants")
+        let slots = try context.fetch(FetchDescriptor<TimeSlot>())
+        #expect(slots.count == 2 && slots.contains { $0.group != nil && $0.slot?.cycle == .b })
+        #expect(try context.fetch(FetchDescriptor<SchoolBreak>()).map(\.name) == ["Noël"])
+        #expect(try store.weekLetters().firstWeeks.count == 1)
+        #expect(try context.fetch(FetchDescriptor<EquipmentItem>()).filter(\.isArchived).map(\.name) == ["Filet"])
+    }
+
+    @Test func deletingTheClassErasesItsPlanningAndKeepsTheEquipment() throws {
+        try fill()
+        try store.delete(classe)
+        #expect(try context.fetchCount(FetchDescriptor<SessionPhase>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<EquipmentBooking>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<EquipmentItem>()) == 2)
+        #expect(try context.fetch(FetchDescriptor<TimeSlot>()).map { $0.group != nil } == [true])
     }
 
     /// Deleting a class erases what its students did, and keeps the framework.

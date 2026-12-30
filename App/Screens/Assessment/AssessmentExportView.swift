@@ -32,9 +32,14 @@ private struct AssessmentExportDocument: FileDocument {
 private struct AssessmentExportRow: Identifiable {
     let id: UUID
     let student: String
-    let computed: String
-    let correction: String
+    let computedGrade: Double?
+    let correctionGrade: Double?
     let details: [String]
+
+    var computed: String { assessmentGradeText(computedGrade, missing: "Note incomplète") }
+    var correction: String { assessmentGradeText(correctionGrade, missing: "—") }
+    var computedOutOf20: String { assessmentGradeText(computedGrade, missing: "Note incomplète", outOf20: true) }
+    var correctionOutOf20: String { assessmentGradeText(correctionGrade, missing: "—", outOf20: true) }
 }
 
 struct AssessmentExportView: View {
@@ -52,7 +57,8 @@ struct AssessmentExportView: View {
     private var store: SenseiStore { SenseiStore(context: context) }
 
     private var selectedRows: [AssessmentExportRow] {
-        store.assessmentRows(for: sequence).filter { selection.contains($0.id) }.map { student in
+        guard !sequence.isGone else { return [] }
+        return store.assessmentRows(for: sequence).filter { selection.contains($0.id) }.map { student in
             let proposal = store.gradeProposal(for: student, in: sequence)
             let details = (sequence.framework?.orderedAssessmentCriteria ?? []).compactMap { criterion -> String? in
                 guard let component = proposal.components.first(where: { $0.criterionID == criterion.id }) else { return nil }
@@ -62,87 +68,91 @@ struct AssessmentExportView: View {
             }
             return AssessmentExportRow(
                 id: student.id, student: student.fullName,
-                computed: proposal.value?.formatted() ?? "Note incomplète",
-                correction: store.correction(for: student, in: sequence)?.value.formatted() ?? "—", details: details)
+                computedGrade: proposal.value,
+                correctionGrade: store.correction(for: student, in: sequence)?.value, details: details)
         }
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if preview {
-                    Section {
-                        Text("\(selectedRows.count) élève(s) · \(format.rawValue)")
-                        Text("Le fichier contient des noms et des résultats. Choisis un emplacement autorisé. Aucun envoi automatique.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(selectedRows) { row in
-                        Section(row.student) {
-                            Text("Calculée : \(row.computed) · Correction : \(row.correction)")
-                            ForEach(Array(row.details.enumerated()), id: \.offset) { _, detail in Text(detail) }
+        if sequence.isGone {
+            AssessmentUnavailableView()
+        } else {
+            NavigationStack {
+                List {
+                    if preview {
+                        Section {
+                            Text("\(selectedRows.count) élève(s) · \(format.rawValue)")
+                            Text("Le fichier contient des noms et des résultats. Choisis un emplacement autorisé. Aucun envoi automatique.")
+                                .foregroundStyle(.secondary)
                         }
-                    }
-                    Section {
-                        Button("Confirmer et enregistrer \(format.rawValue)", action: createFile)
-                            .disabled(selectedRows.isEmpty)
-                            .frame(minHeight: 44)
-                        if exported { Label("Fichier enregistré", systemImage: "checkmark.circle") }
-                    }
-                } else {
-                    Section("Format") {
-                        Picker("Format", selection: $format) {
-                            ForEach(AssessmentExportFormat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                    }
-                    Section {
-                        Button("Tout sélectionner") { selection = Set(store.assessmentRows(for: sequence).map(\.id)) }
-                            .frame(minHeight: 44)
-                        Button("Tout désélectionner") { selection.removeAll() }.frame(minHeight: 44)
-                        ForEach(store.assessmentRows(for: sequence)) { student in
-                            Button {
-                                if selection.contains(student.id) { selection.remove(student.id) }
-                                else { selection.insert(student.id) }
-                            } label: {
-                                Label(student.fullName, systemImage: selection.contains(student.id) ? "checkmark.circle.fill" : "circle")
-                                    .frame(minHeight: 44)
+                        ForEach(selectedRows) { row in
+                            Section(row.student) {
+                                Text("Calculée : \(row.computedOutOf20) · Correction : \(row.correctionOutOf20)")
+                                ForEach(Array(row.details.enumerated()), id: \.offset) { _, detail in Text(detail) }
                             }
-                            .accessibilityValue(selection.contains(student.id) ? "Sélectionné" : "Non sélectionné")
                         }
-                    } header: {
-                        Text("Élèves à inclure")
+                        Section {
+                            Button("Confirmer et enregistrer \(format.rawValue)", action: createFile)
+                                .disabled(selectedRows.isEmpty)
+                                .frame(minHeight: 44)
+                            if exported { Label("Fichier enregistré", systemImage: "checkmark.circle") }
+                        }
+                    } else {
+                        Section("Format") {
+                            Picker("Format", selection: $format) {
+                                ForEach(AssessmentExportFormat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            }
+                        }
+                        Section {
+                            Button("Tout sélectionner") { selection = Set(store.assessmentRows(for: sequence).map(\.id)) }
+                                .frame(minHeight: 44)
+                            Button("Tout désélectionner") { selection.removeAll() }.frame(minHeight: 44)
+                            ForEach(store.assessmentRows(for: sequence)) { student in
+                                Button {
+                                    if selection.contains(student.id) { selection.remove(student.id) }
+                                    else { selection.insert(student.id) }
+                                } label: {
+                                    Label(student.fullName, systemImage: selection.contains(student.id) ? "checkmark.circle.fill" : "circle")
+                                        .frame(minHeight: 44)
+                                }
+                                .accessibilityValue(selection.contains(student.id) ? "Sélectionné" : "Non sélectionné")
+                            }
+                        } header: {
+                            Text("Élèves à inclure")
+                        }
+                        Section {
+                            Button("Aperçu de la sélection") { preview = true }
+                                .disabled(selection.isEmpty)
+                                .frame(minHeight: 44)
+                        }
                     }
-                    Section {
-                        Button("Aperçu de la sélection") { preview = true }
-                            .disabled(selection.isEmpty)
-                            .frame(minHeight: 44)
+                }
+                .navigationTitle(preview ? "Aperçu de l'export" : "Exporter les notes")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(preview ? "Modifier" : "Fermer") {
+                            if preview { preview = false; exported = false }
+                            else { dismiss() }
+                        }
                     }
                 }
             }
-            .navigationTitle(preview ? "Aperçu de l'export" : "Exporter les notes")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(preview ? "Modifier" : "Fermer") {
-                        if preview { preview = false; exported = false }
-                        else { dismiss() }
-                    }
+            .fileExporter(isPresented: $exporting, document: document, contentType: format.contentType,
+                          defaultFilename: "Taiiku-evaluation") { result in
+                switch result {
+                case .success: exported = true
+                case .failure(let error):
+                    logFailure("Assessment export", error)
+                    failure = "Le fichier n'a pas été enregistré. Réessaie."
                 }
             }
+            .assessmentAlert($failure)
         }
-        .fileExporter(isPresented: $exporting, document: document, contentType: format.contentType,
-                      defaultFilename: "Taiiku-evaluation") { result in
-            switch result {
-            case .success: exported = true
-            case .failure(let error):
-                logFailure("Assessment export", error)
-                failure = "Le fichier n'a pas été enregistré. Réessaie."
-            }
-        }
-        .assessmentAlert($failure)
     }
 
     private func createFile() {
         let rows = selectedRows
-        guard !rows.isEmpty else { return }
+        guard !sequence.isGone, !rows.isEmpty else { return }
         let title = sequence.title.isEmpty ? sequence.activity : sequence.title
         let data = format == .csv ? csv(title: title, rows: rows) : pdf(title: title, rows: rows)
         document = AssessmentExportDocument(data: data)
@@ -198,7 +208,7 @@ struct AssessmentExportView: View {
                 if y + 100 > bounds.height - margin { newPage() }
                 y += 12
                 add(row.student, size: 14, bold: true)
-                add("Calculée : \(row.computed) / 20 · Correction : \(row.correction) / 20")
+                add("Calculée : \(row.computedOutOf20) · Correction : \(row.correctionOutOf20)")
                 for detail in row.details { add(detail) }
             }
         }

@@ -95,16 +95,50 @@ public struct BackupContent: Codable, Equatable, Sendable {
         public var day: SchoolDay
         public var isValidated: Bool
         public var sequenceID: UUID
+        // What follows is missing before version 3.
+        /// Since midnight. Nil, as the duration, until the hours are known.
+        public var startMinute: Int?
+        public var durationMinutes: Int?
+        public var place: String
+        public var isCancelled: Bool
+        public var objective: String
+        public var notes: String
 
         private enum CodingKeys: String, CodingKey {
-            case id, day = "date", isValidated, sequenceID
+            case id, day = "date", isValidated, sequenceID, startMinute, durationMinutes, place, isCancelled
+            case objective, notes
         }
 
-        public init(id: UUID, day: SchoolDay, isValidated: Bool, sequenceID: UUID) {
+        public init(
+            id: UUID, day: SchoolDay, isValidated: Bool, sequenceID: UUID, startMinute: Int? = nil,
+            durationMinutes: Int? = nil, place: String = "", isCancelled: Bool = false, objective: String = "",
+            notes: String = ""
+        ) {
             self.id = id
             self.day = day
             self.isValidated = isValidated
             self.sequenceID = sequenceID
+            self.startMinute = startMinute
+            self.durationMinutes = durationMinutes
+            self.place = place
+            self.isCancelled = isCancelled
+            self.objective = objective
+            self.notes = notes
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                id: try container.decode(UUID.self, forKey: .id),
+                day: try container.decode(SchoolDay.self, forKey: .day),
+                isValidated: try container.decode(Bool.self, forKey: .isValidated),
+                sequenceID: try container.decode(UUID.self, forKey: .sequenceID),
+                startMinute: try container.decodeIfPresent(Int.self, forKey: .startMinute),
+                durationMinutes: try container.decodeIfPresent(Int.self, forKey: .durationMinutes),
+                place: try container.decodeIfPresent(String.self, forKey: .place) ?? "",
+                isCancelled: try container.decodeIfPresent(Bool.self, forKey: .isCancelled) ?? false,
+                objective: try container.decodeIfPresent(String.self, forKey: .objective) ?? "",
+                notes: try container.decodeIfPresent(String.self, forKey: .notes) ?? "")
         }
     }
 
@@ -298,12 +332,20 @@ public struct BackupContent: Codable, Equatable, Sendable {
     public var assessments: [Assessment]
     public var results: [CriterionResult]
     public var grades: [Grade]
+    public var timeSlots: [TimeSlot]
+    public var breaks: [SchoolBreak]
+    public var weekStarts: [WeekLetterStart]
+    public var phases: [SessionPhase]
+    public var equipment: [EquipmentItem]
+    public var bookings: [EquipmentBooking]
 
     public init(
         schoolClasses: [SchoolClass] = [], groups: [StudentGroup] = [], students: [Student] = [],
         sequences: [TeachingSequence] = [], sessions: [ClassSession] = [], attendances: [Attendance] = [],
         exemptions: [Exemption] = [], frameworks: [AssessmentFramework] = [], assessments: [Assessment] = [],
-        results: [CriterionResult] = [], grades: [Grade] = []
+        results: [CriterionResult] = [], grades: [Grade] = [], timeSlots: [TimeSlot] = [],
+        breaks: [SchoolBreak] = [], weekStarts: [WeekLetterStart] = [], phases: [SessionPhase] = [],
+        equipment: [EquipmentItem] = [], bookings: [EquipmentBooking] = []
     ) {
         self.schoolClasses = schoolClasses
         self.groups = groups
@@ -316,6 +358,12 @@ public struct BackupContent: Codable, Equatable, Sendable {
         self.assessments = assessments
         self.results = results
         self.grades = grades
+        self.timeSlots = timeSlots
+        self.breaks = breaks
+        self.weekStarts = weekStarts
+        self.phases = phases
+        self.equipment = equipment
+        self.bookings = bookings
     }
 
     /// A list that the first files do not have is empty.
@@ -332,7 +380,13 @@ public struct BackupContent: Codable, Equatable, Sendable {
             frameworks: try container.decodeIfPresent([AssessmentFramework].self, forKey: .frameworks) ?? [],
             assessments: try container.decodeIfPresent([Assessment].self, forKey: .assessments) ?? [],
             results: try container.decodeIfPresent([CriterionResult].self, forKey: .results) ?? [],
-            grades: try container.decodeIfPresent([Grade].self, forKey: .grades) ?? [])
+            grades: try container.decodeIfPresent([Grade].self, forKey: .grades) ?? [],
+            timeSlots: try container.decodeIfPresent([TimeSlot].self, forKey: .timeSlots) ?? [],
+            breaks: try container.decodeIfPresent([SchoolBreak].self, forKey: .breaks) ?? [],
+            weekStarts: try container.decodeIfPresent([WeekLetterStart].self, forKey: .weekStarts) ?? [],
+            phases: try container.decodeIfPresent([SessionPhase].self, forKey: .phases) ?? [],
+            equipment: try container.decodeIfPresent([EquipmentItem].self, forKey: .equipment) ?? [],
+            bookings: try container.decodeIfPresent([EquipmentBooking].self, forKey: .bookings) ?? [])
     }
 }
 
@@ -398,7 +452,7 @@ public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws
     decoder.dateDecodingStrategy = .iso8601
     decoder.userInfo[SchoolDay.calendarKey] = calendar
     guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent,
-        file.content.hasValidAssessments
+        file.content.hasValidAssessments, file.content.hasValidPlanning
     else { throw BackupError.corrupt }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
@@ -483,7 +537,10 @@ extension BackupContent {
             sessions: sortedByIdentifier(sessions), attendances: sortedByIdentifier(attendances),
             exemptions: sortedByIdentifier(exemptions), frameworks: sortedFrameworks,
             assessments: sortedByIdentifier(assessments), results: sortedByIdentifier(results),
-            grades: sortedByIdentifier(grades))
+            grades: sortedByIdentifier(grades), timeSlots: sortedByIdentifier(timeSlots),
+            breaks: sortedByIdentifier(breaks), weekStarts: sortedByIdentifier(weekStarts),
+            phases: sortedByIdentifier(phases), equipment: sortedByIdentifier(equipment),
+            bookings: sortedByIdentifier(bookings))
     }
 
     private var sortedFrameworks: [AssessmentFramework] {

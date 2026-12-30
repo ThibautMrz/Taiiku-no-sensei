@@ -100,21 +100,31 @@ struct SequenceEditorView: View {
             Stepper("Nombre de séances : \(sessionCount)", value: $sessionCount, in: 1...30)
                 .accessibilityIdentifier("session-count")
         }
-        let dates = weeklyDates(
-            from: Calendar.current.startOfDay(for: start), count: sessionCount, calendar: .current)
+        let lessons = plannedLessons
+        let hasHours = lessons.contains { $0.time != nil }
         Section {
-            ForEach(dates.indices, id: \.self) { index in
+            ForEach(lessons.indices, id: \.self) { index in
                 HStack {
                     Text("Séance \(index + 1)")
                     Spacer()
-                    Text(dayText(dates[index]))
-                        .foregroundStyle(Theme.quietText.color)
-                        .accessibilityIdentifier("preview-date-\(index + 1)")
+                    VStack(alignment: .trailing) {
+                        Text(dayText(lessons[index].day.start(in: .current)))
+                            .accessibilityIdentifier("preview-date-\(index + 1)")
+                        if let time = lessons[index].time { Text(lessonTimeText(time)).font(.footnote) }
+                    }
+                    .foregroundStyle(Theme.quietText.color)
                 }
             }
         } header: {
-            Text("Une séance par semaine").textCase(nil).foregroundStyle(Theme.quietText.color)
+            Text(hasHours ? "Selon l’emploi du temps" : "Une séance par semaine").textCase(nil).foregroundStyle(Theme.quietText.color)
         }
+    }
+
+    /// Those that `save` creates.
+    private var plannedLessons: [Lesson] {
+        guard case .create(let owner) = mode else { return [] }
+        let store = SenseiStore(context: context)
+        return (try? store.lessons(from: store.day(start), count: sessionCount, for: owner)) ?? []
     }
 
     private func datesLink(_ sequence: TeachingSequence) -> some View {

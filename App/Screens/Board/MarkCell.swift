@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The mark of one student in one session, to read only. The letter tells
 /// everything, the colour helps to find it. A mark of a session that is not
-/// validated is outlined.
+/// validated, or that is cancelled, is outlined.
 struct MarkCell: View {
     let cell: BoardSnapshot.Cell
     let name: String
@@ -148,6 +148,18 @@ struct LateBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .background(Theme.kitButton.color, in: Capsule())
+    }
+}
+
+/// In the header of a cancelled session.
+struct CancelledBadge: View {
+    var body: some View {
+        Text("Annulée")
+            .fontWeight(.semibold)
+            .foregroundStyle(Theme.absent.text.color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(Theme.absent.tint.color, in: Capsule())
     }
 }
 

@@ -54,6 +54,29 @@ struct AssessmentCalculationTests {
                              entries: [a: [.final: .level(1)]]).value == 6.5)
     }
 
+    @Test func exactHalfBoundariesRoundUpWithoutGivingAGenuineBonus() {
+        let first = rule(a, .final, true, [3, 4])
+        let second = rule(b, .final, true, [4, 12])
+        #expect(proposeGrade(criteria: [first, second], entries: [a: [.final: .level(1)], b: [.final: .level(1)]]).value == 9)
+        for (points, expected) in [(3.0, 4.0), (7.0, 9.0)] {
+            let rules = [rule(a, .final, true, [0, 6]), rule(b, .final, true, [points, 10])]
+            #expect(proposeGrade(criteria: rules, entries: [a: [.final: .level(1)], b: [.final: .level(1)]]).value == expected)
+        }
+        #expect(proposeGrade(criteria: [first, rule(b, .final, true, [4 - 0.000001, 12])],
+                             entries: [a: [.final: .level(1)], b: [.final: .level(1)]]).value == 8.5)
+    }
+
+    @Test func incompleteGradeExplainsEveryBlockingCriterion() {
+        let zero = rule(a, .final, true, [0, 0])
+        let other = rule(b)
+        let proposal = proposeGrade(criteria: [zero, other], entries: [b: [.final: .notAssessed]])
+        #expect(proposal.value == nil)
+        #expect(proposal.components[0].issues == [.zeroMaximum, .missingRequired])
+        #expect(proposal.components[1].issues == [.notAssessedRequired])
+        let invalid = proposeGrade(criteria: [other], entries: [b: [.final: .level(6)]])
+        #expect(invalid.components[0].issues == [.unknownLevel])
+    }
+
     @Test func progressHasGapsRatherThanInventedZeroes() {
         #expect(averageLevel([.missing, .notAssessed]) == nil)
         #expect(averageLevel([.level(1), .level(3), .missing, .notAssessed]) == 2)

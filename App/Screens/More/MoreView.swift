@@ -18,6 +18,14 @@ struct MoreView: View {
         List {
             Section {
                 row(
+                    "Emploi du temps", detail: "Créneaux, vacances, semaines A et B", image: "calendar",
+                    colors: Theme.link, id: "more-timetable"
+                ) { open(.timetable) }
+                row(
+                    "Matériel", detail: "Inventaire", image: "shippingbox",
+                    colors: Theme.exempt, id: "more-equipment"
+                ) { open(.equipment) }
+                row(
                     "Archives", detail: "Classes, groupes et élèves", image: "tray.full",
                     colors: Theme.forgottenKit, id: "more-archives"
                 ) { open(.archives) }

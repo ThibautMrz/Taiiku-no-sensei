@@ -10,10 +10,10 @@ struct FrameworkListView: View {
 
     private var filtered: [AssessmentFramework] {
         frameworks.filter {
-            search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
+            !$0.isGone && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
                 || $0.activity.localizedCaseInsensitiveContains(search)
                 || ($0.level?.label.localizedCaseInsensitiveContains(search) ?? false)
-                || ($0.track?.label.localizedCaseInsensitiveContains(search) ?? false)
+                || ($0.track?.label.localizedCaseInsensitiveContains(search) ?? false))
         }
     }
 
@@ -78,53 +78,58 @@ private struct AssessmentFrameworkDetail: View {
     @Environment(\.modelContext) private var context
     @State private var editing = false
     @State private var failure: String?
-    @State private var copied: AssessmentFramework?
+    @State private var copying = false
 
     var body: some View {
-        List {
-            Section {
-                LabeledContent("Activité", value: framework.activity)
-                LabeledContent("Niveau", value: framework.level?.label ?? "Tous")
-                LabeledContent("Voie", value: framework.track?.label ?? "Toutes")
-                LabeledContent("Niveaux", value: "\(framework.levelCount)")
-                if framework.hasAssessmentResults {
-                    Label("Référentiel verrouillé. Duplique-le pour le modifier.", systemImage: "lock")
+        if framework.isGone {
+            AssessmentUnavailableView()
+        } else {
+            List {
+                Section {
+                    LabeledContent("Activité", value: framework.activity)
+                    LabeledContent("Niveau", value: framework.level?.label ?? "Tous")
+                    LabeledContent("Voie", value: framework.track?.label ?? "Toutes")
+                    LabeledContent("Niveaux", value: "\(framework.levelCount)")
+                    if framework.hasAssessmentResults {
+                        Label("Référentiel verrouillé. Duplique-le pour le modifier.", systemImage: "lock")
+                    }
                 }
-            }
-            ForEach(framework.orderedAssessmentCriteria) { criterion in
-                Section(criterion.name) {
-                    if !criterion.details.isEmpty { Text(criterion.details) }
-                    Text("Note : \(criterion.gradeMoment.assessmentLabel) · \(criterion.isRequired ? "Obligatoire" : "Facultatif")")
-                        .foregroundStyle(.secondary)
-                    ForEach((criterion.levels ?? []).sorted { $0.rank < $1.rank }) { level in
-                        VStack(alignment: .leading) {
-                            Text("Niveau \(level.rank) · \(level.points.formatted()) points").font(.headline)
-                            if !level.details.isEmpty { Text(level.details) }
+                ForEach(framework.orderedAssessmentCriteria) { criterion in
+                    Section(criterion.name) {
+                        if !criterion.details.isEmpty { Text(criterion.details) }
+                        Text("Note : \(criterion.gradeMoment.assessmentLabel) · \(criterion.isRequired ? "Obligatoire" : "Facultatif")")
+                            .foregroundStyle(.secondary)
+                        ForEach((criterion.levels ?? []).filter { !$0.isGone }.sorted { $0.rank < $1.rank }) { level in
+                            VStack(alignment: .leading) {
+                                Text("Niveau \(level.rank) · \(level.points.formatted()) points").font(.headline)
+                                if !level.details.isEmpty { Text(level.details) }
+                            }
                         }
                     }
                 }
-            }
-            Section {
-                if !framework.hasAssessmentResults {
-                    Button("Modifier le référentiel") { editing = true }
+                Section {
+                    if !framework.hasAssessmentResults {
+                        Button("Modifier le référentiel") { editing = true }
+                            .frame(minHeight: 44)
+                    }
+                    Button {
+                        copying = true
+                    } label: { Label("Dupliquer et modifier", systemImage: "plus.square.on.square") }
                         .frame(minHeight: 44)
-                }
-                Button {
-                    run { copied = try SenseiStore(context: context).duplicateFramework(framework) }
-                } label: { Label("Dupliquer et modifier", systemImage: "plus.square.on.square") }
+                    Button(framework.isArchived ? "Réactiver" : "Archiver") {
+                        guard !framework.isGone else { return }
+                        run { try SenseiStore(context: context).archiveFramework(framework, archived: !framework.isArchived) }
+                    }
                     .frame(minHeight: 44)
-                Button(framework.isArchived ? "Réactiver" : "Archiver") {
-                    run { try SenseiStore(context: context).archiveFramework(framework, archived: !framework.isArchived) }
+                } footer: {
+                    Text("Les évaluations existantes restent liées au référentiel d'origine. Aucun barème officiel n'est fourni.")
                 }
-                .frame(minHeight: 44)
-            } footer: {
-                Text("Les évaluations existantes restent liées au référentiel d'origine. Aucun barème officiel n'est fourni.")
             }
+            .navigationTitle(framework.name)
+            .sheet(isPresented: $editing) { AssessmentFrameworkEditor(framework: framework) }
+            .sheet(isPresented: $copying) { AssessmentFrameworkEditor(framework: framework, duplicate: true) }
+            .assessmentAlert($failure)
         }
-        .navigationTitle(framework.name)
-        .sheet(isPresented: $editing) { AssessmentFrameworkEditor(framework: framework) }
-        .sheet(item: $copied) { copy in AssessmentFrameworkEditor(framework: copy) }
-        .assessmentAlert($failure)
     }
 
     private func run(_ action: () throws -> Void) {
@@ -138,10 +143,14 @@ private struct AssessmentFrameworkEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: AssessmentFrameworkDraft
     @State private var failure: String?
+    @State private var confirmingZero = false
 
-    init(framework: AssessmentFramework?) {
-        self.framework = framework
-        _draft = State(initialValue: framework.map(AssessmentFrameworkDraft.init) ?? AssessmentFrameworkDraft())
+    init(framework: AssessmentFramework?, duplicate: Bool = false) {
+        self.framework = duplicate ? nil : framework
+        let available = framework.flatMap { $0.isGone ? nil : $0 }
+        var initial = available.map(AssessmentFrameworkDraft.init) ?? AssessmentFrameworkDraft()
+        if duplicate { initial.name += " (copie)" }
+        _draft = State(initialValue: initial)
     }
 
     var body: some View {
@@ -194,6 +203,15 @@ private struct AssessmentFrameworkEditor: View {
                         Text(criterion.name.trimmed.isEmpty ? "Critère" : criterion.name)
                     }
                 }
+                if !draft.zeroRequiredCriteria.isEmpty {
+                    Section {
+                        Label("Barème incomplet", systemImage: "exclamationmark.triangle")
+                        Text("Maximum nul pour : " + draft.zeroRequiredCriteria.map { $0.trimmed.isEmpty ? "Critère sans nom" : $0 }.joined(separator: ", "))
+                        Text("La note restera incomplète. Après une première saisie, ce référentiel sera verrouillé.")
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityIdentifier("assessment-zero-maximum-warning")
+                }
                 Section {
                     Button {
                         draft.criteria.append(AssessmentCriterionDraft(levelCount: draft.levelCount))
@@ -208,20 +226,32 @@ private struct AssessmentFrameworkEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer", action: save)
+                    Button("Enregistrer", action: requestSave)
                         .disabled(!draft.isValid)
                         .accessibilityIdentifier("assessment-save-framework")
                 }
             }
         }
         .environment(\.locale, Locale(identifier: "fr_FR"))
+        .confirmationDialog("Barème incomplet", isPresented: $confirmingZero, titleVisibility: .visible) {
+            Button("Enregistrer quand même") { save() }
+            Button("Continuer la modification", role: .cancel) {}
+        } message: {
+            Text("Un critère obligatoire a un maximum nul. Aucune note ne pourra être calculée et le référentiel sera verrouillé après la première saisie.")
+        }
         .assessmentAlert($failure)
+    }
+
+    private func requestSave() {
+        if draft.zeroRequiredCriteria.isEmpty { save() }
+        else { confirmingZero = true }
     }
 
     private func save() {
         let store = SenseiStore(context: context)
         do {
             if let framework {
+                guard !framework.isGone else { throw AssessmentRefusal.unavailableFramework }
                 try store.updateFramework(framework, draft: draft)
             } else {
                 try store.createFramework(draft)
@@ -264,5 +294,28 @@ extension View {
             set: { if !$0 { failure.wrappedValue = nil } })) {
                 Button("OK", role: .cancel) { failure.wrappedValue = nil }
             } message: { Text(failure.wrappedValue ?? "") }
+    }
+}
+
+struct AssessmentUnavailableView: View {
+    var body: some View {
+        ContentUnavailableView("Élément supprimé", systemImage: "exclamationmark.circle",
+                               description: Text("Reviens à la liste pour continuer."))
+    }
+}
+
+func assessmentDayText(_ day: SchoolDay, calendar: Calendar = .current) -> String {
+    fullDayText(day.start(in: calendar), calendar: calendar)
+}
+
+extension GradeIssue {
+    var assessmentIssueLabel: String {
+        switch self {
+        case .invalidScale: "Barème invalide"
+        case .zeroMaximum: "Barème à zéro : aucun point possible"
+        case .missingRequired: "Critère obligatoire non saisi"
+        case .notAssessedRequired: "Critère obligatoire non évalué (NE)"
+        case .unknownLevel: "Niveau absent du barème"
+        }
     }
 }

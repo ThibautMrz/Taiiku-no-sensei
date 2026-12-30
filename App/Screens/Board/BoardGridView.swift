@@ -177,6 +177,7 @@ private struct BoardHeaderStrip: View {
                 Text(session.day)
                     .font(isSelected ? .title2.bold() : .title3.weight(.medium))
                 if session.isLate { LateBadge().font(.caption) }
+                if session.isCancelled { CancelledBadge().font(.caption) }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -196,7 +197,7 @@ private struct BoardHeaderStrip: View {
         .allowsHitTesting(visible != nil)
         .accessibilityLabel(
             "Séance du \(session.spokenDay)"
-                + (session.isLate ? ", à valider" : session.isValidated ? ", validée" : ""))
+                + (session.isCancelled ? ", annulée" : session.isLate ? ", à valider" : session.isValidated ? ", validée" : ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("board-session-\(session.number)")
     }

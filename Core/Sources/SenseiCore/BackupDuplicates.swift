@@ -31,11 +31,13 @@ extension BackupContent {
             of: grades.filter(\.isCorrection), for: { [$0.studentID, $0.sequenceID] }, isBetter)
         let correctionIDs = Set(corrections.map(\.id))
         content.grades.removeAll { $0.isCorrection && !correctionIDs.contains($0.id) }
+
+        content.bookings = keepingOne(of: bookings, for: { [$0.sessionID, $0.itemID] }, isBetter)
         return content
     }
 
     /// Those of the lists where `withoutDuplicates` leaves something out.
-    var recordCount: Int { attendances.count + assessments.count + results.count + grades.count }
+    var recordCount: Int { attendances.count + assessments.count + results.count + grades.count + bookings.count }
 }
 
 /// The marks to leave out so that each student has one in each session.
@@ -99,4 +101,9 @@ private func isBetter(_ one: BackupContent.Assessment, _ other: BackupContent.As
 /// The latest correction.
 private func isBetter(_ one: BackupContent.Grade, _ other: BackupContent.Grade) -> Bool {
     one.day == other.day ? one.id.uuidString < other.id.uuidString : one.day > other.day
+}
+
+/// The larger quantity.
+private func isBetter(_ one: BackupContent.EquipmentBooking, _ other: BackupContent.EquipmentBooking) -> Bool {
+    one.quantity == other.quantity ? one.id.uuidString < other.id.uuidString : one.quantity > other.quantity
 }
