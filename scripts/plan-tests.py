@@ -24,9 +24,23 @@ MINUTES = {
 }
 
 
-def ui_classes() -> list[str]:
-    files = sorted((ROOT / "AppUITests").glob("*.swift"))
-    return [f.stem for f in files if re.search(r"^\s*func test\w*\(", f.read_text(), re.M)]
+def ui_classes(folder: Path = ROOT / "AppUITests") -> list[str]:
+    """Every subclass of UITestCase. A file without any, or a class without a test, is an
+    error: it would be left out and nobody would know."""
+    names = []
+    for file in sorted(folder.glob("*.swift")):
+        if file.name == "UITestCase.swift":
+            continue
+        # The text of each class goes on until the next one.
+        parts = re.split(r"^[\w@ ]*\bclass\s+(\w+)\s*:\s*(?:UITestCase|XCTestCase)\b", file.read_text(), flags=re.M)
+        found = list(zip(parts[1::2], parts[2::2]))
+        if not found:
+            sys.exit(f"::error::{file.name} has no subclass of UITestCase.")
+        for name, text in found:
+            if not re.search(r"^[\w@ ]*\bfunc test\w*\(", text, re.M):
+                sys.exit(f"::error::The class {name} of {file.name} has no test.")
+            names.append(name)
+    return names
 
 
 def groups(classes: list[str]) -> list[list[str]]:

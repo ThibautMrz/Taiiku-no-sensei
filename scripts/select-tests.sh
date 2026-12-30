@@ -27,7 +27,7 @@ if ! ls "$(dirname "$0")/../AppUITests" | grep -qxF "$class.swift"; then
   echo "::error::Branch $branch: there is no file AppUITests/$class.swift." >&2
   exit 1
 fi
-if ! grep -qE '^[[:space:]]*func test[A-Za-z0-9_]*\(' "$(dirname "$0")/../AppUITests/$class.swift"; then
+if ! grep -qE '^[[:space:]A-Za-z0-9_@]*func test[A-Za-z0-9_]*\(' "$(dirname "$0")/../AppUITests/$class.swift"; then
   echo "::error::Branch $branch: AppUITests/$class.swift contains no test." >&2
   exit 1
 fi

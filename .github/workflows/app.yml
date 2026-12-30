@@ -151,7 +151,7 @@ jobs:
           offset=$((10#$(date -u +%H) - 8))
           [ "$offset" -le 12 ] || offset=$((offset - 24))
           sudo ln -sfn "/var/db/timezone/zoneinfo/Etc/GMT$(printf %+d "$offset")" /etc/localtime
-          date
+          date "+%F %T %z" | tee "$WORK/report/time.txt"
 
       - name: Start the simulator and wait until it is quiet
         run: |
@@ -181,7 +181,8 @@ jobs:
 
   result:
     needs: [plan, build, test]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    # Also when a job before it failed: a skipped job would count as passed.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -201,19 +202,28 @@ jobs:
         env:
           MATRIX: ${{ needs.plan.outputs.matrix }}
           TESTS: ${{ needs.plan.outputs.tests }}
+          PLAN: ${{ needs.plan.result }}
           BUILD: ${{ needs.build.result }}
+          TEST: ${{ needs.test.result }}
           BRANCH: ${{ github.ref_name }}
         run: |
           mkdir -p parts captures
           status=success
-          table="$(scripts/summary.py parts "$MATRIX")" || status=failure
-          [ "$BUILD" = success ] || status=failure
+          if [ "$PLAN" = success ]; then
+            table="$(scripts/summary.py parts "$MATRIX")" || status=failure
+          else
+            table="The tests could not be chosen, see the job \"plan\"."
+          fi
+          [ "$PLAN $BUILD $TEST" = "success success success" ] || status=failure
           {
             echo "status: $status"
             echo "commit: $GITHUB_SHA ($BRANCH)"
             echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "tests: $TESTS"
-            echo "build: $BUILD"
+            echo "plan: $PLAN, build: $BUILD, test jobs: $TEST"
+            for file in parts/*/time.txt; do
+              [ ! -e "$file" ] || echo "clock of $(basename "$(dirname "$file")"): $(cat "$file")"
+            done
             cat parts/part-build/versions.txt parts/part-build/release.txt 2>/dev/null || true
             echo
             echo "$table"
@@ -244,6 +254,8 @@ jobs:
           overwrite: true
 
       - name: Publish to the captures branch
+        # A pull request from a fork may not write here: its artifact is enough.
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
