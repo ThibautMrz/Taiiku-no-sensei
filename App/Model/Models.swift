@@ -249,8 +249,9 @@ enum SenseiDatabase {
             for: schema, migrationPlan: SenseiMigrationPlan.self, configurations: [configuration])
     }
 
-    /// Writes the days of what version 1 stored as dates. Saved all at once, and only
-    /// where the day is missing: nothing is done the next time.
+    /// Writes the days of what version 1 stored as dates, and leaves one mark for a
+    /// student in a session, as version 1 could restore two of them. Saved all at once,
+    /// and only where a day is missing: nothing is done the next time.
     private static func fillDays(in context: ModelContext, calendar: Calendar) throws {
         func number(_ date: Date) -> Int { SchoolDay(storedMidnight: date, calendar: calendar).number }
         for session in try context.fetch(FetchDescriptor<ClassSession>(predicate: #Predicate { $0.dayNumber == 0 })) {
@@ -267,6 +268,8 @@ enum SenseiDatabase {
             exemption.startDayNumber = number(exemption.startDate)
             exemption.endDayNumber = number(exemption.endDate)
         }
-        if context.hasChanges { try context.save() }
+        guard context.hasChanges else { return }
+        try BackupDatabase(context: context).deleteDuplicateMarks()
+        try context.save()
     }
 }

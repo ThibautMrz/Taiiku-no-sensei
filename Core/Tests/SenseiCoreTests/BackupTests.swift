@@ -204,6 +204,72 @@ func oneMarkIsKeptWhateverTheOrder(lost: BackupContent.Attendance, kept: BackupC
   #expect(file.duplicateCount == 1)
 }
 
+/// The results of the assessment left out go to the one kept.
+@Test func oneAssessmentIsKeptForEachMoment() throws {
+  for ids in [(40, 41), (41, 40)] {
+    var content = sample
+    content.assessments = [
+      .init(id: id(ids.0), moment: .final, day: nil, sequenceID: id(8)),
+      .init(id: id(ids.1), moment: .final, day: schoolDay("2027-03-30"), sequenceID: id(8)),
+      .init(id: id(42), moment: .diagnostic, day: nil, sequenceID: id(8)),
+    ]
+    content.results = [
+      .init(id: id(50), rank: 1, assessmentID: id(ids.0), criterionID: id(16), studentID: id(5)),
+      .init(id: id(51), rank: nil, assessmentID: id(ids.1), criterionID: id(16), studentID: id(5)),
+      .init(id: id(52), rank: 2, assessmentID: id(ids.0), criterionID: id(16), studentID: id(6)),
+    ]
+    let file = try decodeBackupFile(encoded(content))
+    #expect(Set(file.content.assessments.map(\.id)) == [id(ids.1), id(42)])
+    #expect(Set(file.content.results.map(\.id)) == [id(50), id(52)])
+    #expect(file.content.results.allSatisfy { $0.assessmentID == id(ids.1) })
+    #expect(file.duplicateCount == 2)
+  }
+}
+
+@Test func theLatestCorrectionIsKept() throws {
+  var content = sample
+  let old = BackupContent.Grade(
+    id: id(1), title: "", day: schoolDay("2027-03-29"), value: 8, isCorrection: true, studentID: id(5),
+    sequenceID: id(8))
+  // Not a correction: it stays, even on the same day.
+  var simple = old
+  simple.id = id(2)
+  simple.isCorrection = false
+  content.grades += [old, simple]
+  let file = try decodeBackupFile(encoded(content))
+  #expect(Set(file.content.grades.map(\.id)) == [id(2), id(23), id(24)])
+  #expect(file.duplicateCount == 1)
+}
+
+/// Nothing says which value is right: the file is refused before any change.
+@Test(
+  arguments: [
+    { $0.results[1].rank = 3 },
+    { $0.results[1].rank = 0 },
+    { $0.sequences[1].frameworkID = nil },
+    {
+      $0.frameworks.append(
+        .init(
+          id: id(60), name: "Autre", activity: "Volley", level: nil, track: nil, levelCount: 4, isArchived: false,
+          criteria: []))
+      $0.sequences[1].frameworkID = id(60)
+    },
+    { $0.frameworks[0].levelCount = 1 },
+    { $0.frameworks[0].levelCount = 7 },
+    { $0.frameworks[0].criteria[0].levels[0].rank = 2 },
+    { $0.frameworks[0].criteria[0].levels[0].rank = 0 },
+    { $0.frameworks[0].criteria[0].levels[0].points = -1 },
+    { $0.grades[0].value = 20.5 },
+    { $0.grades[0].value = -1 },
+    { $0.grades[0].sequenceID = nil },
+  ] as [@Sendable (inout BackupContent) -> Void])
+func assessmentThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) throws {
+  var content = sample
+  damage(&content)
+  let file = try encoded(content)
+  #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
+}
+
 @Test func nothingIsLeftOutWithoutDuplicates() throws {
   #expect(try decodeBackupFile(encoded(sample)).duplicateCount == 0)
 }
