@@ -16,20 +16,26 @@ struct SportBannerTests {
         ("Course d'orientation", .orienteering), ("Course d’orientation", .orienteering), ("CO", .orienteering),
         ("C.O.", .orienteering), ("Escalade", .climbing), ("Natation", .swimming),
         ("Gymnastique", .gymnastics), ("Gym", .gymnastics), ("Tennis de table", .tableTennis),
-        ("Ping-pong", .tableTennis), ("Football", .football), ("Foot", .football), ("Futsal", .football),
+        ("Ping-pong", .tableTennis), ("TT", .tableTennis), ("Tennis table", .tableTennis),
+        ("1/2 fond", .athletics), ("Saut", .athletics), ("Sauts", .athletics), ("Saut hauteur", .athletics),
+        ("Marathon", .athletics), ("Cross", .athletics), ("Endurance", .athletics), ("Lancer", .athletics),
+        ("Orientation", .orienteering), ("Savoir nager", .swimming), ("Sauvetage aquatique", .swimming),
+        ("Grimper", .climbing), ("Renfo", .strength), ("Football", .football), ("Foot", .football), ("Futsal", .football),
     ])
     func aNameHasItsBanner(_ activity: String, _ banner: SportBanner) {
         #expect(sportBanner(for: activity) == banner)
     }
 
-    @Test(arguments: ["3 × 500 m", "3x500m", "3 X 500 m", "3×500\u{A0}m", "500 m", "2 x 300 mètres"])
+    @Test(arguments: ["3 × 500 m", "3x500m", "3 X 500 m", "3×500\u{A0}m", "500 m", "2 x 300 mètres", "3x500", "3 x 500", "3 × 500", "800 m", "1000m",
+        "4 x 60 m"])
     func aDistanceIsAthletics(_ activity: String) {
         #expect(sportBanner(for: activity) == .athletics)
     }
 
     @Test(arguments: [
         "", "   ", "×", "Tennis", "Acrosport", "Ultimate", "Rugby", "Cours", "Cohésion", "Co-animation",
-        "Badge", "Handicap", "Gymnase", "Stepper", "Football américain", "3 x 3", "Arts du cirque",
+        "Badge", "Handicap", "Gymnase", "Stepper", "Football américain", "3 x 3", "3x3", "4 x 4", "Arts du cirque",
+        "AP orientation", "Parcoursup orientation", "Saut de cheval", "Classe de 500", "30 m", "2nde",
     ])
     func anotherActivityHasNone(_ activity: String) {
         #expect(sportBanner(for: activity) == nil)
