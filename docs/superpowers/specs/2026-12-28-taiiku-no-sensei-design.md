@@ -159,6 +159,8 @@ Au bac général et technologique, chaque épreuve d’EPS compte 12 points le j
 - Le fichier est chiffré. Une clé de récupération, créée par l’appli, permet de l’ouvrir sur un autre appareil. Elle garde cette clé hors de l’iPad. Cette décision du 28 décembre 2026 remplace la copie en clair.
 - L’appli affiche « Vérifiée » seulement après avoir relu le fichier enregistré.
 - Avant une restauration, l’appli contrôle le fichier dans une base temporaire et montre la date et les effectifs.
+- Si un fichier a deux marques pour un élève et une séance, l’appli en garde une. La marque saisie à la main passe avant l’autre, et une absence passe avant une présence. L’écran de contrôle indique le nombre de doublons.
+- Un jour de cours n’a pas de fuseau horaire. Un voyage ne change aucune date.
 - Un verrouillage par Face ID, Touch ID ou code de l’appareil est proposé. Il est inactif au départ. Quand il est actif, voir la clé de récupération demande une nouvelle authentification.
 - Si la sauvegarde iCloud de l’iPad est active, elle contient aussi les données de l’appli. Elle protège contre une panne, mais elle envoie les données chez Apple.
 - Il faut donc demander l’avis du lycée sur la protection des données avant d’entrer de vrais élèves.

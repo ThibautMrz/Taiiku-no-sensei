@@ -61,10 +61,16 @@ struct BackupDatabase {
     /// report FB22325366).
     func everything() throws -> [any PersistentModel] {
         var models: [any PersistentModel] = []
+        models += try all(CriterionResult.self)
+        models += try all(Assessment.self)
+        models += try all(Grade.self)
         models += try all(Attendance.self)
         models += try all(Exemption.self)
         models += try all(ClassSession.self)
         models += try all(TeachingSequence.self)
+        models += try all(CriterionLevel.self)
+        models += try all(FrameworkCriterion.self)
+        models += try all(AssessmentFramework.self)
         models += try all(Student.self)
         models += try all(StudentGroup.self)
         models += try all(SchoolClass.self)
@@ -72,31 +78,38 @@ struct BackupDatabase {
     }
 
     /// What lost the object it belongs to is shown nowhere, and is left out: the
-    /// file would be refused.
+    /// file would be refused. So is a second mark of a student in a session.
     func content() throws -> BackupContent {
         let sequences = try all(TeachingSequence.self).compactMap { sequenceItem($0) }
         let sequenceIDs = Set(sequences.map(\.id))
         let sessions = try all(ClassSession.self).compactMap { session -> BackupContent.ClassSession? in
             guard let sequenceID = session.sequence?.id, sequenceIDs.contains(sequenceID) else { return nil }
             return BackupContent.ClassSession(
-                id: session.id, date: session.date, isValidated: session.isValidated, sequenceID: sequenceID)
+                id: session.id, day: session.day, isValidated: session.isValidated, sequenceID: sequenceID)
         }
         let sessionIDs = Set(sessions.map(\.id))
-        let records = try all(Attendance.self).compactMap { record -> BackupContent.Attendance? in
-            guard let studentID = record.student?.id, let sessionID = record.session?.id,
-                sessionIDs.contains(sessionID)
-            else { return nil }
-            let mark = record.mark
-            return BackupContent.Attendance(
-                id: record.id, status: mark.status, forgotKit: mark.forgotKit, isManual: record.isManual,
-                isLateAddition: record.isLateAddition, studentID: studentID, sessionID: sessionID)
-        }
+        let records = try all(Attendance.self).compactMap { markItem($0) }
+            .filter { sessionIDs.contains($0.sessionID) }
         let exemptions = try all(Exemption.self).compactMap { exemption -> BackupContent.Exemption? in
-            guard let studentID = exemption.student?.id, exemption.endDate >= exemption.startDate
+            guard let studentID = exemption.student?.id, exemption.endDay >= exemption.startDay
             else { return nil }
             return BackupContent.Exemption(
-                id: exemption.id, startDate: exemption.startDate, endDate: exemption.endDate,
+                id: exemption.id, startDay: exemption.startDay, endDay: exemption.endDay,
                 studentID: studentID)
+        }
+        let assessments = try all(Assessment.self).compactMap { assessment -> BackupContent.Assessment? in
+            guard let sequenceID = assessment.sequence?.id, sequenceIDs.contains(sequenceID) else { return nil }
+            return BackupContent.Assessment(
+                id: assessment.id, moment: assessment.moment, day: assessment.day, sequenceID: sequenceID)
+        }
+        let grades = try all(Grade.self).compactMap { grade -> BackupContent.Grade? in
+            guard let studentID = grade.student?.id else { return nil }
+            let sequenceID = grade.sequence?.id
+            // A correction without its sequence corrects nothing.
+            guard sequenceID.map(sequenceIDs.contains) ?? !grade.isCorrection else { return nil }
+            return BackupContent.Grade(
+                id: grade.id, title: grade.title, day: grade.day, value: grade.value,
+                isCorrection: grade.isCorrection, studentID: studentID, sequenceID: sequenceID)
         }
         return BackupContent(
             schoolClasses: try all(SchoolClass.self).map {
@@ -114,7 +127,54 @@ struct BackupDatabase {
                     id: $0.id, fullName: $0.fullName, isArchived: $0.isArchived,
                     schoolClassID: $0.schoolClass?.id)
             },
-            sequences: sequences, sessions: sessions, attendances: records, exemptions: exemptions)
+            sequences: sequences, sessions: sessions, attendances: records, exemptions: exemptions,
+            frameworks: try all(AssessmentFramework.self).map { frameworkItem($0) }, assessments: assessments,
+            results: try all(CriterionResult.self).compactMap { resultItem($0, sequenceIDs: sequenceIDs) },
+            grades: grades
+        ).withoutDuplicates()
+    }
+
+    private func frameworkItem(_ framework: AssessmentFramework) -> BackupContent.AssessmentFramework {
+        BackupContent.AssessmentFramework(
+            id: framework.id, name: framework.name, activity: framework.activity, level: framework.level,
+            track: framework.track, levelCount: framework.levelCount, isArchived: framework.isArchived,
+            criteria: (framework.criteria ?? []).map { criterion in
+                BackupContent.AssessmentFramework.Criterion(
+                    id: criterion.id, name: criterion.name, details: criterion.details,
+                    position: criterion.position, gradeMoment: criterion.gradeMoment,
+                    isRequired: criterion.isRequired,
+                    levels: (criterion.levels ?? []).map {
+                        BackupContent.AssessmentFramework.Level(
+                            id: $0.id, rank: $0.rank, details: $0.details, points: $0.points)
+                    })
+            })
+    }
+
+    private func resultItem(
+        _ result: CriterionResult, sequenceIDs: Set<UUID>
+    ) -> BackupContent.CriterionResult? {
+        guard let student = result.student, let criterion = result.criterion, criterion.framework != nil,
+            let assessment = result.assessment, let sequence = assessment.sequence,
+            sequenceIDs.contains(sequence.id)
+        else { return nil }
+        return BackupContent.CriterionResult(
+            id: result.id, rank: result.rank, assessmentID: assessment.id, criterionID: criterion.id,
+            studentID: student.id)
+    }
+
+    private func markItem(_ record: Attendance) -> BackupContent.Attendance? {
+        guard let studentID = record.student?.id, let sessionID = record.session?.id else { return nil }
+        let mark = record.mark
+        return BackupContent.Attendance(
+            id: record.id, status: mark.status, forgotKit: mark.forgotKit, isManual: record.isManual,
+            isLateAddition: record.isLateAddition, studentID: studentID, sessionID: sessionID)
+    }
+
+    /// By the rule of the backups. The caller saves.
+    func deleteDuplicateMarks() throws {
+        let records = try all(Attendance.self)
+        let extra = duplicateMarkIDs(in: records.compactMap { markItem($0) })
+        for record in records where extra.contains(record.id) { context.delete(record) }
     }
 
     private func sequenceItem(_ sequence: TeachingSequence) -> BackupContent.TeachingSequence? {
@@ -127,8 +187,8 @@ struct BackupDatabase {
         }
         return BackupContent.TeachingSequence(
             id: sequence.id, title: sequence.title, activity: sequence.activity,
-            objective: sequence.objective, startDate: sequence.startDate, schoolClassID: classID,
-            groupID: groupID)
+            objective: sequence.objective, startDay: sequence.startDay, schoolClassID: classID,
+            groupID: groupID, frameworkID: sequence.framework?.id)
     }
 
     // MARK: Writing
@@ -158,19 +218,21 @@ struct BackupDatabase {
             group.students = item.studentIDs.compactMap { students[$0] }
             groups[item.id] = group
         }
+        let (frameworks, criteria) = insertFrameworks(content.frameworks)
         var sequences: [UUID: TeachingSequence] = [:]
         for item in content.sequences {
             let sequence = TeachingSequence(
                 title: item.title, activity: item.activity, objective: item.objective,
-                startDate: item.startDate, id: item.id)
+                startDay: item.startDay, id: item.id)
             context.insert(sequence)
+            sequence.framework = item.frameworkID.flatMap { frameworks[$0] }
             sequence.schoolClass = item.schoolClassID.flatMap { classes[$0] }
             sequence.group = item.groupID.flatMap { groups[$0] }
             sequences[item.id] = sequence
         }
         var sessions: [UUID: ClassSession] = [:]
         for item in content.sessions {
-            let session = ClassSession(date: item.date, isValidated: item.isValidated, id: item.id)
+            let session = ClassSession(day: item.day, isValidated: item.isValidated, id: item.id)
             context.insert(session)
             session.sequence = sequences[item.sequenceID]
             sessions[item.id] = session
@@ -186,9 +248,60 @@ struct BackupDatabase {
             record.session = sessions[item.sessionID]
         }
         for item in content.exemptions {
-            let exemption = Exemption(startDate: item.startDate, endDate: item.endDate, id: item.id)
+            let exemption = Exemption(startDay: item.startDay, endDay: item.endDay, id: item.id)
             context.insert(exemption)
             exemption.student = students[item.studentID]
         }
+        var assessments: [UUID: Assessment] = [:]
+        for item in content.assessments {
+            let assessment = Assessment(moment: item.moment, day: item.day, id: item.id)
+            context.insert(assessment)
+            assessment.sequence = sequences[item.sequenceID]
+            assessments[item.id] = assessment
+        }
+        for item in content.results {
+            let result = CriterionResult(rank: item.rank, id: item.id)
+            context.insert(result)
+            result.assessment = assessments[item.assessmentID]
+            result.criterion = criteria[item.criterionID]
+            result.student = students[item.studentID]
+        }
+        for item in content.grades {
+            let grade = Grade(
+                title: item.title, day: item.day, value: item.value, isCorrection: item.isCorrection, id: item.id)
+            context.insert(grade)
+            grade.student = students[item.studentID]
+            grade.sequence = item.sequenceID.flatMap { sequences[$0] }
+        }
+    }
+
+    private func insertFrameworks(
+        _ items: [BackupContent.AssessmentFramework]
+    ) -> ([UUID: AssessmentFramework], [UUID: FrameworkCriterion]) {
+        var frameworks: [UUID: AssessmentFramework] = [:]
+        var criteria: [UUID: FrameworkCriterion] = [:]
+        for item in items {
+            let framework = AssessmentFramework(
+                name: item.name, activity: item.activity, level: item.level, track: item.track,
+                levelCount: item.levelCount, isArchived: item.isArchived, id: item.id)
+            context.insert(framework)
+            frameworks[item.id] = framework
+            for part in item.criteria {
+                let criterion = FrameworkCriterion(
+                    name: part.name, details: part.details, position: part.position,
+                    gradeMoment: part.gradeMoment, isRequired: part.isRequired, id: part.id)
+                context.insert(criterion)
+                criterion.framework = framework
+                criteria[part.id] = criterion
+                for levelItem in part.levels {
+                    let level = CriterionLevel(
+                        rank: levelItem.rank, details: levelItem.details, points: levelItem.points,
+                        id: levelItem.id)
+                    context.insert(level)
+                    level.criterion = criterion
+                }
+            }
+        }
+        return (frameworks, criteria)
     }
 }

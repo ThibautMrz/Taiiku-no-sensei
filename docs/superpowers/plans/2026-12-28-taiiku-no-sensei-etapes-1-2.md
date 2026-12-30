@@ -578,9 +578,9 @@ public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String
 
 - [x] Tester 0, 1 et 35 élèves, un nom long, un retour après interruption, les grands caractères, le mode sombre et l’iPad en fenêtre étroite.
 - [x] Écrire `testFullLesson` : avec 30 élèves, retrouver la séance d’avant, saisir une absence, un oubli et une dispense, valider, corriger, relancer l’appli et retrouver les données.
-- [ ] Lancer `ci/app` : tous les tests, iPad et iPhone.
+- [x] Lancer `ci/app` : tous les tests, iPad et iPhone.
 - [x] Comparer les captures aux écrans de référence. Écrire les écarts dans ce plan.
-- [ ] Envoyer à Thibaut les captures iPad paysage et iPhone, en clair et en sombre.
+- [x] Envoyer à Thibaut les captures iPad paysage et iPhone, en clair et en sombre.
 
 Sortie A : restaurer une année fictive sur une base vide, modifier une séance, relancer l’appli. Sortie B : ouvrir le suivi depuis l’accueil en deux actions au plus.
 
@@ -630,10 +630,10 @@ public func sportBanner(for activity: String) -> SportBanner?
 
 Les lots C à F gardent les critères du [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md). Chaque lot aura son plan détaillé.
 
-Avant le lot C :
+Avant le lot C (fait dans la fondation, voir [le contrat de développement parallèle](../../parallel-development.md)) :
 
-- [ ] **Anciennes données** : garder un fichier de base créé par la version installée. Tester que la nouvelle version l’ouvre. Donner un numéro de version au modèle SwiftData.
-- [ ] **Dates en voyage** : une date est gardée comme minuit à Paris. Sur un iPad réglé à l’heure de Londres, elle recule d’un jour. Garder un jour sans heure, ou fixer le fuseau. D’ici là, ne pas changer de date à l’étranger.
+- [x] **Anciennes données** : le modèle a un numéro de version. `MigrationTests` crée une base de version 1 et vérifie que l’appli l’ouvre.
+- [x] **Dates en voyage** : un jour est gardé sans heure ni fuseau (`SchoolDay`). Un voyage ne change aucune date.
 
 Plus tard :
 

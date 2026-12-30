@@ -56,8 +56,8 @@ struct BoardView: View {
     }
 
     /// Reading the dates makes the board follow an exemption that changes.
-    private var exemptionDays: [Date] {
-        allExemptions.filter { !$0.isGone }.flatMap { [$0.startDate, $0.endDate] }
+    private var exemptionDays: [SchoolDay] {
+        allExemptions.filter { !$0.isGone }.flatMap { [$0.startDay, $0.endDay] }
     }
 }
 

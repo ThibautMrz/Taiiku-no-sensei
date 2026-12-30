@@ -65,33 +65,44 @@ public struct BackupContent: Codable, Equatable, Sendable {
         public var title: String
         public var activity: String
         public var objective: String
-        public var startDate: Date
+        public var startDay: SchoolDay
         public var schoolClassID: UUID?
         public var groupID: UUID?
+        /// Missing before version 3, as all that is about assessment.
+        public var frameworkID: UUID?
+
+        private enum CodingKeys: String, CodingKey {
+            case id, title, activity, objective, startDay = "startDate", schoolClassID, groupID, frameworkID
+        }
 
         public init(
-            id: UUID, title: String, activity: String, objective: String, startDate: Date,
-            schoolClassID: UUID?, groupID: UUID?
+            id: UUID, title: String, activity: String, objective: String, startDay: SchoolDay,
+            schoolClassID: UUID?, groupID: UUID?, frameworkID: UUID? = nil
         ) {
             self.id = id
             self.title = title
             self.activity = activity
             self.objective = objective
-            self.startDate = startDate
+            self.startDay = startDay
             self.schoolClassID = schoolClassID
             self.groupID = groupID
+            self.frameworkID = frameworkID
         }
     }
 
     public struct ClassSession: Codable, Equatable, Sendable, Identifiable {
         public var id: UUID
-        public var date: Date
+        public var day: SchoolDay
         public var isValidated: Bool
         public var sequenceID: UUID
 
-        public init(id: UUID, date: Date, isValidated: Bool, sequenceID: UUID) {
+        private enum CodingKeys: String, CodingKey {
+            case id, day = "date", isValidated, sequenceID
+        }
+
+        public init(id: UUID, day: SchoolDay, isValidated: Bool, sequenceID: UUID) {
             self.id = id
-            self.date = date
+            self.day = day
             self.isValidated = isValidated
             self.sequenceID = sequenceID
         }
@@ -135,15 +146,144 @@ public struct BackupContent: Codable, Equatable, Sendable {
 
     public struct Exemption: Codable, Equatable, Sendable, Identifiable {
         public var id: UUID
-        public var startDate: Date
-        public var endDate: Date
+        public var startDay: SchoolDay
+        public var endDay: SchoolDay
         public var studentID: UUID
 
-        public init(id: UUID, startDate: Date, endDate: Date, studentID: UUID) {
+        private enum CodingKeys: String, CodingKey {
+            case id, startDay = "startDate", endDay = "endDate", studentID
+        }
+
+        public init(id: UUID, startDay: SchoolDay, endDay: SchoolDay, studentID: UUID) {
             self.id = id
-            self.startDate = startDate
-            self.endDate = endDate
+            self.startDay = startDay
+            self.endDay = endDay
             self.studentID = studentID
+        }
+    }
+
+    /// The criteria used to assess an activity, with their levels.
+    public struct AssessmentFramework: Codable, Equatable, Sendable, Identifiable {
+        public struct Criterion: Codable, Equatable, Sendable, Identifiable {
+            public var id: UUID
+            public var name: String
+            public var details: String
+            /// Place in the framework, from 0.
+            public var position: Int
+            /// The assessment that gives the points of the grade.
+            public var gradeMoment: AssessmentMoment
+            public var isRequired: Bool
+            public var levels: [Level]
+
+            public init(
+                id: UUID, name: String, details: String, position: Int, gradeMoment: AssessmentMoment,
+                isRequired: Bool, levels: [Level]
+            ) {
+                self.id = id
+                self.name = name
+                self.details = details
+                self.position = position
+                self.gradeMoment = gradeMoment
+                self.isRequired = isRequired
+                self.levels = levels
+            }
+        }
+
+        public struct Level: Codable, Equatable, Sendable, Identifiable {
+            public var id: UUID
+            /// From 1, the lowest.
+            public var rank: Int
+            public var details: String
+            public var points: Double
+
+            public init(id: UUID, rank: Int, details: String, points: Double) {
+                self.id = id
+                self.rank = rank
+                self.details = details
+                self.points = points
+            }
+        }
+
+        public var id: UUID
+        public var name: String
+        public var activity: String
+        /// Nil for all of them.
+        public var level: SchoolLevel?
+        public var track: SchoolTrack?
+        /// From 2 to 6.
+        public var levelCount: Int
+        public var isArchived: Bool
+        public var criteria: [Criterion]
+
+        public init(
+            id: UUID, name: String, activity: String, level: SchoolLevel?, track: SchoolTrack?, levelCount: Int,
+            isArchived: Bool, criteria: [Criterion]
+        ) {
+            self.id = id
+            self.name = name
+            self.activity = activity
+            self.level = level
+            self.track = track
+            self.levelCount = levelCount
+            self.isArchived = isArchived
+            self.criteria = criteria
+        }
+    }
+
+    public struct Assessment: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var moment: AssessmentMoment
+        /// Nil until it is planned.
+        public var day: SchoolDay?
+        public var sequenceID: UUID
+
+        public init(id: UUID, moment: AssessmentMoment, day: SchoolDay?, sequenceID: UUID) {
+            self.id = id
+            self.moment = moment
+            self.day = day
+            self.sequenceID = sequenceID
+        }
+    }
+
+    public struct CriterionResult: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        /// Nil when the student was not assessed on it, which is not the lowest level.
+        public var rank: Int?
+        public var assessmentID: UUID
+        public var criterionID: UUID
+        public var studentID: UUID
+
+        public init(id: UUID, rank: Int?, assessmentID: UUID, criterionID: UUID, studentID: UUID) {
+            self.id = id
+            self.rank = rank
+            self.assessmentID = assessmentID
+            self.criterionID = criterionID
+            self.studentID = studentID
+        }
+    }
+
+    public struct Grade: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var title: String
+        public var day: SchoolDay
+        /// Out of 20.
+        public var value: Double
+        /// Replaces the grade computed for the sequence, instead of standing alone.
+        public var isCorrection: Bool
+        public var studentID: UUID
+        public var sequenceID: UUID?
+
+        public init(
+            id: UUID, title: String, day: SchoolDay, value: Double, isCorrection: Bool, studentID: UUID,
+            sequenceID: UUID?
+        ) {
+            self.id = id
+            self.title = title
+            self.day = day
+            self.value = value
+            self.isCorrection = isCorrection
+            self.studentID = studentID
+            self.sequenceID = sequenceID
         }
     }
 
@@ -154,11 +294,16 @@ public struct BackupContent: Codable, Equatable, Sendable {
     public var sessions: [ClassSession]
     public var attendances: [Attendance]
     public var exemptions: [Exemption]
+    public var frameworks: [AssessmentFramework]
+    public var assessments: [Assessment]
+    public var results: [CriterionResult]
+    public var grades: [Grade]
 
     public init(
         schoolClasses: [SchoolClass] = [], groups: [StudentGroup] = [], students: [Student] = [],
         sequences: [TeachingSequence] = [], sessions: [ClassSession] = [], attendances: [Attendance] = [],
-        exemptions: [Exemption] = []
+        exemptions: [Exemption] = [], frameworks: [AssessmentFramework] = [], assessments: [Assessment] = [],
+        results: [CriterionResult] = [], grades: [Grade] = []
     ) {
         self.schoolClasses = schoolClasses
         self.groups = groups
@@ -167,6 +312,27 @@ public struct BackupContent: Codable, Equatable, Sendable {
         self.sessions = sessions
         self.attendances = attendances
         self.exemptions = exemptions
+        self.frameworks = frameworks
+        self.assessments = assessments
+        self.results = results
+        self.grades = grades
+    }
+
+    /// A list that the first files do not have is empty.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            schoolClasses: try container.decode([SchoolClass].self, forKey: .schoolClasses),
+            groups: try container.decode([StudentGroup].self, forKey: .groups),
+            students: try container.decode([Student].self, forKey: .students),
+            sequences: try container.decode([TeachingSequence].self, forKey: .sequences),
+            sessions: try container.decode([ClassSession].self, forKey: .sessions),
+            attendances: try container.decode([Attendance].self, forKey: .attendances),
+            exemptions: try container.decode([Exemption].self, forKey: .exemptions),
+            frameworks: try container.decodeIfPresent([AssessmentFramework].self, forKey: .frameworks) ?? [],
+            assessments: try container.decodeIfPresent([Assessment].self, forKey: .assessments) ?? [],
+            results: try container.decodeIfPresent([CriterionResult].self, forKey: .results) ?? [],
+            grades: try container.decodeIfPresent([Grade].self, forKey: .grades) ?? [])
     }
 }
 
@@ -176,17 +342,23 @@ public enum BackupError: Error, Equatable {
 }
 
 /// Of the content, written in clear in the first files and sealed in the envelope
-/// of those made since.
-private let contentFormatVersion = 1
+/// of those made since. Version 1 held instants instead of days. There is no
+/// version 2 of the content: it is the one of the envelope.
+let contentFormatVersion = 3
+let contentFormatVersions: Set = [1, contentFormatVersion]
 
 /// A backup read and checked: all that a restore needs.
 public struct BackupFileContent: Equatable, Sendable {
     public let createdAt: Date
+    /// Without the duplicates of the file.
     public let content: BackupContent
+    /// How many records were left out, as another one was about the same thing.
+    public let duplicateCount: Int
 
     public init(createdAt: Date, content: BackupContent) {
         self.createdAt = createdAt
-        self.content = content
+        self.content = content.withoutDuplicates()
+        duplicateCount = content.recordCount - self.content.recordCount
     }
 }
 
@@ -197,8 +369,7 @@ private struct BackupFile: Codable {
 }
 
 /// The same content always gives the same bytes, whatever the order of its lists.
-/// Dates are written in ISO 8601 to the whole second: fractions are rounded down,
-/// so a date never moves to another day.
+/// The moment of the backup is written in ISO 8601, to the whole second below.
 public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Data {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
@@ -211,24 +382,23 @@ public func encodeBackup(_ content: BackupContent, createdAt: Date) throws -> Da
     return try encoder.encode(file)
 }
 
-/// Returns only content that is safe to restore: known values, unique ids, no broken link
-/// and no exemption ending before it starts.
-public func decodeBackup(_ data: Data) throws -> BackupContent {
-    try decodeBackupFile(data).content
+/// Returns only content that is safe to restore: known values, unique ids, no broken link,
+/// one mark for a student in a session, results that fit their framework and no exemption
+/// ending before it starts.
+public func decodeBackup(_ data: Data, calendar: Calendar = .current) throws -> BackupContent {
+    try decodeBackupFile(data, calendar: calendar).content
 }
 
 /// The same with the day and time the backup was made. An encrypted file has to be
-/// opened first, and is refused here.
-public func decodeBackupFile(_ data: Data) throws -> BackupFileContent {
-    let version = try backupFormatVersion(of: data)
-    guard version == contentFormatVersion else {
-        // Not opened yet, or content newer than this app inside an envelope it knows.
-        if (try? JSONDecoder().decode(BackupEnvelope.self, from: data)) != nil { throw BackupError.corrupt }
-        throw BackupError.newerVersion(version)
-    }
+/// opened first, and is refused here. `calendar` is only for the first files, which
+/// held instants instead of days.
+public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws -> BackupFileContent {
+    guard contentFormatVersions.contains(try backupFormatVersion(of: data)) else { throw BackupError.corrupt }
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
-    guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent
+    decoder.userInfo[SchoolDay.calendarKey] = calendar
+    guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent,
+        file.content.hasValidAssessments
     else { throw BackupError.corrupt }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
@@ -311,14 +481,31 @@ extension BackupContent {
             schoolClasses: sortedByIdentifier(schoolClasses), groups: groups,
             students: sortedByIdentifier(students), sequences: sortedByIdentifier(sequences),
             sessions: sortedByIdentifier(sessions), attendances: sortedByIdentifier(attendances),
-            exemptions: sortedByIdentifier(exemptions))
+            exemptions: sortedByIdentifier(exemptions), frameworks: sortedFrameworks,
+            assessments: sortedByIdentifier(assessments), results: sortedByIdentifier(results),
+            grades: sortedByIdentifier(grades))
+    }
+
+    private var sortedFrameworks: [AssessmentFramework] {
+        sortedByIdentifier(frameworks).map { framework in
+            var framework = framework
+            framework.criteria = sortedByIdentifier(framework.criteria).map { criterion in
+                var criterion = criterion
+                criterion.levels = sortedByIdentifier(criterion.levels)
+                return criterion
+            }
+            return framework
+        }
     }
 
     fileprivate var isConsistent: Bool {
+        let criteria = frameworks.flatMap(\.criteria)
         let idLists =
             [
                 schoolClasses.map(\.id), groups.map(\.id), students.map(\.id), sequences.map(\.id),
-                sessions.map(\.id), attendances.map(\.id), exemptions.map(\.id),
+                sessions.map(\.id), attendances.map(\.id), exemptions.map(\.id), frameworks.map(\.id),
+                criteria.map(\.id), criteria.flatMap(\.levels).map(\.id), assessments.map(\.id),
+                results.map(\.id), grades.map(\.id),
             ] + groups.map(\.studentIDs)
         guard idLists.allSatisfy({ Set($0).count == $0.count }) else { return false }
 
@@ -327,6 +514,9 @@ extension BackupContent {
         let studentIDs = Set(students.map(\.id))
         let sequenceIDs = Set(sequences.map(\.id))
         let sessionIDs = Set(sessions.map(\.id))
+        let frameworkIDs = Set(frameworks.map(\.id))
+        let criterionIDs = Set(criteria.map(\.id))
+        let assessmentIDs = Set(assessments.map(\.id))
 
         return groups.allSatisfy { studentIDs.isSuperset(of: $0.studentIDs) }
             && students.allSatisfy { $0.schoolClassID.map(classIDs.contains) ?? true }
@@ -339,7 +529,52 @@ extension BackupContent {
             }
             && sessions.allSatisfy { sequenceIDs.contains($0.sequenceID) }
             && attendances.allSatisfy { studentIDs.contains($0.studentID) && sessionIDs.contains($0.sessionID) }
-            && exemptions.allSatisfy { studentIDs.contains($0.studentID) && $0.endDate >= $0.startDate }
+            && exemptions.allSatisfy { studentIDs.contains($0.studentID) && $0.endDay >= $0.startDay }
+            && sequences.allSatisfy { $0.frameworkID.map(frameworkIDs.contains) ?? true }
+            && assessments.allSatisfy { sequenceIDs.contains($0.sequenceID) }
+            && results.allSatisfy {
+                assessmentIDs.contains($0.assessmentID) && criterionIDs.contains($0.criterionID)
+                    && studentIDs.contains($0.studentID)
+            }
+            && grades.allSatisfy {
+                studentIDs.contains($0.studentID) && ($0.sequenceID.map(sequenceIDs.contains) ?? true)
+            }
+    }
+}
+
+extension BackupContent {
+    /// The rules of docs/parallel-development.md that no choice can repair: a file
+    /// that breaks one is refused before anything is written. Duplicates are not in
+    /// them, as `withoutDuplicates` keeps one. The links were checked before.
+    fileprivate var hasValidAssessments: Bool {
+        for framework in frameworks {
+            guard (2...6).contains(framework.levelCount) else { return false }
+            for criterion in framework.criteria {
+                let ranks = criterion.levels.map(\.rank)
+                guard Set(ranks).count == ranks.count,
+                    ranks.allSatisfy({ (1...framework.levelCount).contains($0) }),
+                    criterion.levels.allSatisfy({ $0.points.isFinite && $0.points >= 0 })
+                else { return false }
+            }
+        }
+        guard grades.allSatisfy({ (0...20).contains($0.value) && (!$0.isCorrection || $0.sequenceID != nil) })
+        else { return false }
+
+        // Each result is about a criterion of the framework that its sequence follows.
+        let frameworkOfSequence = Dictionary(uniqueKeysWithValues: sequences.map { ($0.id, $0.frameworkID) })
+        let sequenceOfAssessment = Dictionary(uniqueKeysWithValues: assessments.map { ($0.id, $0.sequenceID) })
+        let criteria = Dictionary(
+            uniqueKeysWithValues: frameworks.flatMap { framework in
+                framework.criteria.map { ($0.id, (frameworkID: framework.id, ranks: Set($0.levels.map(\.rank)))) }
+            })
+        return results.allSatisfy { result in
+            guard let criterion = criteria[result.criterionID],
+                let sequenceID = sequenceOfAssessment[result.assessmentID],
+                frameworkOfSequence[sequenceID] == criterion.frameworkID
+            else { return false }
+            // Without its level, a rank has no points.
+            return result.rank.map(criterion.ranks.contains) ?? true
+        }
     }
 }
 

@@ -31,7 +31,7 @@ struct SessionDatesView: View {
     }
 
     var body: some View {
-        let sessions = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+        let sessions = (sequence.sessions ?? []).sorted { $0.day < $1.day }
         List {
             Section {
                 ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
@@ -61,7 +61,7 @@ struct SessionDatesView: View {
                     sequence: sequence, session: nil,
                     date: SenseiStore(context: context).proposedSessionDate(for: sequence))
             case .change(let session):
-                SessionDateSheet(sequence: sequence, session: session, date: session.date)
+                SessionDateSheet(sequence: sequence, session: session, date: session.day.start(in: .current))
             }
         }
         .alert(
@@ -91,7 +91,7 @@ struct SessionDatesView: View {
                         Text("Séance \(number)\(session.isValidated ? " · validée" : "")")
                             .font(.subheadline)
                             .foregroundStyle(Theme.quietText.color)
-                        Text(dayText(session.date))
+                        Text(dayText(session.day.start(in: .current)))
                             .foregroundStyle(Color.primary)
                     }
                     Spacer()
@@ -127,7 +127,7 @@ struct SessionDatesView: View {
                 try SenseiStore(context: context).delete(session)
             }
         } else {
-            deletion = Deletion(session: session, day: dayText(session.date))
+            deletion = Deletion(session: session, day: dayText(session.day.start(in: .current)))
             isConfirmingDeletion = true
         }
     }

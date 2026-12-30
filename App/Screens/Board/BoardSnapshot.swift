@@ -80,22 +80,22 @@ struct BoardSnapshot: Equatable, Sendable {
     @MainActor
     init(sequence: TeachingSequence, store: SenseiStore, today: Date) {
         let calendar = store.calendar
-        let ordered = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+        let ordered = (sequence.sessions ?? []).sorted { $0.day < $1.day }
         let isGroup = sequence.group != nil
 
         sessions = ordered.enumerated().map { index, session in
-            Session(
+            let date = store.date(of: session)
+            return Session(
                 id: session.id, number: index + 1,
-                day: numericDayText(session.date, calendar: calendar),
-                fullDay: shortDayText(session.date, today: today, calendar: calendar),
-                spokenDay: spokenDayText(session.date, calendar: calendar),
+                day: numericDayText(date, calendar: calendar),
+                fullDay: shortDayText(date, today: today, calendar: calendar),
+                spokenDay: spokenDayText(date, calendar: calendar),
                 isValidated: session.isValidated,
                 isLate: store.needsValidation(session, today: today),
-                isUpcoming: calendar.compare(session.date, to: today, toGranularity: .day)
-                    == .orderedDescending)
+                isUpcoming: session.day > store.day(today))
         }
         defaultSessionID = defaultSessionIndex(
-            dates: ordered.map(\.date), today: today, calendar: calendar
+            dates: ordered.map { store.date(of: $0) }, today: today, calendar: calendar
         ).map { ordered[$0].id }
 
         // The records of each session, by student.

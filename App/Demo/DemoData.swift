@@ -111,7 +111,7 @@ enum DemoData {
             title: "Badminton", activity: "Badminton",
             objective: "Construire le point en déplaçant l'adversaire",
             start: start, sessionCount: 6, owner: .schoolClass(seconde))
-        let sessions = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+        let sessions = (sequence.sessions ?? []).sorted { $0.day < $1.day }
 
         try store.setMark(AttendanceMark(status: .absent), for: secondes[1], in: sessions[0])
         try store.setMark(AttendanceMark(forgotKit: true), for: secondes[2], in: sessions[0])
@@ -120,7 +120,7 @@ enum DemoData {
         try store.validate(sessions[0])
         if lateCount < 2 { try store.validate(sessions[1]) }
         // "Élève D", from the second session to the fourth.
-        if let range = DayRange(start: sessions[1].date, end: sessions[3].date) {
+        if let range = DayRange(start: store.date(of: sessions[1]), end: store.date(of: sessions[3])) {
             try store.addExemption(range, to: secondes[3])
         }
         // The next sequence, a week after the last session above.
@@ -148,7 +148,7 @@ enum DemoData {
         let sequence = try store.createSequence(
             title: "", activity: "Handball", objective: "", start: start, sessionCount: 3,
             owner: .schoolClass(seconde))
-        let sessions = (sequence.sessions ?? []).sorted { $0.date < $1.date }
+        let sessions = (sequence.sessions ?? []).sorted { $0.day < $1.day }
         try store.setMark(AttendanceMark(status: .absent), for: student, in: sessions[0])
         try store.setMark(AttendanceMark(forgotKit: true), for: student, in: sessions[1])
         for session in sessions { try store.validate(session) }
@@ -172,7 +172,7 @@ enum DemoData {
         let sequence = try store.createSequence(
             title: "", activity: "Musculation", objective: "", start: start, sessionCount: 30,
             owner: .schoolClass(schoolClass))
-        let past = (sequence.sessions ?? []).sorted { $0.date < $1.date }.prefix(19)
+        let past = (sequence.sessions ?? []).sorted { $0.day < $1.day }.prefix(19)
         for (week, session) in past.enumerated() {
             for (index, student) in students.enumerated() {
                 if (index * 7 + week * 3) % 23 == 0 {
@@ -201,7 +201,7 @@ enum DemoData {
         let sequence = try store.createSequence(
             title: "Badminton", activity: "Badminton", objective: "", start: start, sessionCount: 6,
             owner: .schoolClass(schoolClass))
-        for session in (sequence.sessions ?? []).sorted(by: { $0.date < $1.date }).prefix(2) {
+        for session in (sequence.sessions ?? []).sorted(by: { $0.day < $1.day }).prefix(2) {
             try store.setMark(AttendanceMark(status: .absent), for: students[1], in: session)
             try store.validate(session)
         }
