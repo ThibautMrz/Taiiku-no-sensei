@@ -7,20 +7,32 @@ permissions:
 jobs:
   diag:
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v5
       - run: |
+          set +e +o pipefail
           sudo mdutil -a -i off || true
           sysctl hw.ncpu hw.memsize; vm_stat | head -8
           ps -Aro %cpu,rss,comm | head -12
           udid="$(scripts/pick-simulator.sh iPad)"
-          uptime; xcrun simctl boot $udid; xcrun simctl bootstatus $udid -b | tail -2
-          for i in $(seq 22); do
-            echo "--- $i $(uptime | sed 's/.*averages*: //') $(sysctl -n vm.swapusage)"
-            vm_stat | grep -E "Pages (free|occupied)|Pageins|Swapouts|Decompressions" | tr -s ' ' | tr '\n' ' '; echo
-            ps -A -o state= | cut -c1 | sort | uniq -c | tr '\n' ' '; echo
-            top -l 2 -n 14 -o cpu -s 3 -stats pid,command,cpu,mem,th,state | tail -15
-            sleep 15
+          uptime; xcrun simctl boot $udid
+          t0=$(date +%s)
+          xcrun simctl bootstatus $udid -b | tail -1; echo "booted $(( $(date +%s)-t0 ))"
+          xcrun simctl spawn $udid launchctl list > list.txt; grep -iE "mediaanal|photoanal|apsd|assistantd|siri|spotlight|diagnosticd|mobileasset|homed|identityserv|linkd" list.txt
+          xcrun simctl spawn $udid launchctl print system | grep -iE "mediaanal|apsd" | head
+          for s in mediaanalysisd photoanalysisd apsd assistantd siriactionsd spotlightknowledged; do
+            for l in $(awk '{print $3}' list.txt | grep -E "^com\.apple\.(.*\.)?$s$"); do
+              xcrun simctl spawn $udid launchctl disable system/$l; echo "disable $l $?"
+              xcrun simctl spawn $udid launchctl bootout system/$l; echo "bootout $l $?"
+            done
           done
-          ps -Ao time,rss,command | sort -r | head -30 | cut -c1-200
+          echo "stopped $(( $(date +%s)-t0 ))"
+          for i in $(seq 30); do
+            top -l 2 -n 9 -o cpu -s 5 -stats pid,command,cpu,mem > top.txt
+            echo "--- $i $(( $(date +%s)-t0 ))s $(uptime | sed 's/.*averages*: //') $(grep 'CPU usage' top.txt | tail -1)"
+            tail -9 top.txt
+            sleep 10
+          done
+          pgrep -fl "simctl|log stream|provjobd" || true
+          ps -Ao time,rss,command | sort -r | head -16 | sed 's/.*RuntimeRoot/SIM &/;s/SIM.*RuntimeRoot//' | cut -c1-160
