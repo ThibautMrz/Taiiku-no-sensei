@@ -136,7 +136,7 @@ struct SequenceHeaderView: View {
 
     /// "6 séances · du mar. 8 déc. au mar. 12 janv."
     private func dates(of sequence: TeachingSequence) -> String {
-        let days = (sequence.sessions ?? []).map(\.date).sorted()
+        let days = (sequence.sessions ?? []).map { $0.day.start(in: .current) }.sorted()
         guard let first = days.first, let last = days.last else { return "" }
         let span = days.count == 1 ? dayText(first) : "du \(dayText(first)) au \(dayText(last))"
         return "\(sessionCountText(days.count)) · \(span)"
@@ -180,7 +180,7 @@ struct SequenceHeaderView: View {
         if !others.isEmpty {
             Section("Autres séquences") {
                 ForEach(others) { other in
-                    Button("\(other.activity) · \(dayText(other.startDate))") { pick(other.id) }
+                    Button("\(other.activity) · \(dayText(other.startDay.start(in: .current)))") { pick(other.id) }
                 }
             }
         }

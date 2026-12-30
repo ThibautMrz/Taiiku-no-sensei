@@ -52,14 +52,15 @@ struct TestDatabase {
         _ title: String, activity: String = "Badminton", owner: SequenceOwner, dates: [Date]
     ) throws -> TeachingSequence {
         let sequence = TeachingSequence(
-            title: title, activity: activity, objective: "", startDate: try #require(dates.first))
+            title: title, activity: activity, objective: "",
+            startDay: SchoolDay(try #require(dates.first), calendar: calendar))
         context.insert(sequence)
         switch owner {
         case .schoolClass(let schoolClass): sequence.schoolClass = schoolClass
         case .group(let group): sequence.group = group
         }
         for date in dates {
-            let session = ClassSession(date: date)
+            let session = ClassSession(day: SchoolDay(date, calendar: calendar))
             context.insert(session)
             session.sequence = sequence
         }
@@ -70,6 +71,27 @@ struct TestDatabase {
 
 extension TeachingSequence {
     var sessionsByDate: [ClassSession] {
-        (sessions ?? []).sorted { $0.date < $1.date }
+        (sessions ?? []).sorted { $0.day < $1.day }
     }
+}
+
+// The tests compare dates of Paris, the calendar of `TestDatabase`.
+
+private let paris: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+    return calendar
+}()
+
+extension ClassSession {
+    var date: Date { day.start(in: paris) }
+}
+
+extension TeachingSequence {
+    var startDate: Date { startDay.start(in: paris) }
+}
+
+extension Exemption {
+    var startDate: Date { startDay.start(in: paris) }
+    var endDate: Date { endDay.start(in: paris) }
 }

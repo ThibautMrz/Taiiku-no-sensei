@@ -111,7 +111,7 @@ extension SequenceOwner {
         guard let sequence = sequences.filter({ !$0.isGone }).current(on: today, calendar: calendar) else {
             return nil
         }
-        let dates = (sequence.sessions ?? []).filter { !$0.isGone }.map(\.date).sorted()
+        let dates = (sequence.sessions ?? []).filter { !$0.isGone }.map { $0.day.start(in: calendar) }.sorted()
         guard let index = defaultSessionIndex(dates: dates, today: today, calendar: calendar) else {
             return sequence.activity
         }

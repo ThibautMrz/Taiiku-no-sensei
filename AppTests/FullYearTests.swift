@@ -40,8 +40,9 @@ struct FullYearTests {
             year.students += students
             year.exemptions.append(
                 BackupContent.Exemption(
-                    id: UUID(), startDate: start,
-                    endDate: try #require(calendar.date(byAdding: .day, value: 20, to: start)),
+                    id: UUID(), startDay: SchoolDay(start, calendar: calendar),
+                    endDay: SchoolDay(
+                        try #require(calendar.date(byAdding: .day, value: 20, to: start)), calendar: calendar),
                     studentID: students[0].id))
             for week in 0..<Self.sessionCount {
                 let date = try #require(calendar.date(byAdding: .day, value: 7 * week + number % 5, to: start))
@@ -49,10 +50,10 @@ struct FullYearTests {
                     year.sequences.append(
                         BackupContent.TeachingSequence(
                             id: UUID(), title: "Séquence \(week / perSequence + 1)", activity: "Badminton",
-                            objective: "", startDate: date, schoolClassID: schoolClass.id, groupID: nil))
+                            objective: "", startDay: SchoolDay(date, calendar: calendar), schoolClassID: schoolClass.id, groupID: nil))
                 }
                 let session = BackupContent.ClassSession(
-                    id: UUID(), date: date, isValidated: true,
+                    id: UUID(), day: SchoolDay(date, calendar: calendar), isValidated: true,
                     sequenceID: try #require(year.sequences.last).id)
                 year.sessions.append(session)
                 for (place, student) in students.enumerated() {

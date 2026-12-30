@@ -32,7 +32,8 @@ private func file(
   #expect(Set(fields.keys) == ["formatVersion", "salt", "keyCheck", "sealed"])
 }
 
-@Test func fileOfTheFirstVersionIsPlain() throws {
+@Test func fileInClearIsPlain() throws {
+  #expect(try backupFileKind(Data(#"{"formatVersion":1}"#.utf8)) == .plain)
   let plain = try encodeBackup(BackupContent(), createdAt: day("2026-12-28"))
   #expect(try backupFileKind(plain) == .plain)
 }
@@ -52,9 +53,9 @@ private func file(
   }
 }
 
-@Test(arguments: [#"{"formatVersion":3}"#, #"{"formatVersion":3,"salt":12,"videos":[]}"#])
+@Test(arguments: [#"{"formatVersion":4}"#, #"{"formatVersion":4,"salt":12,"videos":[]}"#])
 func newerEnvelopeIsReportedWhateverItsShape(_ text: String) {
-  #expect(throws: BackupError.newerVersion(3)) { try backupFileKind(Data(text.utf8)) }
+  #expect(throws: BackupError.newerVersion(4)) { try backupFileKind(Data(text.utf8)) }
 }
 
 @Test func plainFileIsDecodedOnceWithItsDate() throws {
@@ -79,7 +80,7 @@ func newerEnvelopeIsReportedWhateverItsShape(_ text: String) {
       .init(id: ids[0], name: "2de 4", level: .seconde, track: .gt, schoolYear: "2026-2027", isArchived: true)
     ],
     students: ids.map { .init(id: $0, fullName: "Élève A", isArchived: false, schoolClassID: nil) },
-    sessions: ids.prefix(2).map { .init(id: $0, date: day("2026-12-28"), isValidated: false, sequenceID: ids[4]) })
+    sessions: ids.prefix(2).map { .init(id: $0, day: schoolDay("2026-12-28"), isValidated: false, sequenceID: ids[4]) })
   #expect(
     BackupCounts(content) == BackupCounts(schoolClasses: 1, groups: 0, students: 5, sequences: 0, sessions: 2))
 }

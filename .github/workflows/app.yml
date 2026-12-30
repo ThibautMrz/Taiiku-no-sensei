@@ -1,14 +1,15 @@
 # Builds the app on a Mac, then tests it on several others at once. Few Macs are
 # free, so this runs on demand only: push to a ci/* branch (git push -f origin
-# HEAD:ci/app), open a pull request, or start it by hand once the file is on the
-# default branch. The complete series is one run: its "result" job is green only
+# HEAD:ci/app) or start it by hand. A pull request runs the unit tests alone, as
+# ci/unit does. The complete series is one run: its "result" job is green only
 # when every class passed on the iPad and on the iPhone.
 # A push to ci/only-<UITestClass> runs the unit tests and that UI test class
 # only. A push to ci/ipad-<UITestClass> does the same on the iPad only. A push to
 # ci/unit runs the unit tests alone, on the iPad only, and builds the Release
 # configuration, the one that is installed, as the complete series does.
 # The captures and the summary end up in the "captures" artifact and on a
-# captures/<name> branch, one per ci/<name> branch, overwritten by each run.
+# captures/<name> branch, one per ci/<name> branch, overwritten by each run. Each
+# agent has its own branches, such as ci/claude/unit and ci/crapaud/unit.
 name: app
 
 on:
@@ -50,8 +51,8 @@ jobs:
 
   build:
     needs: plan
-    runs-on: macos-latest
-    timeout-minutes: 30
+    runs-on: macos-26-intel # same Xcode as macos-latest; its arm64 Macs were all taken
+    timeout-minutes: 60
     env:
       WORK: ${{ github.workspace }}/build
     steps:
@@ -118,7 +119,7 @@ jobs:
   test:
     needs: [plan, build]
     name: test (${{ matrix.device }} ${{ matrix.group }})
-    runs-on: macos-latest
+    runs-on: macos-26-intel # same Xcode as macos-latest; its arm64 Macs were all taken
     timeout-minutes: 100
     strategy:
       fail-fast: false

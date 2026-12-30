@@ -52,6 +52,11 @@ struct RestoreCheckView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("checked-file")
+                if backup.file.duplicateCount > 0 {
+                    Text(duplicateText(backup.file.duplicateCount))
+                        .foregroundStyle(Theme.quietText.color)
+                        .accessibilityIdentifier("duplicates")
+                }
             }
             Section {
                 if !typeSize.isAccessibilitySize { titles }
