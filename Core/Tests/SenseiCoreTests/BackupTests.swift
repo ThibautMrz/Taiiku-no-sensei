@@ -272,6 +272,7 @@ func oneMarkIsKeptWhateverTheOrder(lost: BackupContent.Attendance, kept: BackupC
   arguments: [
     { $0.results[1].rank = 3 },
     { $0.results[1].rank = 0 },
+    { $0.frameworks[0].criteria[0].levels.remove(at: 1) },
     { $0.sequences[1].frameworkID = nil },
     {
       $0.frameworks.append(
