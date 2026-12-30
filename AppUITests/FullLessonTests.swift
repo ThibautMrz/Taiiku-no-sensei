@@ -225,8 +225,4 @@ final class FullLessonTests: UITestCase {
         tap(app.buttons["close-card"])
         XCTAssertTrue(app.buttons["close-card"].waitForNonExistence(timeout: 10))
     }
-
-    private func scroll(to element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
-    }
 }

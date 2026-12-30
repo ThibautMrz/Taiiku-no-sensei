@@ -36,6 +36,11 @@ class UITestCase: XCTestCase {
         element.tap()
     }
 
+    /// A form does not build the rows under its lower edge: it has to be scrolled to them.
+    func scroll(to element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
+    }
+
     var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
     }

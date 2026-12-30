@@ -40,7 +40,8 @@ final class FieldTests: UITestCase {
         tap(app.alerts.buttons["confirm-end"].firstMatch)
         tap(app.buttons["outcome-progressing"])
         XCTAssertTrue(app.staticTexts["report-attendance"].label.contains("à valider"))
-        let followUp = element("report-follow-up", in: app)
+        let followUp = app.textFields["report-follow-up"]
+        scroll(to: followUp, in: app)
         tap(followUp)
         followUp.typeText("Le service")
         closeKeyboardTip(app)
