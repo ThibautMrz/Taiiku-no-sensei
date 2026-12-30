@@ -14,6 +14,7 @@ struct ClassContentView: View {
     @Binding var markMemory: MarkMemory
     let open: (RosterSheet) -> Void
 
+    @Environment(\.scrollsBoardTop) private var scrollsBoardTop
     // A query, so that the screen follows the sequences created and deleted.
     @Query private var allSequences: [TeachingSequence]
 
@@ -38,16 +39,20 @@ struct ClassContentView: View {
         let shown =
             listed.first { $0.id == pickedID }
             ?? listed.current(on: today, calendar: .current)
+        let header = SequenceHeaderView(
+            owner: owner, sequences: listed, shown: shown,
+            pick: { selection.pickSequence($0, shown: shown?.id, today: today) }, open: open)
+        let isInBoard = scrollsBoardTop && shown != nil
         VStack(spacing: 0) {
-            SequenceHeaderView(
-                owner: owner, sequences: listed, shown: shown,
-                pick: { selection.pickSequence($0, shown: shown?.id, today: today) }, open: open)
-            Divider()
+            if !isInBoard {
+                header
+                Divider()
+            }
             Group {
                 if let shown {
                     BoardView(
                         owner: owner, sequence: shown, today: today, selection: selection,
-                        markMemory: $markMemory, open: open
+                        markMemory: $markMemory, scrolledHeader: isInBoard ? AnyView(header) : nil, open: open
                     )
                     .id(shown.id)
                 } else {

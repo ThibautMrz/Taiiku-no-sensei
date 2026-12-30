@@ -471,6 +471,75 @@ final class BoardTests: UITestCase {
         capture("suivi-iphone-valide")
     }
 
+    /// On its side, a phone has little height: what is above the students scrolls away.
+    func testBoardOfAPhoneOnItsSide() {
+        guard !isPad else { return }
+        let app = launch("-demo")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(app.buttons["validate-session"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        let validate = app.buttons["validate-session"]
+        expectAboveTheTabBar(validate, in: app)
+        capture("suivi-iphone-paysage")
+
+        // One small scroll, on the counters, which do nothing.
+        let start = app.staticTexts["count-present"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
+        Thread.sleep(forTimeInterval: 1)
+        let (top, bottom) = (app.buttons["tab-2de 4"].frame.maxY, validate.frame.minY - 4)
+        let shown = ["A", "AA", "AB", "B", "C", "D", "E", "F"].filter {
+            let frame = app.buttons["absent-Élève \($0)"].frame
+            return frame.minY - 6 >= top && frame.maxY + 6 <= bottom
+        }
+        XCTAssertGreaterThanOrEqual(shown.count, 2, "\(shown)")
+        capture("suivi-iphone-paysage-defile")
+
+        let absent = app.buttons["absent-Élève \(shown.last ?? "A")"]
+        tap(absent)
+        XCTAssertTrue(absent.isSelected)
+        tap(absent)
+        XCTAssertFalse(absent.isSelected)
+        // The full table has room for its rows too.
+        tap(app.buttons["table-toggle"])
+        XCTAssertTrue(app.buttons["board-session-3"].waitForExistence(timeout: 10))
+        capture("suivi-iphone-paysage-tableau")
+        tap(app.buttons["table-toggle"])
+        tap(validate)
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+    }
+
+    /// With the largest text, both ways.
+    func testValidationOfAPhoneWithTheLargestText() {
+        guard !isPad else { return }
+        let app = launch(
+            "-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let validate = app.buttons["validate-session"]
+        XCTAssertTrue(validate.waitForExistence(timeout: 10))
+        expectAboveTheTabBar(validate, in: app)
+        capture("suivi-iphone-tres-grand-texte")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        expectAboveTheTabBar(validate, in: app)
+        capture("suivi-iphone-tres-grand-texte-paysage")
+        let absent = app.buttons["absent-Élève A"]
+        tap(absent)
+        XCTAssertTrue(absent.isSelected)
+        tap(validate)
+        XCTAssertTrue(element("session-validated", in: app).waitForExistence(timeout: 10))
+    }
+
+    private func expectAboveTheTabBar(_ button: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(button.isHittable)
+        let tabs = app.tabBars.buttons.allElementsBoundByIndex
+        XCTAssertEqual(tabs.count, 3)
+        for tab in tabs {
+            XCTAssertLessThanOrEqual(button.frame.maxY, tab.frame.minY, "\(button.frame) meets \(tab.frame)")
+        }
+    }
+
     private func expectTightBoard(_ app: XCUIApplication) {
         for button in [app.buttons["absent-Élève B"], app.buttons["kit-Élève AA"]] {
             XCTAssertTrue(button.isHittable)

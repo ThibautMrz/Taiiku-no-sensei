@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One session at a time, for a narrow screen or very large text. Each student
 /// has the marks of the 4 sessions before, the totals and the two buttons.
-struct SessionEntryView: View {
+struct SessionEntryView<Top: View>: View {
     let snapshot: BoardSnapshot
     let selectedIndex: Int
     let canEditStudents: Bool
@@ -11,8 +11,12 @@ struct SessionEntryView: View {
     /// Called once that is done.
     let onShown: () -> Void
     let actions: BoardActions
+    /// Above the session, and scrolls away with it.
+    @ViewBuilder let top: Top
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scrollsBoardTop) private var scrollsBoardTop
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// The sessions whose marks are shown beside each student.
     private var previous: [BoardSnapshot.Session] {
@@ -22,12 +26,15 @@ struct SessionEntryView: View {
     var body: some View {
         let previous = self.previous
         VStack(spacing: 0) {
-            if !typeSize.isAccessibilitySize { header }
+            if !scrollsHeader { header }
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        // Very large, it would leave no room for the students.
-                        if typeSize.isAccessibilitySize { header }
+                        // It would leave no room for the students.
+                        if scrollsHeader {
+                            top
+                            header
+                        }
                         ForEach(snapshot.rows) { row in
                             SessionEntryRow(
                                 row: row, previous: previous, session: snapshot.sessions[selectedIndex],
@@ -52,13 +59,20 @@ struct SessionEntryView: View {
         if let studentID { proxy.scrollTo(studentID, anchor: .center) }
     }
 
+    private var scrollsHeader: Bool { typeSize.isAccessibilitySize || scrollsBoardTop }
+
     private var header: some View {
-        VStack(spacing: 0) {
-            sessionPicker
-                .padding(.bottom, 3)
-            BoardCountersView(counts: snapshot.counts(at: selectedIndex), isCompact: true)
-                .padding(.horizontal)
-                .padding(.bottom, 4)
+        // On a phone on its side, the counters are beside the session.
+        let isOneLine = verticalSizeClass == .compact && !typeSize.isAccessibilitySize
+        let layout = isOneLine ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 3))
+        return VStack(spacing: 0) {
+            layout {
+                sessionPicker
+                BoardCountersView(counts: snapshot.counts(at: selectedIndex), isCompact: true)
+                    .padding(.horizontal)
+                    .frame(maxWidth: isOneLine ? 420 : nil)
+            }
+            .padding(.bottom, 4)
             if !previous.isEmpty {
                 Text("Séances précédentes : \(previous.map(\.day).joined(separator: " · "))")
                     .font(.footnote)

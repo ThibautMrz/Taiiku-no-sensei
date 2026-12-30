@@ -12,6 +12,9 @@ struct BoardView: View {
     /// Holds the session chosen by hand today. Without one, that of the day is shown.
     let selection: AppSelection
     @Binding var markMemory: MarkMemory
+    /// The header of the sequence, when it scrolls with the students. Nil when it is
+    /// already above the board.
+    let scrolledHeader: AnyView?
     let open: (RosterSheet) -> Void
 
     @Environment(\.modelContext) private var context
@@ -25,13 +28,14 @@ struct BoardView: View {
 
     init(
         owner: SequenceOwner, sequence: TeachingSequence, today: Date, selection: AppSelection,
-        markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void
+        markMemory: Binding<MarkMemory>, scrolledHeader: AnyView?, open: @escaping (RosterSheet) -> Void
     ) {
         self.owner = owner
         self.sequence = sequence
         self.today = today
         self.selection = selection
         _markMemory = markMemory
+        self.scrolledHeader = scrolledHeader
         self.open = open
     }
 
@@ -45,7 +49,7 @@ struct BoardView: View {
                     snapshot: BoardSnapshot(
                         sequence: sequence, store: SenseiStore(context: context), today: today),
                     today: today, owner: owner, selection: selection, markMemory: $markMemory,
-                    open: open,
+                    scrolledHeader: scrolledHeader, open: open,
                     onChange: { revision += 1 })
             }
         }
@@ -81,6 +85,9 @@ private struct BoardContentView: View {
     /// What a second tap on "Absent" gives back. Only "Absent" and the states of
     /// the long press change the mark of an absent student.
     @Binding var markMemory: MarkMemory
+    /// The header of the sequence, when it scrolls with the students. Nil when it is
+    /// already above the board.
+    let scrolledHeader: AnyView?
     let open: (RosterSheet) -> Void
     /// Called after each attempt to change the data, even a failed one.
     let onChange: () -> Void
@@ -105,12 +112,14 @@ private struct BoardContentView: View {
 
     init(
         snapshot: BoardSnapshot, today: Date, owner: SequenceOwner, selection: AppSelection,
-        markMemory: Binding<MarkMemory>, open: @escaping (RosterSheet) -> Void, onChange: @escaping () -> Void
+        markMemory: Binding<MarkMemory>, scrolledHeader: AnyView?, open: @escaping (RosterSheet) -> Void,
+        onChange: @escaping () -> Void
     ) {
         self.snapshot = snapshot
         self.today = today
         self.selection = selection
         _markMemory = markMemory
+        self.scrolledHeader = scrolledHeader
         self.owner = owner
         self.open = open
         self.onChange = onChange
@@ -133,7 +142,13 @@ private struct BoardContentView: View {
         Group {
             if snapshot.rows.isEmpty {
                 // Tells how to add students.
-                RosterListView(owner: owner, open: open)
+                VStack(spacing: 0) {
+                    if let scrolledHeader {
+                        scrolledHeader
+                        Divider()
+                    }
+                    RosterListView(owner: owner, open: open)
+                }
             } else if let index = snapshot.selectedIndex(
                 chosen: selection.session.id(on: today, calendar: .current))
             {
@@ -170,13 +185,12 @@ private struct BoardContentView: View {
 
         return HStack(spacing: 0) {
             VStack(spacing: 0) {
-                BackupReminderLine(today: today) { open(.backup) }
-                if snapshot.lateCount > 0 {
-                    lateLine(selectedID: session.id)
-                    Divider()
-                } else if keepsLateLine {
-                    noLateLine
-                    Divider()
+                if scrolledHeader == nil {
+                    BackupReminderLine(today: today) { open(.backup) }
+                    if hasLateLine {
+                        lateNotice(selectedID: session.id)
+                        Divider()
+                    }
                 }
                 if let grid {
                     BoardGridView(
@@ -192,16 +206,27 @@ private struct BoardContentView: View {
                             scale: scale, width: width, sessionCount: count, style: .table),
                         canEditStudents: false, chosenStudentID: nil, actions: actions)
                     Divider()
-                    tableFooter
+                    // Low, the lines of the table need the room.
+                    if verticalSizeClass == .compact {
+                        legend.padding(.vertical, 2)
+                    } else {
+                        tableFooter
+                    }
                 } else {
                     SessionEntryView(
                         snapshot: snapshot, selectedIndex: index, canEditStudents: canEditStudents,
                         firstStudentID: studentFromTable,
                         // Used once: the list must not go back there later.
-                        onShown: { studentFromTable = nil }, actions: actions)
+                        onShown: { studentFromTable = nil }, actions: actions
+                    ) {
+                        if let scrolledHeader { top(scrolledHeader, session: session) }
+                    }
                     Divider()
                     Group {
-                        if typeSize.isAccessibilitySize {
+                        if typeSize.isAccessibilitySize && verticalSizeClass == .compact {
+                            // The note scrolls with the students, who need the room.
+                            validationControl(session, isWide: false)
+                        } else if typeSize.isAccessibilitySize {
                             validation(session)
                         } else {
                             lowValidation(session)
@@ -297,6 +322,34 @@ private struct BoardContentView: View {
             .accessibilityHidden(true)
     }
 
+    private var hasLateLine: Bool { snapshot.lateCount > 0 || keepsLateLine }
+
+    @ViewBuilder
+    private func lateNotice(selectedID: UUID) -> some View {
+        if snapshot.lateCount > 0 { lateLine(selectedID: selectedID) } else { noLateLine }
+    }
+
+    /// What scrolls away above the students: the header of the sequence, with the late
+    /// sessions beside it, or under it when the text is very large.
+    private func top(_ header: AnyView, session: BoardSnapshot.Session) -> some View {
+        let isLarge = typeSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return VStack(spacing: 0) {
+            BackupReminderLine(today: today) { open(.backup) }
+            layout {
+                header.frame(maxWidth: .infinity)
+                if hasLateLine {
+                    lateNotice(selectedID: session.id)
+                        .fixedSize(horizontal: !isLarge, vertical: false)
+                        .clipShape(RoundedRectangle(cornerRadius: isLarge ? 0 : Theme.cardRadius))
+                        .padding(.trailing, isLarge ? 0 : 6)
+                }
+            }
+            if isLarge && verticalSizeClass == .compact { validationNote(session).padding(.horizontal) }
+            Divider()
+        }
+    }
+
     /// As high as `lateLine`, which it replaces.
     private var noLateLine: some View {
         HStack(spacing: 8) {
@@ -322,6 +375,8 @@ private struct BoardContentView: View {
                     .accessibilityHidden(true)
                 Text(sessionsToValidateText(snapshot.lateCount))
                     .fontWeight(.semibold)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color.primary)
                 Spacer()
                 if selectedID != snapshot.oldestLateID {
@@ -429,7 +484,8 @@ private struct BoardContentView: View {
     private func noteLine(_ session: BoardSnapshot.Session) -> some View {
         Text(noteText(session))
             .font(.footnote)
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.7)
     }
 
@@ -446,6 +502,9 @@ private struct BoardContentView: View {
             } label: {
                 Text("Valider la séance")
                     .font(.headline)
+                    // Very large, on two lines rather than cut.
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: isWide ? nil : .infinity, minHeight: 30)
             }
             .buttonStyle(.borderedProminent)

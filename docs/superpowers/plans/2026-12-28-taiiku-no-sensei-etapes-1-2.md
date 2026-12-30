@@ -618,12 +618,13 @@ public func sportBanner(for activity: String) -> SportBanner?
 - L’accueil montre l’activité de la première séance du jour choisi, sinon celle de la première séance à valider, sinon le volley-ball.
 - Le sujet de la photo reste à droite. Dans une bannière très large, la photo se fond dans le bleu.
 - Sur iPhone, la bande du suivi garde sa hauteur.
+- iPhone couché, ou très grand texte sur iPhone : la bannière et la ligne des séances à valider défilent avec les élèves. Le bouton « Valider la séance » reste au-dessus des onglets.
 
 - [x] Écrire les tests du choix de la bannière, puis le code.
 - [x] Mettre les photos sur l’accueil, au-dessus du suivi et dans la feuille d’une séquence.
 - [x] Calculer le contraste du texte. Il est d’au moins 6 pour 1, même sur une photo blanche.
 - [x] Vérifier les captures sur iPad et iPhone, dans les deux sens, en clair et en sombre.
-- [ ] Lancer les tests, puis valider : `feat: bannières sportives selon l’activité`.
+- [x] Lancer les tests, puis valider : `feat: bannières sportives selon l’activité`.
 
 ## Feuille de route
 
