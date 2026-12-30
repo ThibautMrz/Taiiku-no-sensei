@@ -124,7 +124,7 @@ struct SessionPlanView: View {
     @ViewBuilder
     private func plan(_ session: ClassSession) -> some View {
         let phases = session.phaseDrafts
-        let total = phases.reduce(0) { $0 + $1.durationMinutes }
+        let total = phases.reduce(0) { $0 + phaseMinutes($1.durationMinutes) }
         Section {
             text(session.objective, orElse: "Aucun objectif noté.").accessibilityIdentifier("plan-objective")
         } header: {

@@ -436,11 +436,9 @@ private struct BoardContentView: View {
         let isFlat = verticalSizeClass == .compact
         let layout = isFlat ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 0))
         return Group {
-            if session.isValidated {
+            if session.isValidated || session.isCancelled {
                 layout {
-                    validatedLabel
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("session-validated")
+                    stateLabel(session)
                     if !isFlat { Spacer(minLength: 0) }
                     validationNote(session)
                 }
@@ -474,7 +472,8 @@ private struct BoardContentView: View {
     }
 
     private func noteText(_ session: BoardSnapshot.Session) -> String {
-        session.isValidated
+        if session.isCancelled { return "Les totaux excluent cette séance." }
+        return session.isValidated
             ? "Les totaux comptent cette séance." : "Brouillon · Les totaux excluent cette séance."
     }
 
@@ -494,11 +493,9 @@ private struct BoardContentView: View {
 
     @ViewBuilder
     private func validationControl(_ session: BoardSnapshot.Session, isWide: Bool) -> some View {
-        if session.isValidated {
-            validatedLabel
+        if session.isValidated || session.isCancelled {
+            stateLabel(session)
                 .frame(maxWidth: isWide ? nil : .infinity, minHeight: 50)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("session-validated")
         } else {
             Button {
                 askToValidate(session)
@@ -514,6 +511,22 @@ private struct BoardContentView: View {
             .tint(Theme.filledButton.color)
             .controlSize(.large)
             .accessibilityIdentifier("validate-session")
+        }
+    }
+
+    /// In place of the button, once there is nothing to validate.
+    @ViewBuilder
+    private func stateLabel(_ session: BoardSnapshot.Session) -> some View {
+        if session.isCancelled {
+            Label("Séance annulée", systemImage: "xmark.circle.fill")
+                .font(.headline)
+                .foregroundStyle(Theme.absent.text.color)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("session-cancelled")
+        } else {
+            validatedLabel
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("session-validated")
         }
     }
 

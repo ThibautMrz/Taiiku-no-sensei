@@ -25,11 +25,28 @@ private let afternoon = time(14 * 60, 115)
 
 @Test func hoursStayInOneDay() {
   #expect(LessonTime(start: 0, duration: 1440) != nil)
-  for (start, duration) in [(-1, 60), (1440, 1), (1400, 60), (600, 0), (600, -5)] {
+  for (start, duration) in [(-1, 60), (1440, 1), (1400, 60), (600, 0), (600, -5), (480, .max), (.max, 1), (.min, .max)] {
     #expect(LessonTime(start: start, duration: duration) == nil)
   }
   #expect(time(480, 60).overlaps(time(510, 60)))
   #expect(!time(480, 60).overlaps(time(540, 60)))
+}
+
+@Test func slotsMeetOnlyInTheSameWeeks() {
+  let slot = WeeklySlot(weekday: 1, time: time(480, 60))
+  func meets(_ weekday: Int, _ cycle: WeekCycle, _ start: Int, of other: WeeklySlot = slot) -> Bool {
+    let new = WeeklySlot(weekday: weekday, cycle: cycle, time: time(start, 60))
+    return new.overlaps(other) && other.overlaps(new)
+  }
+  #expect(meets(1, .every, 480) && meets(1, .every, 510) && meets(1, .a, 480))
+  #expect(!meets(1, .every, 540) && !meets(2, .every, 480))
+  let weekA = WeeklySlot(weekday: 1, cycle: .a, time: time(480, 60))
+  #expect(meets(1, .a, 480, of: weekA) && !meets(1, .b, 480, of: weekA))
+}
+
+@Test func hugeDurationsDoNotOverflow() {
+  #expect(phaseMinutes(.max) == 1440 && phaseMinutes(-5) == 0 && phaseMinutes(90) == 90)
+  #expect(durationGapText(phases: [.max, .max], lesson: time(480, 60)) != nil)
 }
 
 @Test func weeksAlternateFromTheLastFirstWeek() {

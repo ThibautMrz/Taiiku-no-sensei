@@ -129,10 +129,10 @@ extension BackupContent {
         }
         return slotsAreValid && sessions.allSatisfy(\.hasValidHours)
             && breaks.allSatisfy { $0.startDay <= $0.endDay }
-            && phases.allSatisfy { $0.durationMinutes >= 0 && sessionIDs.contains($0.sessionID) }
-            && equipment.allSatisfy { $0.quantity >= 0 }
+            && phases.allSatisfy { phaseMinutes($0.durationMinutes) == $0.durationMinutes && sessionIDs.contains($0.sessionID) }
+            && equipment.allSatisfy { equipmentQuantity($0.quantity) == $0.quantity }
             && bookings.allSatisfy {
-                $0.quantity >= 1 && sessionIDs.contains($0.sessionID) && itemIDs.contains($0.itemID)
+                $0.quantity >= 1 && equipmentQuantity($0.quantity) == $0.quantity && sessionIDs.contains($0.sessionID) && itemIDs.contains($0.itemID)
             }
     }
 }
