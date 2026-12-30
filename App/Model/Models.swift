@@ -7,9 +7,9 @@ import SwiftData
 // and no unique constraint. Each relationship is declared on one side only,
 // with its inverse.
 //
-// This is version 2 of the schema. It can still change until the app is installed for
-// the first time. Then it is frozen in a file of its own, as SenseiSchemaV1 is, and a
-// change makes a version 3. The rules are in docs/parallel-development.md.
+// This is version 2 of the schema. It is frozen: FrozenSchemaTests fails when a stored
+// property changes. A change makes a version 3, and version 2 then goes to a file of its
+// own, as SenseiSchemaV1 is. The rules are in docs/parallel-development.md.
 //
 // A day is stored as the number of a SchoolDay. The dates of version 1 are only kept
 // to be read once, by SenseiDatabase.

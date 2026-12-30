@@ -86,7 +86,7 @@ Le nom de la classe est celui du fichier de `AppUITests/`. La classe hérite de 
 ### Versions
 
 - `SenseiSchemaV1` est figé. C’est la première version de la base.
-- `SenseiSchemaV2` est ouvert jusqu’à la première IPA. Claude y ajoute les lots C, D et F. Il le fige ensuite. Tout changement ultérieur crée une version 3.
+- `SenseiSchemaV2` est figé. C’est la version de la première IPA. `FrozenSchemaTests` échoue si une propriété stockée change. Un changement crée une version 3 : Claude copie d’abord la version 2 dans son propre fichier.
 - Pendant le développement, une base de démonstration est recréée à chaque lancement. Il n’y a rien à migrer entre deux PR.
 - Le contenu d’une sauvegarde est en version 3. Les fichiers de version 1 restent lisibles. L’enveloppe chiffrée reste en version 2.
 - Une sauvegarde garde une seule marque par élève et par séance, une seule évaluation par moment, un seul résultat par critère et une seule correction par séquence. L’écran de contrôle affiche le nombre de doublons.
