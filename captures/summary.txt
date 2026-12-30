@@ -1,0 +1,20 @@
+status: success
+commit: 5c3f2026f397748096381298c1e98369988d15e1 (ci/only-BannerTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52667574375
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+tests: unit tests and UI test class BannerTests only
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Shutdown) 
+    iPad Pro 13-inch (M5) (841ABD24-B6C9-421B-A1DA-AF75DFD7C874) (Shutdown) 
+
+Compiler and build errors:
+none
+
+== iPad ==
+result: Passed (286 passed, 0 failed, 0 skipped)
+19 capture(s) from iPad
+
+== iPhone ==
+result: Passed (286 passed, 0 failed, 0 skipped)
+19 capture(s) from iPhone
