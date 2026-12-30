@@ -11,6 +11,16 @@ public func isFileHash(_ text: String) -> Bool {
     text.utf8.count == 64 && text.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
 }
 
+/// The largest file of the library: 500 MB. The app refuses a larger one before it copies it.
+public let maxLibraryFileBytes = 500_000_000
+
+/// A whole web address, with its host: "https:page" leads nowhere.
+public func isWebAddress(_ text: String) -> Bool {
+    guard let parts = URLComponents(string: text), let scheme = parts.scheme?.lowercased(), let host = parts.host
+    else { return false }
+    return ["https", "http"].contains(scheme) && !host.isEmpty
+}
+
 /// The library in a backup, without its files. Missing before version 3.
 extension BackupContent {
     public struct LibraryItem: Codable, Equatable, Sendable, Identifiable {
@@ -43,11 +53,8 @@ extension BackupContent {
 
         /// A link has a web address, and anything else has a file.
         public var isValid: Bool {
-            if kind == .link {
-                let scheme = URL(string: link)?.scheme?.lowercased()
-                return fileHash.isEmpty && (scheme == "https" || scheme == "http")
-            }
-            return link.isEmpty && isFileHash(fileHash) && byteCount >= 0
+            guard (0...maxLibraryFileBytes).contains(byteCount) else { return false }
+            return kind == .link ? fileHash.isEmpty && isWebAddress(link) : link.isEmpty && isFileHash(fileHash)
         }
     }
 

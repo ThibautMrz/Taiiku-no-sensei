@@ -237,6 +237,33 @@ struct PlanningStoreTests {
         #expect(session1.phases?.count == 1 && session1.bookings?.count == 1)
     }
 
+    @Test func aCopyKeepsEachLinkToTheLibrary() throws {
+        let items = ["Ateliers", "La manchette"].map {
+            LibraryItem(title: $0, activity: "", kind: .link, link: "https://example.com/\($0.count)")
+        }
+        items.forEach { context.insert($0) }
+        func link(_ item: LibraryItem, _ place: (LibraryUse) -> Void) {
+            let use = LibraryUse()
+            context.insert(use)
+            use.item = item
+            place(use)
+        }
+        // The same document for the sequence and for its first session.
+        link(items[0]) { $0.sequence = badminton }
+        link(items[0]) { $0.session = session1 }
+        link(items[1]) { $0.session = session2 }
+        try context.save()
+
+        let copy = try store.copy(badminton, to: .schoolClass(other), from: day(11, 2))
+
+        let sessions = (copy.sessions ?? []).inOrder()
+        #expect(copy.libraryUses?.map { $0.item?.title } == ["Ateliers"])
+        #expect(sessions.map { $0.libraryUses?.compactMap { $0.item?.title } } == [["Ateliers"], ["La manchette"]])
+        #expect(badminton.libraryUses?.count == 1 && session1.libraryUses?.count == 1)
+        #expect(try context.fetchCount(FetchDescriptor<LibraryUse>()) == 6)
+        #expect(try context.fetchCount(FetchDescriptor<LibraryItem>()) == 2)
+    }
+
     @Test func aCopyDoesNotOverlapAnotherSequence() throws {
         #expect(throws: StoreError.self) { try store.copy(badminton, to: .schoolClass(classe), from: day(9, 10)) }
         #expect(try context.fetchCount(FetchDescriptor<TeachingSequence>()) == 1)

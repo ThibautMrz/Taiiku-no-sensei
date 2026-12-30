@@ -335,6 +335,11 @@ func assessmentThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) 
     { $0.library[0].fileHash = "../../" + String(repeating: "a", count: 58) },
     { $0.library[0].fileHash = "" },
     { $0.library[1].link = "file:///etc" },
+    { $0.library[1].link = "https:" },
+    { $0.library[1].link = "https:page" },
+    { $0.library[1].link = "https:///page" },
+    { $0.library[0].byteCount = -1 },
+    { $0.library[0].byteCount = maxLibraryFileBytes + 1 },
     { $0.library.append($0.library[0]) },
     { $0.libraryUses[0].itemID = id(99) },
     { $0.libraryUses[0].sessionID = nil },
@@ -575,4 +580,23 @@ private func reminder(last: Date?, now: Date, hasData: Bool = true) -> String? {
   #expect(
     backupFileName(appName: "Sensei", on: day("2026-12-28"), calendar: buddhist)
       == "Sensei 2026-12-28.senseibackup")
+}
+
+/// In a file made elsewhere, a sequence and a session can have the same id.
+@Test func aSequenceAndASessionWithOneIdKeepTheirLinks() throws {
+  var content = sample
+  content.sessions.append(.init(id: id(8), day: schoolDay("2027-04-06"), isValidated: false, sequenceID: id(8)))
+  content.libraryUses = [
+    .init(id: id(70), itemID: id(36), sequenceID: id(8), sessionID: nil),
+    .init(id: id(71), itemID: id(36), sequenceID: nil, sessionID: id(8)),
+    .init(id: id(72), itemID: id(36), sequenceID: nil, sessionID: id(8)),
+  ]
+  let file = try decodeBackupFile(encoded(content))
+  #expect(file.content.libraryUses.map(\.id) == [id(70), id(71)])
+  #expect(file.duplicateCount == 1)
+}
+
+@Test func webAddressesHaveAHost() {
+  #expect(isWebAddress("https://example.com/video?v=1") && isWebAddress("HTTP://example.com"))
+  #expect(!isWebAddress("example.com") && !isWebAddress("") && !isWebAddress("ftp://example.com"))
 }

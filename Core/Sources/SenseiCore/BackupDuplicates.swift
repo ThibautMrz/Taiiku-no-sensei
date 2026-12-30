@@ -35,7 +35,7 @@ extension BackupContent {
         content.bookings = keepingOne(of: bookings, for: { [$0.sessionID, $0.itemID] }, isBetter)
         content.members = keepingOne(of: members, for: { [$0.sessionID, $0.studentID] }, isBetter)
         content.libraryUses = keepingOne(
-            of: libraryUses, for: { [$0.itemID, $0.sequenceID ?? $0.sessionID ?? $0.id] },
+            of: libraryUses, for: { [$0.itemID, $0.sequenceID, $0.sessionID] },
             { $0.id.uuidString < $1.id.uuidString })
         return content
     }
