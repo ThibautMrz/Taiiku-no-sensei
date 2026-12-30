@@ -1,0 +1,23 @@
+status: failure
+commit: 0d3fd49702014f7c0b74bc7548ff1d316f7fcea3 (ci/only-BackupTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52635268744
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+tests: unit tests and UI test class BackupTests only
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Shutdown) 
+    iPad Pro 13-inch (M5) (841ABD24-B6C9-421B-A1DA-AF75DFD7C874) (Shutdown) 
+
+Compiler and build errors:
+/Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/AppUITests/BackupTests.swift:352: error: -[SenseiUITests.BackupTests testARestoredYearCanBeChanged] : Failed to get matching snapshots: Timed out while evaluating UI query.
+/Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/AppUITests/UITestCase.swift:29: error: -[SenseiUITests.BackupTests testBackupWithLargeText] : Failed to terminate com.thibautmrz.sensei:7519: Failed to terminate com.thibautmrz.sensei:0
+
+== iPad ==
+result: Failed (287 passed, 2 failed, 0 skipped)
+FAILED SenseiUITests / testARestoredYearCanBeChanged(): Failed to get matching snapshots: Timed out while evaluating UI query.
+FAILED SenseiUITests / testBackupWithLargeText(): Failed to terminate com.thibautmrz.sensei:7519: Failed to terminate com.thibautmrz.sensei:0
+14 capture(s) from iPad
+
+== iPhone ==
+result: Passed (289 passed, 0 failed, 0 skipped)
+17 capture(s) from iPhone
