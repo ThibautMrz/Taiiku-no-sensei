@@ -18,6 +18,7 @@ struct SessionScheduleView: View {
     @State private var start: Int
     @State private var duration: Int
     @State private var place: String
+    @State private var movesNext = false
     @State private var refusal: String?
     @State private var saveFailed = false
 
@@ -76,6 +77,17 @@ struct SessionScheduleView: View {
                         .submitLabel(.done)
                         .accessibilityIdentifier("session-place")
                 }
+                if nextCount > 0 {
+                    Section {
+                        Toggle("Changer aussi les séances suivantes", isOn: $movesNext)
+                            .accessibilityIdentifier("move-next")
+                    } footer: {
+                        Text(
+                            "\(sessionCountText(nextCount)) du même jour et du même horaire. Les séances validées ou annulées ne changent pas."
+                        )
+                        .foregroundStyle(Theme.quietText.color)
+                    }
+                }
                 let warnings = self.warnings
                 if !warnings.isEmpty {
                     Section {
@@ -100,6 +112,10 @@ struct SessionScheduleView: View {
         }
         .refusalAlert($refusal)
         .storeErrorAlert(isPresented: $saveFailed)
+    }
+
+    private var nextCount: Int {
+        session.map { $0.isGone ? 0 : SenseiStore(context: context).next(after: $0).count } ?? 0
     }
 
     /// The breaks and the other lessons of the time picked.
@@ -135,7 +151,7 @@ struct SessionScheduleView: View {
         let store = SenseiStore(context: context)
         let saved = attemptSequenceChange(owner: sequence.owner, refusal: $refusal, failed: $saveFailed) {
             if let session {
-                try store.move(session, to: date, time: time, place: place)
+                try store.move(session, to: date, time: time, place: place, withNext: movesNext)
             } else {
                 try store.addSession(on: date, time: time, place: place, to: sequence)
             }

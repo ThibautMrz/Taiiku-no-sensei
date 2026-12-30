@@ -4,6 +4,7 @@ enum AppSection: CaseIterable {
     case home
     case planning
     case classes
+    case activities
     case more
 
     var title: String {
@@ -11,6 +12,7 @@ enum AppSection: CaseIterable {
         case .home: "Accueil"
         case .planning: "Planning"
         case .classes: "Classes"
+        case .activities: "Activités"
         case .more: "Plus"
         }
     }
@@ -20,6 +22,7 @@ enum AppSection: CaseIterable {
         case .home: "house"
         case .planning: "calendar"
         case .classes: "person.2"
+        case .activities: "figure.run"
         case .more: "ellipsis.circle"
         }
     }
@@ -29,6 +32,7 @@ enum AppSection: CaseIterable {
         case .home: "section-home"
         case .planning: "section-planning"
         case .classes: "section-classes"
+        case .activities: "section-activities"
         case .more: "section-more"
         }
     }

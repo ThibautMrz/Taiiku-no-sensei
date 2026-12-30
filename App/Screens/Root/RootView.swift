@@ -154,6 +154,9 @@ struct RootView: View {
             ClassTabsView(
                 selection: selection, today: today, restoreCount: restoreCount, markMemory: $markMemory
             ) { sheet = $0 }
+        case .activities:
+            SequenceListView(selection: selection, today: today) { sheet = $0 }
+                .id(restoreCount)
         case .more:
             MoreView { sheet = $0 }
                 .navigationTitle(section.title)

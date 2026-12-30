@@ -79,6 +79,23 @@ struct PlanningSnapshotTests {
         #expect(planning.breakName(on: session1.day) == nil)
     }
 
+    @Test func sequencesAreSortedByWhatIsLeft() throws {
+        func states(_ month: Int, _ day: Int) throws -> [SequenceListSnapshot.State] {
+            SequenceListSnapshot(
+                classes: [classe, other], groups: [], today: store.day(try database.day(month, day))
+            ).items.map(\.state)
+        }
+        #expect(try states(9, 6) == [.coming, .coming])
+        // "1re 2" had its only session on the 7th.
+        #expect(try states(9, 7) == [.current, .current])
+        #expect(try states(9, 14) == [.finished, .current])
+        #expect(try states(9, 15) == [.finished, .finished])
+        let item = SequenceListSnapshot(
+            classes: [classe], groups: [], today: store.day(try database.day(9, 10))).items.first
+        #expect(item?.title == "Badminton · 2de 4" && item?.doneCount == 1 && item?.progress == 0.5)
+        #expect(item?.days == "7 – 14 septembre 2026")
+    }
+
     @Test func thePickedDayHoldsUntilTomorrow() throws {
         let selection = AppSelection()
         let today = session1.day

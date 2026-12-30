@@ -121,6 +121,13 @@ enum PlanningMode: CaseIterable {
         planningChoice.flatMap { $0.madeOn == today ? $0.day : nil } ?? today
     }
 
+    /// Opens the preparation of a session, from anywhere.
+    func openPlan(_ id: UUID, day: SchoolDay, today: SchoolDay) {
+        pickPlanningDay(day, today: today)
+        plannedSessionID = id
+        section = .planning
+    }
+
     func pickPlanningDay(_ day: SchoolDay, today: SchoolDay) {
         planningChoice = (day, today)
     }

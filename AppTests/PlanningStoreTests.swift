@@ -60,6 +60,29 @@ struct PlanningStoreTests {
         #expect(!context.hasChanges)
     }
 
+    @Test func theNextSessionsFollowWhenAsked() throws {
+        let session3 = try store.addSession(on: database.day(9, 21), to: badminton)
+        let session4 = try store.addSession(on: database.day(9, 28), to: badminton)
+        let friday = try store.addSession(on: database.day(9, 25), to: badminton)
+        try store.setCancelled(true, for: session3)
+        #expect(store.next(after: session1).map(\.id) == [session2.id, session4.id])
+
+        try store.move(session1, to: database.day(9, 8), time: morning, place: "Stade", withNext: true)
+
+        #expect([session1, session2, session3, session4, friday].map(\.day) == [
+            try day(9, 8), try day(9, 15), try day(9, 21), try day(9, 29), try day(9, 25),
+        ])
+        #expect(session4.time == morning && session4.place == "Stade")
+        #expect(session3.time == nil && friday.time == nil)
+        #expect(badminton.startDay == (try day(9, 8)))
+
+        #expect(throws: SaveFailure.self) {
+            try failingStore.move(session1, to: database.day(9, 7), time: nil, place: "", withNext: true)
+        }
+        #expect(session2.day == (try day(9, 15)) && session2.time == morning)
+        #expect(!context.hasChanges)
+    }
+
     @Test func aCancelledSessionCountsNowhere() throws {
         try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: session1)
         #expect(store.needsValidation(session1, today: try database.day(9, 10)))

@@ -8,6 +8,13 @@ struct Lesson: Equatable {
     /// Nil until the hours are known.
     var time: LessonTime?
     var place = ""
+
+    /// On the same day, unless their hours tell them apart.
+    func isSameMoment(as other: Lesson) -> Bool {
+        guard day == other.day else { return false }
+        guard let time, let otherTime = other.time else { return true }
+        return time.overlaps(otherTime)
+    }
 }
 
 extension ClassSession {

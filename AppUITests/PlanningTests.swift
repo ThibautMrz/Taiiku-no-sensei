@@ -95,6 +95,16 @@ final class PlanningTests: UITestCase {
         capture("creneaux")
     }
 
+    func testTheSequences() {
+        let app = openPlanning()
+        let tab = app.tabBars.buttons["Activités"]
+        if tab.exists { tab.tap() } else { tap(element("section-activities", in: app)) }
+        XCTAssertTrue(app.buttons["edit-sequence-Musculation · 1re 3"].waitForExistence(timeout: 10))
+        capture("sequences")
+        tap(app.buttons["sequences-coming"])
+        XCTAssertTrue(element("no-sequence", in: app).waitForExistence(timeout: 10))
+    }
+
     func testWithVeryLargeText() {
         let app = launch(
             "-demo-planning", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
