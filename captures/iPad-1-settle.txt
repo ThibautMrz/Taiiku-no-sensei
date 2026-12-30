@@ -1,0 +1,133 @@
+cpus=4 memory=14G
+18:18:35 load={ 18.28 66.13 39.89 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+
+18:23:17 load={ 859.18 424.57 198.18 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+18:23:17 load={ 859.18 424.57 198.18 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    diagnosticd      41.8 34M-  
+    FitnessIntellige 34.6 5476K-
+    NewsToday2       23.7 29M+  
+    diagnosticd      20.8 760K  
+    CalendarWidgetEx 16.4 16M-  
+    amsengagementd   16.2 28M+  
+18:23:36 load={ 755.08 428.81 204.96 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    diagnosticd      38.0 34M- 
+    FitnessIntellige 37.0 5476K
+    NewsTag          25.5 21M+ 
+    diagnosticd      18.8 772K+
+    healthd          17.4 15M- 
+    kernel_task      14.1 216K-
+18:23:54 load={ 607.14 412.00 202.87 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    17% free
+    iconservicesagen 31.6 10M+  
+    secinitd         21.0 7680K+
+    kernel_task      18.2 252K  
+    diagnosticd      16.4 33M-  
+    diskimagesiod    16.1 49M   
+    SimMetalHost     14.2 259M+ 
+18:24:11 load={ 443.09 387.18 198.82 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    diagnosticd      37.8 31M- 
+    amsengagementd   26.7 29M+ 
+    diagnosticd      18.0 760K 
+    searchd          15.6 17M- 
+    STExtractionServ 12.1 14M+ 
+    kernel_task      11.7 80K- 
+18:24:28 load={ 352.51 369.87 195.93 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    2% free
+    diagnosticd      29.3 31M+  
+    STExtractionServ 24.0 6048K+
+    amsengagementd   20.2 30M+  
+    CalendarWidgetEx 16.2 19M-  
+    kernel_task      15.5 152K- 
+    searchd          14.7 21M+  
+18:24:46 load={ 278.70 352.71 192.85 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    9% free
+    amsengagementd   48.4 31M+  
+    softwareupdated  45.6 17M-  
+    diagnosticd      34.5 31M   
+    healthappd       18.7 24M+  
+    mobileassetd     17.0 14M-  
+    assetsubscriptio 16.3 6976K+
+18:25:02 load={ 202.46 330.51 188.60 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    6% free
+    nsurlsessiond    90.0 18M+ 
+    amsengagementd   87.9 19M- 
+    diagnosticd      64.8 31M  
+    trustd           37.2 19M- 
+    diagnosticd      32.2 760K 
+    kernel_task      10.3 144K 
+18:25:18 load={ 159.31 314.70 185.44 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    80% free
+    amsengagementd   11.0 21M+  
+    diagnosticd      7.9  31M   
+    spindump         6.5  9936K-
+    top              6.0  3428K+
+    kernel_task      4.7  156K  
+    swcd             4.6  5428K+
+18:25:34 load={ 124.46 299.38 182.23 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    25% free
+    ReportCrash      58.7 9808K+
+    bird             50.7 1748K-
+    accountsd        21.0 2240K-
+    storagekitd      19.7 2576K+
+    diskarbitrationd 10.6 1108K 
+    top              7.6  3392K+
+18:25:50 load={ 97.47 284.84 179.10 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    48% free
+    triald           19.6 2048K-
+    kernel_task      19.0 172K- 
+    nsurlsessiond    12.2 2404K+
+    logd             9.3  9488K+
+    dasd             9.1  3484K+
+    top              8.1  3384K+
+18:26:07 load={ 71.44 266.78 175.07 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    33% free
+    duetexpertd      28.1 7564K+
+    kernel_task      26.3 240K- 
+    STExtractionServ 24.9 11M   
+    logd             19.4 9404K-
+    provjobd18426803 13.8 13M+  
+    top              10.5 3428K+
+18:26:24 load={ 57.08 254.02 172.12 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    55% free
+    STExtractionServ 40.2 11M   
+    kernel_task      30.7 348K+ 
+    mds              13.8 17M   
+    provjobd18426803 13.2 13M+  
+    top              9.4  3496K+
+    fseventsd        7.0  1792K-
+18:26:40 load={ 44.80 241.66 169.14 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    44% free
+    STExtractionServ 30.3 13M   
+    kernel_task      21.0 400K+ 
+    top              13.4 3468K+
+    ecosystemanalyti 11.6 5892K-
+    provjobd18426803 11.2 13M+  
+    mds              9.9  17M+  
+18:26:57 load={ 32.86 226.19 165.28 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    28% free
+    mobileassetd     38.4 3284K+
+    top              20.7 3404K+
+    fseventsd        15.9 1800K-
+    kernel_task      15.6 1180K+
+    storagekitd      14.4 2580K-
+    STExtractionServ 13.0 13M-  
+18:27:14 load={ 26.46 215.30 162.46 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    95% free
+    top              6.9  3416K+
+    SpringBoard      1.3  77M-  
+    kernel_task      0.9  344K+ 
+    Runner.Listener  0.9  35M+  
+    Runner.Worker    0.6  49M+  
+    provjobd18426803 0.6  14M   
+18:27:30 load={ 21.77 205.02 159.71 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    84% free
+    spotlightknowled 9.9  8828K+
+    top              8.5  3392K+
+    searchd          7.9  17M+  
+    diagnosticd      6.0  31M   
+    kernel_task      2.9  340K+ 
+    diagnosticd      2.7  760K  
+ready after 269 seconds
