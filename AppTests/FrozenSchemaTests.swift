@@ -67,13 +67,13 @@ struct FrozenSchemaTests {
 
     @Test func version2NeverChanges() {
         let now = Schema(versionedSchema: SenseiSchemaV2.self).entities.map { entity in
-        let attributes = entity.attributes.map { attribute in
+            let attributes = entity.attributes.map { attribute in
                 let type = String(describing: attribute.valueType)
                     .replacingOccurrences(of: "Optional<", with: "").replacingOccurrences(of: ">", with: "")
                 return "\(attribute.name): \(type)\(attribute.isOptional ? "?" : "")"
             }
-        let relationships = entity.relationships.map { "\($0.name) -> \($0.destination)" }
-        return "\(entity.name): " + (attributes + relationships).sorted().joined(separator: ", ")
+            let relationships = entity.relationships.map { "\($0.name) -> \($0.destination)" }
+            return "\(entity.name): " + (attributes + relationships).sorted().joined(separator: ", ")
         }
         let frozen = Self.version2.split(separator: "\n").map(String.init)
         for (expected, found) in zip(frozen, now.sorted()) { #expect(found == expected) }
