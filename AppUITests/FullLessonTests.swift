@@ -221,15 +221,6 @@ final class FullLessonTests: UITestCase {
         }
     }
 
-    private func leave(_ app: XCUIApplication) {
-        XCUIDevice.shared.press(.home)
-        // A slow simulator once took more than 10 seconds to tell it. The state changes
-        // only while something waits for it, never during a plain sleep.
-        var hasLeft: Bool { [.runningBackground, .runningBackgroundSuspended].contains(app.state) }
-        for _ in 0..<15 where !hasLeft { _ = app.wait(for: .runningBackground, timeout: 2) }
-        XCTAssertTrue(hasLeft, "app state: \(app.state.rawValue)")
-    }
-
     private func closeCard(in app: XCUIApplication) {
         tap(app.buttons["close-card"])
         XCTAssertTrue(app.buttons["close-card"].waitForNonExistence(timeout: 10))
