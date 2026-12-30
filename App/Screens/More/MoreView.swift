@@ -26,6 +26,10 @@ struct MoreView: View {
                     colors: Theme.exempt, id: "more-equipment"
                 ) { open(.equipment) }
                 row(
+                    "Référentiels", detail: "Critères et barèmes", image: "list.bullet.clipboard",
+                    colors: Theme.present, id: "more-frameworks"
+                ) { open(.frameworks) }
+                row(
                     "Archives", detail: "Classes, groupes et élèves", image: "tray.full",
                     colors: Theme.forgottenKit, id: "more-archives"
                 ) { open(.archives) }

@@ -194,6 +194,8 @@ struct RootView: View {
         case .prepareSession(let session): SessionPreparationView(session: session)
         case .sessionEquipment(let session): SessionEquipmentView(session: session)
         case .report(let session): SessionReportView(session: session)
+        case .assessment(let sequence): AssessmentSheet { SequenceAssessmentView(sequence: sequence) }
+        case .frameworks: AssessmentSheet { FrameworkListView() }
         case .timetable: TimetableView(today: today)
         case .equipment: EquipmentView()
         case .archives: ArchivesView()

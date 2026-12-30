@@ -185,6 +185,10 @@ struct SequenceHeaderView: View {
             }
         }
         Section {
+            Button("Évaluer", systemImage: "chart.bar") {
+                pick(shown.id)
+                open(.assessment(shown))
+            }
             Button("Nouvelle séquence", systemImage: "plus") { open(.newSequence(owner)) }
             Button("Modifier la séquence", systemImage: "pencil") {
                 // Kept on screen, even if new dates make another one current.

@@ -13,11 +13,13 @@ struct FieldView: View {
     private enum Sheet: Identifiable {
         case teams(ClassSession)
         case report(ClassSession)
+        case assessment(TeachingSequence)
 
         var id: String {
             switch self {
             case .teams: "teams"
             case .report: "report"
+            case .assessment: "assessment"
             }
         }
     }
@@ -60,6 +62,7 @@ struct FieldView: View {
             switch sheet {
             case .teams(let session): TeamsView(session: session)
             case .report(let session): SessionReportView(session: session)
+            case .assessment(let sequence): AssessmentSheet { SequenceAssessmentView(sequence: sequence) }
             }
         }
         .alert("Terminer la séance ?", isPresented: $isConfirmingEnd) {
@@ -218,15 +221,16 @@ struct FieldView: View {
     private func shortcuts(
         _ session: ClassSession, _ sequence: TeachingSequence, _ owner: SequenceOwner
     ) -> some View {
-        HStack(spacing: 12) {
+        // Four on a line, or two on a phone.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
             shortcut("Suivi", "checklist", Theme.present, "field-board") {
                 selection.openSession(session.id, of: sequence.id, ownerID: owner.id, today: today)
                 dismiss()
             }
             shortcut("Équipes", "person.3", Theme.exempt, "field-teams") { sheet = .teams(session) }
             shortcut("Observations", "square.and.pencil", Theme.link, "field-report") { sheet = .report(session) }
+            shortcut("Évaluer", "chart.bar", Theme.forgottenKit, "field-assessment") { sheet = .assessment(sequence) }
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func shortcut(
