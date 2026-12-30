@@ -13,6 +13,7 @@ struct HomeSnapshot: Equatable, Sendable {
         let isGroup: Bool
         /// Place in the sequence, from 1.
         let number: Int
+        let activity: String
         /// "Volley-ball · Séance 3/6"
         let place: String
         /// "mar. 8 déc."
@@ -99,6 +100,12 @@ struct HomeSnapshot: Equatable, Sendable {
     func day(picked: Date?) -> Day? {
         days.first { $0.id == picked } ?? days.first { $0.isToday }
     }
+
+    /// The activity of the banner: that of the first session of the day shown, else
+    /// of the first one to validate, else volleyball.
+    func bannerActivity(on day: Day?) -> String {
+        (day?.sessions.first ?? late.first)?.activity ?? "Volley-ball"
+    }
 }
 
 /// A session in its sequence, before its texts are written.
@@ -119,6 +126,7 @@ extension HomeSnapshot.Session {
         ownerName = place.owner.name
         isGroup = if case .group = place.owner { true } else { false }
         number = place.number
+        activity = place.sequence.activity
         self.place = sessionPlaceText(
             activity: place.sequence.activity, number: place.number, count: place.count)
         day = shortDayText(place.session.date, today: today, calendar: calendar)

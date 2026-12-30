@@ -31,9 +31,14 @@ struct SenseiApp: App {
         }
     }
 
+    @ViewBuilder
     private var rootView: some View {
         #if DEBUG
-        RootView().demoWindow(for: ProcessInfo.processInfo.arguments)
+        if ProcessInfo.processInfo.arguments.contains("-demo-banners") {
+            DemoBannersView()
+        } else {
+            RootView().demoWindow(for: ProcessInfo.processInfo.arguments)
+        }
         #else
         RootView()
         #endif

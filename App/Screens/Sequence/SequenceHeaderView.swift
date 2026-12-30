@@ -15,6 +15,7 @@ struct SequenceHeaderView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
@@ -30,6 +31,12 @@ struct SequenceHeaderView: View {
         sizeClass == .compact && !typeSize.isAccessibilitySize
     }
 
+    /// Room for the photo, on iPad only.
+    private var bannerHeight: CGFloat? {
+        let isWide = sizeClass == .regular && verticalSizeClass == .regular
+        return shown != nil && isWide && !typeSize.isAccessibilitySize ? 80 : nil
+    }
+
     var body: some View {
         // With large text, the button goes under the texts.
         let layout =
@@ -39,8 +46,10 @@ struct SequenceHeaderView: View {
         layout {
             if let shown {
                 summary(of: shown)
+                    .bannerText()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 menu(shown: shown, others: sequences.filter { $0.id != shown.id })
+                    .bannerControl(isBesideText: !typeSize.isAccessibilitySize)
             } else {
                 Text("Aucune séquence")
                     .foregroundStyle(Theme.quietText.color)
@@ -60,8 +69,12 @@ struct SequenceHeaderView: View {
                 .accessibilityIdentifier("new-sequence")
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, isLow ? 3 : 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, isLow ? 1 : 6)
+        .frame(minHeight: bannerHeight)
+        .bannerBackground(shown?.activity, cornerRadius: Theme.cardRadius)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
         .alert(
             "Supprimer la séquence et son suivi ?", isPresented: $isConfirmingDeletion,
             presenting: deletion
@@ -99,7 +112,6 @@ struct SequenceHeaderView: View {
             }
             Text(dates(of: sequence))
                 .font(isLow ? .footnote : .subheadline)
-                .foregroundStyle(Theme.quietText.color)
                 .lineLimit(isLow ? 1 : nil)
                 .minimumScaleFactor(isLow ? 0.8 : 1)
                 .accessibilityIdentifier("sequence-dates")
@@ -149,11 +161,15 @@ struct SequenceHeaderView: View {
             Menu {
                 actions(shown: shown, others: others)
             } label: {
-                label.frame(minHeight: 30)
+                // Filled: it reads on any photo.
+                label
+                    .foregroundStyle(Theme.link.text.color)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 48)
+                    .background(Theme.link.tint.color, in: Capsule())
+                    .contentShape(Capsule())
             }
-            .buttonStyle(.bordered)
-            .tint(Theme.link.text.color)
-            .controlSize(.large)
             .accessibilityIdentifier("sequence-menu")
         }
     }

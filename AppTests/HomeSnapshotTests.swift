@@ -79,6 +79,21 @@ struct HomeSnapshotTests {
         #expect(!session.isGroup && !session.isLate && !session.isValidated)
     }
 
+    /// The day shown first, then what is late, then volleyball.
+    @Test func theBannerIsThatOfASessionShown() throws {
+        #expect(try snapshot().bannerActivity(on: nil) == "Volley-ball")
+        let classe = classWithAStudent("2de 4")
+        _ = try database.sequence(
+            "", activity: "Danse", owner: .schoolClass(classe), dates: [database.day(9, 18)])
+        _ = try database.sequence(
+            "", activity: "Ultimate", owner: .schoolClass(classe), dates: [database.day(9, 22)])
+        let home = try snapshot()
+
+        #expect(home.bannerActivity(on: home.days[0]) == "Danse")
+        #expect(home.bannerActivity(on: home.days[1]) == "Ultimate")
+        #expect(sportBanner(for: home.bannerActivity(on: home.days[1])) == nil)
+    }
+
     @Test func aGroupHasItsSessionsToo() throws {
         let classe = database.schoolClass("2de 4")
         let group = database.group("Escalade", students: [database.student("Élève A", in: classe)])

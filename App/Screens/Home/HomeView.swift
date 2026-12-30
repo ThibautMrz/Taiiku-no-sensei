@@ -33,7 +33,9 @@ struct HomeView: View {
             classes: classes, groups: groups, store: SenseiStore(context: context), today: today)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HomeBanner()
+                HomeBanner(
+                    activity: home.bannerActivity(
+                        on: home.day(picked: selection.homeDay(on: today, calendar: .current))))
                 BackupReminderLine(today: today, hasData: home.hasData, isCard: true) { open(.backup) }
                 tiles
                 if home.hasOwner {

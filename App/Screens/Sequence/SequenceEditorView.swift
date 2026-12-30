@@ -15,6 +15,7 @@ struct SequenceEditorView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @FocusState private var isActivityFocused: Bool
     @State private var activity: String
     @State private var title: String
@@ -40,6 +41,7 @@ struct SequenceEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if verticalSizeClass != .compact { banner }
                 Section {
                     TextField("Activité", text: $activity)
                         .focused($isActivityFocused)
@@ -56,6 +58,9 @@ struct SequenceEditorView: View {
                 case .edit(let sequence): datesLink(sequence)
                 }
             }
+            // The room of the banner comes from the margins: the fields stay where they were.
+            .contentMargins(.top, 8, for: .scrollContent)
+            .listSectionSpacing(.compact)
             .navigationTitle(isNew ? "Nouvelle séquence" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -72,6 +77,18 @@ struct SequenceEditorView: View {
         }
         .refusalAlert($refusal)
         .storeErrorAlert(isPresented: $saveFailed)
+    }
+
+    /// Follows the activity while it is typed. It scrolls with the fields, and a
+    /// phone on its side has no room for it above the keyboard.
+    private var banner: some View {
+        Section {
+            Color.clear
+                .frame(height: 72)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(SportBannerBackground(activity: activity))
+                .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder

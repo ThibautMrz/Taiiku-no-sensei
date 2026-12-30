@@ -32,13 +32,16 @@ enum Theme {
     /// Under black letters.
     static let kitButton = ThemeColor(light: 0xFF9500, dark: 0xFF9F0A)
 
-    /// Under white letters, from top to bottom. The picture is the same in dark mode.
+    /// Under white letters, from top to bottom. The banners are the same in dark mode.
     static let banner = [
         ThemeColor(light: 0x16233F, dark: 0x16233F), ThemeColor(light: 0x2F4C7D, dark: 0x2F4C7D),
     ]
     static let bannerFloor = [
-        ThemeColor(light: 0x7A4A1E, dark: 0x7A4A1E), ThemeColor(light: 0x5C3614, dark: 0x5C3614),
+        ThemeColor(light: 0x24406E, dark: 0x24406E), ThemeColor(light: 0x16233F, dark: 0x16233F),
     ]
+    /// How much of the navy, the first of `banner`, covers a photo under white
+    /// letters. They read even where the photo is white.
+    static let bannerShade = 0.72
 
     static let margin: CGFloat = 16
     static let cardRadius: CGFloat = 16

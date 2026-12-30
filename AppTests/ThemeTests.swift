@@ -70,6 +70,18 @@ struct ThemeTests {
         }
     }
 
+    /// A white photo is the worst there can be, whatever the crop and the text size.
+    @Test func whiteReadsOnAnyPhotoUnderTheShade() {
+        let navy = Theme.banner[0]
+        #expect(navy.light == navy.dark)
+        var mixed: UInt32 = 0
+        for shift: UInt32 in [16, 8, 0] {
+            let part = Double(navy.light >> shift & 0xFF) * Theme.bannerShade + 255 * (1 - Theme.bannerShade)
+            mixed |= UInt32(part.rounded()) << shift
+        }
+        #expect(contrast(0xFFFFFF, mixed) >= minimum)
+    }
+
     @Test func everyColourHasItsDarkVersion() {
         for state in [Theme.present, Theme.absent, Theme.forgottenKit, Theme.exempt, Theme.link] {
             #expect(state.text.light != state.text.dark)
