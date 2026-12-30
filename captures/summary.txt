@@ -1,0 +1,27 @@
+status: success
+commit: 2734d4b43c2d9dd9c09b9750bfb457842a932622 (ci/claude/ipad-FieldTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52840984808
+tests: unit tests and UI test class FieldTests only, on the iPad only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2026-12-31 08:19:01 +1100
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 342 | 0 | 0 | 17.24 | 14.61 | 2 |
+| FieldTests | iPad | Passed | 2 | 0 | 0 | 13.92 | 19.00 | 4 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 3168 ms
+FULL YEAR read for an export (main thread): 1303 ms
+FULL YEAR encode, encrypt and check: 448 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 184 ms
+FULL YEAR trial in memory: 4403 ms
+FULL YEAR restore over a full year (main thread): 7104 ms
+FULL YEAR board of a sequence (main thread): 152 ms
+FULL YEAR delete a session (main thread): 791 ms
+FULL YEAR delete a class (main thread): 1442 ms
