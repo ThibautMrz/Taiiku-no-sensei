@@ -46,6 +46,8 @@ La direction visuelle vient de la [planche de référence](../../design/v2/00-re
 - iPhone et iPad étroit : des onglets en bas. iPad large : une barre latérale, le contenu et un inspecteur repliable.
 - Une section apparaît seulement quand elle fonctionne. Au lot B : Accueil, Classes, Plus.
 - L’accueil montre les séances du jour, les séances à valider et le rappel de sauvegarde. Le suivi s’ouvre en deux actions au plus.
+- Une photo illustre l’activité : sur l’accueil, au-dessus du suivi et dans la feuille d’une séquence. L’appli la choisit d’après le nom de l’activité. Il y a 14 photos ([liste](../../design/v2/bannieres-sportives.md)). Une activité inconnue a un dessin de gymnase, bleu et sans ballon.
+- Le texte des bannières est blanc, en clair et en sombre. Un voile bleu couvre la photo sous le texte. VoiceOver ignore les photos.
 - Vert : présent. Rose : absent. Orange : oubli. Violet : dispensé. Une lettre ou un mot accompagne toujours la couleur.
 
 L’écran principal est conçu pour l’iPad à l’horizontale. L’appli a les mêmes fonctions sur iPhone, avec des écrans plus étroits. La langue est le français.

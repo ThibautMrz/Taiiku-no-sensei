@@ -431,7 +431,7 @@ Source : [plan de reprise v2](../../design/v2/Plan-Taiiku-v2.md). Images : [plan
 2. Le chiffrement utilise CryptoKit, la bibliothèque d’Apple. L’appli n’ajoute donc aucune bibliothèque externe.
 3. Seuls les onglets qui fonctionnent sont visibles : Accueil, Classes, Plus. Planning et Activités arrivent avec le lot C.
 4. L’accueil ne montre que des fonctions actives. Il n’a pas six tuiles tant que les lots C à F ne sont pas livrés.
-5. Aucune photo libre de droits n’est fournie. La bannière est donc un dessin fait dans l’appli.
+5. Aucune photo libre de droits n’est fournie. La bannière est donc un dessin fait dans l’appli. La tâche 18 la remplace par des photos.
 6. Les deux boutons « Absent » et « Oubli » restent dans le tableau. L’inspecteur s’ajoute à eux.
 7. Les tests des tâches 1 à 9 restent. Un test ne change que si son chemin d’accès change.
 
@@ -603,6 +603,27 @@ Sortie A : restaurer une année fictive sur une base vide, modifier une séance,
 | 24 | Chaque homonyme a son choix, « Ajouter » ou « Ignorer ». | L’appli ne fusionne jamais deux élèves. |
 
 La tâche 10 reste en attente. Elle demande l’accord de Thibaut et un compte Apple.
+
+## Task 18: bannières sportives
+
+**Fichiers :** `Core/Sources/SenseiCore/SportBanner.swift` et ses tests, `App/Screens/SportBannerBackground.swift`, `HomeBanner.swift`, `SequenceHeaderView.swift`, `SequenceEditorView.swift`, `AppUITests/BannerTests.swift`.
+
+**Repères :** [bannieres-sportives.md](../../design/v2/bannieres-sportives.md).
+
+```swift
+public func sportBanner(for activity: String) -> SportBanner?
+```
+
+- L’appli compare des mots entiers. « CO » donne la course d’orientation, « Cours » ne donne rien. Le champ de l’activité reste libre.
+- L’accueil montre l’activité de la première séance du jour choisi, sinon celle de la première séance à valider, sinon le volley-ball.
+- Le sujet de la photo reste à droite. Dans une bannière très large, la photo se fond dans le bleu.
+- Sur iPhone, la bande du suivi garde sa hauteur.
+
+- [x] Écrire les tests du choix de la bannière, puis le code.
+- [x] Mettre les photos sur l’accueil, au-dessus du suivi et dans la feuille d’une séquence.
+- [x] Calculer le contraste du texte. Il est d’au moins 6 pour 1, même sur une photo blanche.
+- [ ] Vérifier les captures sur iPad et iPhone, dans les deux sens, en clair et en sombre.
+- [ ] Lancer les tests, puis valider : `feat: bannières sportives selon l’activité`.
 
 ## Feuille de route
 

@@ -58,7 +58,7 @@ struct SequenceEditorView: View {
                 case .edit(let sequence): datesLink(sequence)
                 }
             }
-            // The room of the banner comes from the margins: the fields stay where they were.
+            // Smaller margins give back most of the room that the banner takes.
             .contentMargins(.top, 8, for: .scrollContent)
             .listSectionSpacing(.compact)
             .navigationTitle(isNew ? "Nouvelle séquence" : "Modifier")
