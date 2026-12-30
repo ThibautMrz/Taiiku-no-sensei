@@ -171,9 +171,13 @@ Crapaud livre ces vues. Claude les branche dans la navigation. Les noms sont fix
 | `FrameworkListView()` | aucune | Plus › Référentiels |
 | `SequenceAssessmentView(sequence: TeachingSequence)` | une séquence | Menu « Séquence » du tableau |
 | `StudentProgressView(student: Student)` | un élève | Fiche de l’élève |
+| `LibraryView()` | aucune | Plus › Bibliothèque |
+| `LibraryLinksView(sequence: TeachingSequence)` | une séquence | Menu « Séquence » du tableau |
+| `LibraryLinksView(session: ClassSession)` | une séance | Préparation de la séance |
 
 - Une vue lit le `modelContext` de l’environnement. Elle crée `SenseiStore(context:)` au moment d’enregistrer, comme `ExemptionEditorView`.
-- Elle ne crée pas sa propre `NavigationStack`, sauf dans une feuille.
+- Elle ne crée pas sa propre `NavigationStack`, sauf dans une feuille. `ClosableSheet` ajoute la navigation et le bouton « Fermer ».
+- `SenseiApp` appelle `cleanLibraryAtLaunch(context:)` au lancement. Cette fonction supprime les fichiers sans fiche.
 - Elle prend le jour dans `AppClock.now`, jamais dans `Date.now`. Les tests fixent ce jour.
 - Une section apparaît seulement quand elle fonctionne.
 
