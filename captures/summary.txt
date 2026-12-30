@@ -1,0 +1,29 @@
+status: failure
+commit: 158244c19dc7a89b7f7bcbc2c554816b2513327b (ci/only-BoardTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52717907892
+tests: unit tests and UI test class BoardTests only
+plan: success, build: success, test jobs: abandoned
+clock of part-iPhone-1: 2026-12-30 08:15:11 -0100
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | NOT RUN |  |  |  |  |  |  |
+| unit | iPhone | Passed | 281 | 0 | 0 | 5.42 | 16.68 | 1 |
+| BoardTests | iPad | NOT RUN |  |  |  |  |  |  |
+| BoardTests | iPhone | Passed | 23 | 0 | 0 | 16.68 | 3.02 | 8 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 920 ms
+FULL YEAR read for an export (main thread): 364 ms
+FULL YEAR encode, encrypt and check: 137 ms
+FULL YEAR file: 2701655 bytes
+FULL YEAR open the file: 44 ms
+FULL YEAR trial in memory: 1357 ms
+FULL YEAR restore over a full year (main thread): 2369 ms
+FULL YEAR board of a sequence (main thread): 41 ms
+FULL YEAR delete a session (main thread): 239 ms
+FULL YEAR delete a class (main thread): 409 ms
