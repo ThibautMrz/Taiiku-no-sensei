@@ -157,9 +157,13 @@ extension SenseiStore {
 
     // MARK: Preparation
 
-    /// The phases of the session become these, in this order.
+    /// The phases of the session become these, in this order. The timer stays on its
+    /// phase, which cannot be deleted while it is under way.
     func prepare(_ session: ClassSession, objective: String, notes: String, phases drafts: [PhaseDraft]) throws {
+        let oldClock = session.clock
+        let newClock = try clock(of: session, after: drafts)
         let oldTexts = (objective: session.objective, notes: session.notes)
+        session.clock = newClock
         session.objective = objective.trimmed
         session.notes = notes.trimmed
         let old = session.phases ?? []
@@ -180,12 +184,23 @@ extension SenseiStore {
             context.delete(phase)
         }
         try save {
+            session.clock = oldClock
             session.objective = oldTexts.objective
             session.notes = oldTexts.notes
             added.forEach { $0.session = nil }
             removed.forEach { $0.session = session }
             for (position, draft) in oldDrafts.enumerated() { byID[draft.id]?.write(draft, position: position) }
         }
+    }
+
+    /// The clock counts the phases by their place, which the drafts can change.
+    private func clock(of session: ClassSession, after drafts: [PhaseDraft]) throws -> FieldClock? {
+        let phases = session.phaseDrafts
+        guard let clock = session.clock, phases.indices.contains(clock.phase) else { return session.clock }
+        guard let place = drafts.firstIndex(where: { $0.id == phases[clock.phase].id }) else {
+            throw StoreError.phaseUnderWay
+        }
+        return clock.moved(to: place)
     }
 
     private func insertPhase(_ draft: PhaseDraft, position: Int, in session: ClassSession) -> SessionPhase {
@@ -214,6 +229,7 @@ extension SenseiStore {
         case .group(let group): sequence.group = group
         }
         var bookings: [EquipmentBooking] = []
+        var uses = insertUses(copying: source.libraryUses) { $0.sequence = sequence }
         for (model, lesson) in zip(models, lessons) {
             let session = insertSession(lesson, in: sequence)
             session.objective = model.objective
@@ -223,6 +239,7 @@ extension SenseiStore {
                 draft.id = UUID()
                 _ = insertPhase(draft, position: position, in: session)
             }
+            uses += insertUses(copying: model.libraryUses) { $0.session = session }
             for booking in model.bookings ?? [] {
                 guard let item = booking.item, !item.isArchived else { continue }
                 bookings.append(insertBooking(of: item, quantity: booking.quantity, in: session))
@@ -233,8 +250,21 @@ extension SenseiStore {
             sequence.group = nil
             sequence.framework = nil
             bookings.forEach { $0.item = nil }
+            uses.forEach { $0.item = nil }
         }
         return sequence
+    }
+
+    /// The same items for another sequence or session. The files are not copied.
+    private func insertUses(copying old: [LibraryUse]?, _ link: (LibraryUse) -> Void) -> [LibraryUse] {
+        (old ?? []).compactMap { model in
+            guard let item = model.item else { return nil }
+            let use = LibraryUse()
+            context.insert(use)
+            use.item = item
+            link(use)
+            return use
+        }
     }
 
     // MARK: Equipment

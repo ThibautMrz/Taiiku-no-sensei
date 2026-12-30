@@ -33,7 +33,8 @@ private let sample = BackupContent(
     .init(id: id(9), day: schoolDay("2026-12-01"), isValidated: true, sequenceID: id(7)),
     .init(
       id: id(10), day: schoolDay("2027-03-30"), isValidated: false, sequenceID: id(8), startMinute: 840, durationMinutes: 115,
-      place: "Gymnase A", isCancelled: true, objective: "Attaquer", notes: "Apporter le filet"),
+      place: "Gymnase A", isCancelled: true, objective: "Attaquer", notes: "Apporter le filet",
+      report: SessionReport(outcome: .progressing, observations: "Bien", followUp: "Le service", isTidy: true)),
   ],
   attendances: [
     .init(id: id(11), status: .absent, forgotKit: false, isManual: true, studentID: id(5), sessionID: id(9)),
@@ -89,7 +90,24 @@ private let sample = BackupContent(
     .init(id: id(30), title: "Matchs", details: "3 contre 3", durationMinutes: 40, position: 1, sessionID: id(10)),
   ],
   equipment: [.init(id: id(31), name: "Ballons", quantity: 12, isArchived: false)],
-  bookings: [.init(id: id(32), quantity: 6, isReady: true, sessionID: id(10), itemID: id(31))])
+  bookings: [.init(id: id(32), quantity: 6, isReady: true, sessionID: id(10), itemID: id(31))],
+  teams: [.init(id: id(33), name: "Bleue", position: 0, sessionID: id(10))],
+  members: [
+    .init(id: id(34), role: "", isPlacedByHand: true, studentID: id(5), sessionID: id(10), teamID: id(33)),
+    .init(id: id(35), role: "Arbitre", isPlacedByHand: false, studentID: id(6), sessionID: id(10), teamID: nil),
+  ],
+  library: [
+    .init(
+      id: id(36), title: "Ateliers", activity: "Volley", kind: .word, link: "",
+      fileHash: String(repeating: "0a", count: 32), fileName: "Ateliers.docx", byteCount: 180_000, isArchived: false),
+    .init(
+      id: id(37), title: "La manchette", activity: "Volley", kind: .link, link: "https://example.com/video",
+      fileHash: "", fileName: "", byteCount: 0, isArchived: true),
+  ],
+  libraryUses: [
+    .init(id: id(38), itemID: id(36), sequenceID: nil, sessionID: id(10)),
+    .init(id: id(39), itemID: id(37), sequenceID: id(8), sessionID: nil),
+  ])
 
 private let createdAt = day("2026-12-28")
 
@@ -127,8 +145,8 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
   let text = String(decoding: try encoded(BackupContent()), as: UTF8.self)
   #expect(
     text == #"{"content":{"assessments":[],"attendances":[],"bookings":[],"breaks":[],"equipment":[],"#
-      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"phases":[],"results":[],"schoolClasses":[],"#
-      + #""sequences":[],"sessions":[],"students":[],"timeSlots":[],"weekStarts":[]},"#
+      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"library":[],"libraryUses":[],"members":[],"phases":[],"results":[],"schoolClasses":[],"#
+      + #""sequences":[],"sessions":[],"students":[],"teams":[],"timeSlots":[],"weekStarts":[]},"#
       + #""createdAt":"2026-12-27T23:00:00Z","formatVersion":3}"#)
 }
 
@@ -313,6 +331,25 @@ func assessmentThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) 
     { $0.bookings[0].itemID = id(99) },
     { $0.sessions[1].durationMinutes = nil },
     { $0.sessions[1].startMinute = -5 },
+    { $0.teams.append($0.teams[0]) },
+    { $0.library[0].fileHash = "../../" + String(repeating: "a", count: 58) },
+    { $0.library[0].fileHash = "" },
+    { $0.library[1].link = "file:///etc" },
+    { $0.library[1].link = "https:" },
+    { $0.library[1].link = "https:page" },
+    { $0.library[1].link = "https:///page" },
+    { $0.library[0].byteCount = -1 },
+    { $0.library[0].byteCount = maxLibraryFileBytes + 1 },
+    { $0.library.append($0.library[0]) },
+    { $0.libraryUses[0].itemID = id(99) },
+    { $0.libraryUses[0].sessionID = nil },
+    { $0.libraryUses[0].sequenceID = id(8) },
+    { $0.libraryUses[1].sequenceID = id(99) },
+    { $0.teams[0].sessionID = id(99) },
+    { $0.members[1].id = id(34) },
+    { $0.members[0].studentID = id(99) },
+    { $0.members[0].teamID = id(99) },
+    { $0.members[0].sessionID = id(9) },
   ] as [@Sendable (inout BackupContent) -> Void])
 func planningThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) throws {
   var content = sample
@@ -327,6 +364,13 @@ func planningThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) ->
   let file = try decodeBackupFile(encoded(content))
   #expect(file.content == sample)
   #expect(file.duplicateCount == 1)
+}
+
+@Test func aStudentIsInOneTeamOfASession() throws {
+  var content = sample
+  content.members.append(
+    .init(id: id(1), role: "", isPlacedByHand: false, studentID: id(5), sessionID: id(10), teamID: id(33)))
+  #expect(try decodeBackupFile(encoded(content)).content == sample)
 }
 
 @Test func nothingIsLeftOutWithoutDuplicates() throws {
@@ -536,4 +580,23 @@ private func reminder(last: Date?, now: Date, hasData: Bool = true) -> String? {
   #expect(
     backupFileName(appName: "Sensei", on: day("2026-12-28"), calendar: buddhist)
       == "Sensei 2026-12-28.senseibackup")
+}
+
+/// In a file made elsewhere, a sequence and a session can have the same id.
+@Test func aSequenceAndASessionWithOneIdKeepTheirLinks() throws {
+  var content = sample
+  content.sessions.append(.init(id: id(8), day: schoolDay("2027-04-06"), isValidated: false, sequenceID: id(8)))
+  content.libraryUses = [
+    .init(id: id(70), itemID: id(36), sequenceID: id(8), sessionID: nil),
+    .init(id: id(71), itemID: id(36), sequenceID: nil, sessionID: id(8)),
+    .init(id: id(72), itemID: id(36), sequenceID: nil, sessionID: id(8)),
+  ]
+  let file = try decodeBackupFile(encoded(content))
+  #expect(file.content.libraryUses.map(\.id) == [id(70), id(71)])
+  #expect(file.duplicateCount == 1)
+}
+
+@Test func webAddressesHaveAHost() {
+  #expect(isWebAddress("https://example.com/video?v=1") && isWebAddress("HTTP://example.com"))
+  #expect(!isWebAddress("example.com") && !isWebAddress("") && !isWebAddress("ftp://example.com"))
 }

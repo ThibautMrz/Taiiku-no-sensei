@@ -46,6 +46,8 @@ enum StoreError: Error, Equatable {
     case duplicateDay(Date)
     /// Two slots of one class or group can come at the same moment, on this weekday.
     case slotConflict(weekday: Int)
+    /// The timer is on this phase: it cannot be deleted.
+    case phaseUnderWay
 }
 
 /// Reads and writes the data. Every change is saved before the method returns.
@@ -333,6 +335,10 @@ enum StoreError: Error, Equatable {
             isDeleted(record.student) || (record.session.map { sessionIDs.contains($0.id) } ?? false)
         }
         let plans = try plans(of: sessions)
+        let members = try context.fetch(FetchDescriptor<TeamMember>()).filter { member in
+            // Those of the sessions that go are in `plans`.
+            isDeleted(member.student) && !(member.session.map { sessionIDs.contains($0.id) } ?? false)
+        }
         let slots = try context.fetch(FetchDescriptor<TimeSlot>()).filter { slot in
             switch owner {
             case .schoolClass(let schoolClass): slot.schoolClass?.id == schoolClass.id
@@ -343,17 +349,20 @@ enum StoreError: Error, Equatable {
         func isGoing(_ sequence: TeachingSequence?) -> Bool {
             sequence.map { sequenceIDs.contains($0.id) } ?? false
         }
+        let uses = try context.fetch(FetchDescriptor<LibraryUse>()).filter { isGoing($0.sequence) }
         let assessments = try context.fetch(FetchDescriptor<Assessment>()).filter { isGoing($0.sequence) }
         let results = try context.fetch(FetchDescriptor<CriterionResult>())
             .filter { isDeleted($0.student) || isGoing($0.assessment?.sequence) }
         let grades = try context.fetch(FetchDescriptor<Grade>())
             .filter { isDeleted($0.student) || isGoing($0.sequence) }
         // What belongs to another object goes before it.
+        uses.forEach { context.delete($0) }
         results.forEach { context.delete($0) }
         assessments.forEach { context.delete($0) }
         grades.forEach { context.delete($0) }
         records.forEach { context.delete($0) }
         exemptions.forEach { context.delete($0) }
+        members.forEach { context.delete($0) }
         plans.forEach { context.delete($0) }
         slots.forEach { context.delete($0) }
         sessions.forEach { context.delete($0) }

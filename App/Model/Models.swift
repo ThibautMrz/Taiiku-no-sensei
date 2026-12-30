@@ -86,6 +86,8 @@ import SwiftData
     var results: [CriterionResult]?
     @Relationship(deleteRule: .cascade, inverse: \Grade.student)
     var grades: [Grade]?
+    @Relationship(deleteRule: .cascade, inverse: \TeamMember.student)
+    var teamMembers: [TeamMember]?
 
     init(fullName: String, isArchived: Bool = false, id: UUID = UUID()) {
         self.id = id
@@ -112,6 +114,8 @@ import SwiftData
     var assessments: [Assessment]?
     @Relationship(deleteRule: .cascade, inverse: \Grade.sequence)
     var grades: [Grade]?
+    @Relationship(deleteRule: .cascade, inverse: \LibraryUse.sequence)
+    var libraryUses: [LibraryUse]?
 
     var startDay: SchoolDay {
         get { SchoolDay(number: startDayNumber) ?? .unknown }
@@ -140,6 +144,15 @@ import SwiftData
     var isCancelled: Bool = false
     var objective: String = ""
     var notes: String = ""
+    // The timer and the report: see `clock` and `report` in FieldModels.swift.
+    var clockPhase: Int = 0
+    var clockStartedAt: Date?
+    var clockPausedAt: Date?
+    var clockPausedSeconds: Double = 0
+    var reportOutcomeRaw: String?
+    var observations: String = ""
+    var followUp: String = ""
+    var isTidy: Bool = false
     var sequence: TeachingSequence?
     @Relationship(deleteRule: .cascade, inverse: \Attendance.session)
     var attendances: [Attendance]?
@@ -147,6 +160,12 @@ import SwiftData
     var phases: [SessionPhase]?
     @Relationship(deleteRule: .cascade, inverse: \EquipmentBooking.session)
     var bookings: [EquipmentBooking]?
+    @Relationship(deleteRule: .cascade, inverse: \SessionTeam.session)
+    var teams: [SessionTeam]?
+    @Relationship(deleteRule: .cascade, inverse: \TeamMember.session)
+    var members: [TeamMember]?
+    @Relationship(deleteRule: .cascade, inverse: \LibraryUse.session)
+    var libraryUses: [LibraryUse]?
 
     var day: SchoolDay {
         get { SchoolDay(number: dayNumber) ?? .unknown }
@@ -239,7 +258,8 @@ enum SenseiSchemaV2: VersionedSchema {
             AssessmentFramework.self, FrameworkCriterion.self, CriterionLevel.self, Assessment.self,
             CriterionResult.self, Grade.self,
             TimeSlot.self, SchoolBreak.self, WeekLetterStart.self, SessionPhase.self,
-            EquipmentItem.self, EquipmentBooking.self,
+            EquipmentItem.self, EquipmentBooking.self, SessionTeam.self, TeamMember.self,
+            LibraryItem.self, LibraryUse.self,
         ]
     }
 }

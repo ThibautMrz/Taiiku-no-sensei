@@ -128,25 +128,39 @@ Règles de calcul, dans `Core/Sources/SenseiCore/Assessment/`, sans SwiftData :
 6. Une courbe laisse un vide pour « non évalué ». Elle ne montre pas de zéro.
 7. L’appli ne fournit aucun barème officiel.
 
-### Lot C : données prévues
+### Lot C : données
 
-Claude les ajoute dans sa première PR du lot C. Les noms peuvent encore changer.
-
-- `ClassSession` : début (minutes depuis minuit) et durée facultatifs, lieu, annulée. Sans horaire, l’écran affiche « Horaire à préciser ». Deux séances le même jour deviennent possibles.
-- `TimeSlot` : créneau hebdomadaire d’une classe ou d’un groupe, semaine A, B ou les deux.
-- `SchoolBreak` : vacances et jours sans cours.
+- `ClassSession` : `startMinute` et `durationMinutes` (minutes depuis minuit, les deux ou aucun), `place`, `isCancelled`, `objective`, `notes`. Sans horaire, l’écran affiche « Horaire à préciser ». Deux séances du même jour doivent avoir des horaires qui ne se touchent pas.
+- Une séance annulée ne compte dans aucun total et n’est jamais à valider. Tout nouveau calcul suit cette règle.
+- `TimeSlot`, `SchoolBreak`, `WeekLetterStart` : créneaux, jours sans cours, semaines A. Les changer ne modifie aucune séance existante.
 - `SessionPhase` : phase ordonnée d’une séance, avec sa durée.
-- `EquipmentItem` et `EquipmentBooking` : inventaire, quantité réservée par séance, case cochée.
+- `EquipmentItem` et `EquipmentBooking` : inventaire, quantité par séance, case cochée. Un article figure une fois au plus dans une séance.
+- L’ordre des séances est celui de `inOrder()` : jour, puis heure. Ne trie pas par jour seul.
 
-### Lot D : données prévues
+### Lot D : données
 
-- `FieldRun` : phase en cours, instant de départ, pauses.
-- `SessionTeam` : équipe d’une séance et ses élèves.
-- `SessionReport` : objectif atteint, observations, rangement, consigne à reprendre.
+- Le chronomètre est dans `ClassSession.clock` (`FieldClock`). Il garde des dates, jamais un compteur. Il n’est pas sauvegardé. Annuler la séance l’arrête. Il reste sur sa phase quand la préparation change : cette phase ne peut pas être supprimée pendant ce temps.
+- `SessionTeam` et `TeamMember` : équipes d’une séance, élèves et rôles. Un élève figure une fois au plus dans une séance.
+- `ClassSession.report` (`SessionReport`) : objectif, observations, consigne à reprendre, matériel rangé.
+- Terminer une séance ou écrire un bilan ne valide jamais le suivi.
 
-### Lot F : données à définir
+### Lot F : données
 
-Claude publie ce contrat après la première PR du lot C. Il fixe où vont les fichiers, leur taille et leur place dans la sauvegarde. Crapaud ne stocke aucun fichier avant ce contrat. Il peut commencer les outils sportifs qui font seulement des calculs.
+Les deux modèles, leur sauvegarde et leur suppression sont dans `LibraryModels.swift` et `BackupLibrary.swift`. Copier une séquence copie ses liens vers les documents, pas les fichiers. Crapaud écrit le stockage des fichiers et les écrans.
+
+- `LibraryItem` : `id`, `title`, `activity`, `kindRaw` (`word`, `pdf`, `video`, `link`), `link` (adresse d’un lien), `fileHash` (SHA-256 du fichier, en hexadécimal), `fileName`, `byteCount`, `isArchived`.
+- `LibraryUse` : lie un `LibraryItem` à une `TeachingSequence` ou à une `ClassSession`, jamais aux deux.
+
+Règles :
+
+1. Les fichiers sont dans `Application Support/Library/`. Le nom d’un fichier est son `fileHash`. Deux fiches avec le même fichier partagent une seule copie.
+2. Copie le fichier d’abord. Enregistre la fiche ensuite. Un fichier sans fiche est supprimé au lancement suivant.
+3. Supprime un fichier seulement quand aucune fiche ne l’utilise.
+4. Un fichier fait 500 Mo au plus (`maxLibraryFileBytes`). Un lien passe `isWebAddress`. Une sauvegarde refuse le reste : vérifie les deux à la saisie. Lis-le par morceaux, jamais en entier en mémoire.
+5. La sauvegarde chiffrée contient les fiches, pas les fichiers. Une vidéo la rendrait trop lourde. Les fichiers ont leur propre export, vers un dossier choisi.
+6. Après une restauration, une fiche sans fichier affiche « Fichier à remettre ». L’appli retrouve le fichier par son `fileHash`.
+7. Un lien YouTube affiche « Demande le réseau ». L’appli ne télécharge rien.
+8. Les outils sportifs font seulement des calculs. Ils ne stockent rien sans un accord dans ce document.
 
 ## 5. Interfaces entre les écrans
 

@@ -103,16 +103,17 @@ public struct BackupContent: Codable, Equatable, Sendable {
         public var isCancelled: Bool
         public var objective: String
         public var notes: String
+        public var report: SessionReport
 
         private enum CodingKeys: String, CodingKey {
             case id, day = "date", isValidated, sequenceID, startMinute, durationMinutes, place, isCancelled
-            case objective, notes
+            case objective, notes, report
         }
 
         public init(
             id: UUID, day: SchoolDay, isValidated: Bool, sequenceID: UUID, startMinute: Int? = nil,
             durationMinutes: Int? = nil, place: String = "", isCancelled: Bool = false, objective: String = "",
-            notes: String = ""
+            notes: String = "", report: SessionReport = SessionReport()
         ) {
             self.id = id
             self.day = day
@@ -124,6 +125,7 @@ public struct BackupContent: Codable, Equatable, Sendable {
             self.isCancelled = isCancelled
             self.objective = objective
             self.notes = notes
+            self.report = report
         }
 
         public init(from decoder: any Decoder) throws {
@@ -138,7 +140,8 @@ public struct BackupContent: Codable, Equatable, Sendable {
                 place: try container.decodeIfPresent(String.self, forKey: .place) ?? "",
                 isCancelled: try container.decodeIfPresent(Bool.self, forKey: .isCancelled) ?? false,
                 objective: try container.decodeIfPresent(String.self, forKey: .objective) ?? "",
-                notes: try container.decodeIfPresent(String.self, forKey: .notes) ?? "")
+                notes: try container.decodeIfPresent(String.self, forKey: .notes) ?? "",
+                report: try container.decodeIfPresent(SessionReport.self, forKey: .report) ?? SessionReport())
         }
     }
 
@@ -338,6 +341,10 @@ public struct BackupContent: Codable, Equatable, Sendable {
     public var phases: [SessionPhase]
     public var equipment: [EquipmentItem]
     public var bookings: [EquipmentBooking]
+    public var teams: [SessionTeam]
+    public var members: [TeamMember]
+    public var library: [LibraryItem]
+    public var libraryUses: [LibraryUse]
 
     public init(
         schoolClasses: [SchoolClass] = [], groups: [StudentGroup] = [], students: [Student] = [],
@@ -345,7 +352,8 @@ public struct BackupContent: Codable, Equatable, Sendable {
         exemptions: [Exemption] = [], frameworks: [AssessmentFramework] = [], assessments: [Assessment] = [],
         results: [CriterionResult] = [], grades: [Grade] = [], timeSlots: [TimeSlot] = [],
         breaks: [SchoolBreak] = [], weekStarts: [WeekLetterStart] = [], phases: [SessionPhase] = [],
-        equipment: [EquipmentItem] = [], bookings: [EquipmentBooking] = []
+        equipment: [EquipmentItem] = [], bookings: [EquipmentBooking] = [], teams: [SessionTeam] = [],
+        members: [TeamMember] = [], library: [LibraryItem] = [], libraryUses: [LibraryUse] = []
     ) {
         self.schoolClasses = schoolClasses
         self.groups = groups
@@ -364,6 +372,10 @@ public struct BackupContent: Codable, Equatable, Sendable {
         self.phases = phases
         self.equipment = equipment
         self.bookings = bookings
+        self.teams = teams
+        self.members = members
+        self.library = library
+        self.libraryUses = libraryUses
     }
 
     /// A list that the first files do not have is empty.
@@ -386,7 +398,11 @@ public struct BackupContent: Codable, Equatable, Sendable {
             weekStarts: try container.decodeIfPresent([WeekLetterStart].self, forKey: .weekStarts) ?? [],
             phases: try container.decodeIfPresent([SessionPhase].self, forKey: .phases) ?? [],
             equipment: try container.decodeIfPresent([EquipmentItem].self, forKey: .equipment) ?? [],
-            bookings: try container.decodeIfPresent([EquipmentBooking].self, forKey: .bookings) ?? [])
+            bookings: try container.decodeIfPresent([EquipmentBooking].self, forKey: .bookings) ?? [],
+            teams: try container.decodeIfPresent([SessionTeam].self, forKey: .teams) ?? [],
+            members: try container.decodeIfPresent([TeamMember].self, forKey: .members) ?? [],
+            library: try container.decodeIfPresent([LibraryItem].self, forKey: .library) ?? [],
+            libraryUses: try container.decodeIfPresent([LibraryUse].self, forKey: .libraryUses) ?? [])
     }
 }
 
@@ -452,7 +468,7 @@ public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws
     decoder.dateDecodingStrategy = .iso8601
     decoder.userInfo[SchoolDay.calendarKey] = calendar
     guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent,
-        file.content.hasValidAssessments, file.content.hasValidPlanning
+        file.content.hasValidAssessments, file.content.hasValidPlanning, file.content.hasValidTeams, file.content.hasValidLibrary
     else { throw BackupError.corrupt }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
@@ -540,7 +556,9 @@ extension BackupContent {
             grades: sortedByIdentifier(grades), timeSlots: sortedByIdentifier(timeSlots),
             breaks: sortedByIdentifier(breaks), weekStarts: sortedByIdentifier(weekStarts),
             phases: sortedByIdentifier(phases), equipment: sortedByIdentifier(equipment),
-            bookings: sortedByIdentifier(bookings))
+            bookings: sortedByIdentifier(bookings), teams: sortedByIdentifier(teams),
+            members: sortedByIdentifier(members), library: sortedByIdentifier(library),
+            libraryUses: sortedByIdentifier(libraryUses))
     }
 
     private var sortedFrameworks: [AssessmentFramework] {

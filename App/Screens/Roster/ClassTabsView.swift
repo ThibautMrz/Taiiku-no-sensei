@@ -21,6 +21,7 @@ enum RosterSheet: Identifiable {
     case moveSession(ClassSession)
     case prepareSession(ClassSession)
     case sessionEquipment(ClassSession)
+    case report(ClassSession)
     case timetable
     case equipment
     case archives
@@ -44,6 +45,7 @@ enum RosterSheet: Identifiable {
         case .moveSession(let session): "moveSession-\(session.id)"
         case .prepareSession(let session): "prepareSession-\(session.id)"
         case .sessionEquipment(let session): "sessionEquipment-\(session.id)"
+        case .report(let session): "report-\(session.id)"
         case .timetable: "timetable"
         case .equipment: "equipment"
         case .archives: "archives"

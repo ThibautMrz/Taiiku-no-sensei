@@ -33,11 +33,15 @@ extension BackupContent {
         content.grades.removeAll { $0.isCorrection && !correctionIDs.contains($0.id) }
 
         content.bookings = keepingOne(of: bookings, for: { [$0.sessionID, $0.itemID] }, isBetter)
+        content.members = keepingOne(of: members, for: { [$0.sessionID, $0.studentID] }, isBetter)
+        content.libraryUses = keepingOne(
+            of: libraryUses, for: { [$0.itemID, $0.sequenceID, $0.sessionID] },
+            { $0.id.uuidString < $1.id.uuidString })
         return content
     }
 
     /// Those of the lists where `withoutDuplicates` leaves something out.
-    var recordCount: Int { attendances.count + assessments.count + results.count + grades.count + bookings.count }
+    var recordCount: Int { attendances.count + assessments.count + results.count + grades.count + bookings.count + members.count + libraryUses.count }
 }
 
 /// The marks to leave out so that each student has one in each session.
@@ -106,4 +110,11 @@ private func isBetter(_ one: BackupContent.Grade, _ other: BackupContent.Grade) 
 /// The larger quantity.
 private func isBetter(_ one: BackupContent.EquipmentBooking, _ other: BackupContent.EquipmentBooking) -> Bool {
     one.quantity == other.quantity ? one.id.uuidString < other.id.uuidString : one.quantity > other.quantity
+}
+
+/// The one placed by hand, then the one in a team.
+private func isBetter(_ one: BackupContent.TeamMember, _ other: BackupContent.TeamMember) -> Bool {
+    if one.isPlacedByHand != other.isPlacedByHand { return one.isPlacedByHand }
+    if (one.teamID == nil) != (other.teamID == nil) { return one.teamID != nil }
+    return one.id.uuidString < other.id.uuidString
 }
