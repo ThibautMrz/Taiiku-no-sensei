@@ -53,12 +53,14 @@ extension SenseiStore {
     }
 
     /// The next lessons of a class or a group from `start`, outside of the holidays.
-    /// They follow its slots. Without any slot that comes, there is one each week on
+    /// They follow its slots, and are refused when two of these meet. Without any slot that comes, there is one each week on
     /// the weekday of `start`, its hours still to be given.
     func lessons(from start: SchoolDay, count: Int, for owner: SequenceOwner) throws -> [Lesson] {
         let breaks = try context.fetch(FetchDescriptor<SchoolBreak>()).compactMap(\.days)
+        let slots = owner.timeSlots.compactMap(\.slot)
+        for (index, slot) in slots.enumerated() { try refuseConflict(of: slot, with: slots.dropFirst(index + 1)) }
         let planned = plannedLessons(
-            from: start, count: count, slots: owner.timeSlots.compactMap(\.slot), letters: try weekLetters(),
+            from: start, count: count, slots: slots, letters: try weekLetters(),
             breaks: breaks)
         if count > 0, planned.count == count {
             return planned.map { Lesson(day: $0.day, time: $0.time, place: $0.place) }
@@ -69,8 +71,15 @@ extension SenseiStore {
             .prefix(max(count, 0)).map { Lesson(day: $0) }
     }
 
+    /// A class or a group has one lesson at a time.
+    private func refuseConflict(of slot: WeeklySlot, with others: some Sequence<WeeklySlot>) throws {
+        if others.contains(where: slot.overlaps) { throw StoreError.slotConflict(weekday: slot.weekday) }
+    }
+
+    /// Refuses one that can come at the same moment as another one of `owner`.
     @discardableResult
     func addSlot(_ values: WeeklySlot, to owner: SequenceOwner) throws -> TimeSlot {
+        try refuseConflict(of: values, with: owner.timeSlots.compactMap(\.slot))
         let slot = TimeSlot(values)
         slot.place = values.place.trimmed
         context.insert(slot)
@@ -85,8 +94,10 @@ extension SenseiStore {
         return slot
     }
 
-    /// The sessions that exist stay as they are.
+    /// The sessions that exist stay as they are. Refuses the same as `addSlot`.
     func update(_ slot: TimeSlot, to values: WeeklySlot) throws {
+        let all = slot.schoolClass?.timeSlots ?? slot.group?.timeSlots ?? []
+        try refuseConflict(of: values, with: all.filter { $0.id != slot.id }.compactMap(\.slot))
         let old = slot.slot
         slot.write(values)
         slot.place = values.place.trimmed
@@ -146,9 +157,13 @@ extension SenseiStore {
 
     // MARK: Preparation
 
-    /// The phases of the session become these, in this order.
+    /// The phases of the session become these, in this order. The timer stays on its
+    /// phase, which cannot be deleted while it is under way.
     func prepare(_ session: ClassSession, objective: String, notes: String, phases drafts: [PhaseDraft]) throws {
+        let oldClock = session.clock
+        let newClock = try clock(of: session, after: drafts)
         let oldTexts = (objective: session.objective, notes: session.notes)
+        session.clock = newClock
         session.objective = objective.trimmed
         session.notes = notes.trimmed
         let old = session.phases ?? []
@@ -169,12 +184,23 @@ extension SenseiStore {
             context.delete(phase)
         }
         try save {
+            session.clock = oldClock
             session.objective = oldTexts.objective
             session.notes = oldTexts.notes
             added.forEach { $0.session = nil }
             removed.forEach { $0.session = session }
             for (position, draft) in oldDrafts.enumerated() { byID[draft.id]?.write(draft, position: position) }
         }
+    }
+
+    /// The clock counts the phases by their place, which the drafts can change.
+    private func clock(of session: ClassSession, after drafts: [PhaseDraft]) throws -> FieldClock? {
+        let phases = session.phaseDrafts
+        guard let clock = session.clock, phases.indices.contains(clock.phase) else { return session.clock }
+        guard let place = drafts.firstIndex(where: { $0.id == phases[clock.phase].id }) else {
+            throw StoreError.phaseUnderWay
+        }
+        return clock.moved(to: place)
     }
 
     private func insertPhase(_ draft: PhaseDraft, position: Int, in session: ClassSession) -> SessionPhase {
@@ -245,7 +271,7 @@ extension SenseiStore {
 
     @discardableResult
     func createItem(named name: String, quantity: Int) throws -> EquipmentItem {
-        let item = EquipmentItem(name: name.trimmed, quantity: max(quantity, 0))
+        let item = EquipmentItem(name: name.trimmed, quantity: equipmentQuantity(quantity))
         context.insert(item)
         try save()
         return item
@@ -254,7 +280,7 @@ extension SenseiStore {
     func update(_ item: EquipmentItem, name: String, quantity: Int, isArchived: Bool) throws {
         let old = (name: item.name, quantity: item.quantity, isArchived: item.isArchived)
         item.name = name.trimmed
-        item.quantity = max(quantity, 0)
+        item.quantity = equipmentQuantity(quantity)
         item.isArchived = isArchived
         try save {
             item.name = old.name
@@ -274,6 +300,7 @@ extension SenseiStore {
 
     /// What the session needs of the item. Zero takes it off the list.
     func book(_ quantity: Int, of item: EquipmentItem, for session: ClassSession) throws {
+        let quantity = equipmentQuantity(quantity)
         let current = (session.bookings ?? []).first { $0.item?.id == item.id }
         switch (current, quantity) {
         case (let booking?, 1...):
@@ -340,7 +367,7 @@ extension SessionPhase {
     fileprivate func write(_ draft: PhaseDraft, position: Int) {
         title = draft.title.trimmed
         details = draft.details.trimmed
-        durationMinutes = max(draft.durationMinutes, 0)
+        durationMinutes = phaseMinutes(draft.durationMinutes)
         self.position = position
     }
 }

@@ -128,6 +128,55 @@ struct PlanningStoreTests {
         #expect(try store.lessons(from: day(9, 7), count: 0, for: .schoolClass(other)).isEmpty)
     }
 
+    @Test func theSlotsOfOneClassNeverMeet() throws {
+        let owner = SequenceOwner.schoolClass(other)
+        let first = try store.addSlot(WeeklySlot(weekday: 1, time: morning), to: owner)
+        let later = try #require(LessonTime(start: 510, duration: 60))
+        for time in [morning, later] {
+            #expect(throws: StoreError.slotConflict(weekday: 1)) {
+                try store.addSlot(WeeklySlot(weekday: 1, time: time), to: owner)
+            }
+        }
+        // Another hour of the same day, and the same hour of another class.
+        let second = try store.addSlot(WeeklySlot(weekday: 1, time: afternoon), to: owner)
+        try store.addSlot(WeeklySlot(weekday: 1, time: morning), to: .schoolClass(classe))
+        #expect(throws: StoreError.slotConflict(weekday: 1)) {
+            try store.update(second, to: WeeklySlot(weekday: 1, cycle: .a, time: later))
+        }
+        #expect(second.slot?.time == afternoon)
+
+        // Weeks A and B share an hour.
+        try store.update(first, to: WeeklySlot(weekday: 1, cycle: .a, time: morning, place: "Stade"))
+        try store.addSlot(WeeklySlot(weekday: 1, cycle: .b, time: morning), to: owner)
+        #expect(other.timeSlots?.count == 3)
+        #expect(!context.hasChanges)
+
+        try store.startWeeksA(on: try day(9, 7))
+        let lessons = try store.lessons(from: day(9, 7), count: 4, for: owner)
+        #expect(lessons.map(\.day) == [try day(9, 7), try day(9, 7), try day(9, 14), try day(9, 14)])
+        #expect(lessons.map(\.time) == [morning, afternoon, morning, afternoon])
+    }
+
+    /// As restored from a file: nothing is created with two sessions at once.
+    @Test func slotsThatMeetCreateNoSession() throws {
+        for _ in 0..<2 {
+            let slot = TimeSlot(WeeklySlot(weekday: 1, time: morning))
+            context.insert(slot)
+            slot.schoolClass = other
+        }
+        try context.save()
+        #expect(throws: StoreError.slotConflict(weekday: 1)) {
+            _ = try store.createSequence(
+                title: "", activity: "Volley-ball", objective: "", start: database.day(10, 5), sessionCount: 2,
+                owner: .schoolClass(other))
+        }
+        #expect(throws: StoreError.slotConflict(weekday: 1)) {
+            try store.copy(badminton, to: .schoolClass(other), from: try day(10, 5))
+        }
+        #expect(other.sequences?.isEmpty != false)
+        #expect(!context.hasChanges)
+    }
+
     @Test func aSlotChangesAndGoesWithoutItsSessions() throws {
         let slot = try store.addSlot(WeeklySlot(weekday: 1, time: morning), to: .schoolClass(classe))
         try store.update(slot, to: WeeklySlot(weekday: 2, cycle: .a, time: afternoon, place: " Stade "))

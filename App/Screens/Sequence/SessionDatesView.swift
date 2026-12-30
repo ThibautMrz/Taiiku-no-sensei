@@ -88,7 +88,7 @@ struct SessionDatesView: View {
                 HStack {
                     VStack(alignment: .leading) {
                         // With the number, so that large text keeps the date on one line.
-                        Text("Séance \(number)\(session.isValidated ? " · validée" : "")")
+                        Text("Séance \(number)\(session.isCancelled ? " · annulée" : session.isValidated ? " · validée" : "")")
                             .font(.subheadline)
                             .foregroundStyle(Theme.quietText.color)
                         Text(dayText(session.day.start(in: .current)))

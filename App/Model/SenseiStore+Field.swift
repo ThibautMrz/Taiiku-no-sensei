@@ -40,8 +40,9 @@ extension SenseiStore {
         }
     }
 
-    /// Nil ends the session.
+    /// Nil ends the session. A cancelled one is never under way.
     func setClock(_ clock: FieldClock?, of session: ClassSession) throws {
+        guard clock == nil || !session.isCancelled else { return }
         let old = session.clock
         session.clock = clock
         try save { session.clock = old }

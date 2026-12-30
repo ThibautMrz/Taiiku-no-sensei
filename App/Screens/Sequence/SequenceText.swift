@@ -19,6 +19,10 @@ func refusalText(_ error: StoreError, owner: SequenceOwner?) -> String {
         return "\(who) suit déjà « \(activity) » jusqu’au \(fullDayText(end, calendar: .current))"
     case .duplicateDay(let day):
         return "Une séance existe déjà le \(dayText(day))"
+    case .slotConflict(let weekday):
+        return "Deux créneaux se chevauchent le \(weekdayName(weekday).lowercased()). Change le jour, l’heure ou la semaine de l’un d’eux."
+    case .phaseUnderWay:
+        return "Le chronomètre est sur la phase que tu supprimes. Termine la séance ou change de phase d’abord."
     case .noSessions:
         return "Une séquence garde au moins une séance."
     }

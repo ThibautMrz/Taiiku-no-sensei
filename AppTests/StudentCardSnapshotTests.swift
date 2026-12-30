@@ -50,6 +50,21 @@ struct StudentCardSnapshotTests {
         for session in inClass + inGroup { try store.validate(session) }
     }
 
+    @Test func aCancelledSessionIsNotInTheCard() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: inClass[0])
+        try validateAll()
+        #expect(try makeCard().events.count == 1)
+
+        try store.setCancelled(true, for: inClass[0])
+        let card = try makeCard()
+
+        #expect(card.events.isEmpty)
+        #expect(card.year.absences == 0)
+        #expect(card.followed.allSatisfy { $0.events.isEmpty && $0.totals.absences == 0 })
+        try store.setCancelled(false, for: inClass[0])
+        #expect(try makeCard().events.count == 1)
+    }
+
     // MARK: Identity
 
     @Test func theStudentHasTheirClassAndGroups() throws {

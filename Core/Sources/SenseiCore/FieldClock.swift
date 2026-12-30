@@ -29,7 +29,7 @@ public struct FieldClock: Codable, Equatable, Sendable {
 
     /// The seconds left of a phase that lasts so many minutes. Negative once it is late.
     public func remaining(ofMinutes minutes: Int, at now: Date) -> TimeInterval {
-        TimeInterval(minutes * 60) - elapsed(at: now)
+        TimeInterval(phaseMinutes(minutes)) * 60 - elapsed(at: now)
     }
 
     public mutating func pause(at now: Date) {
@@ -45,6 +45,11 @@ public struct FieldClock: Codable, Equatable, Sendable {
     /// Another phase starts at once, from its beginning.
     public mutating func go(to phase: Int, at now: Date) {
         self = FieldClock(phase: phase, startedAt: now)
+    }
+
+    /// The same phase with its times, at another place among the others.
+    public func moved(to place: Int) -> FieldClock {
+        FieldClock(phase: place, startedAt: startedAt, pausedAt: pausedAt, pausedSeconds: pausedSeconds)
     }
 }
 

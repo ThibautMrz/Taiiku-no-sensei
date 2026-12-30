@@ -10,7 +10,7 @@ public struct LessonTime: Hashable, Sendable {
 
     /// Nil when it lasts nothing or goes past midnight.
     public init?(start: Int, duration: Int) {
-        guard (0..<1440).contains(start), duration > 0, start + duration <= 1440 else { return nil }
+        guard (0..<1440).contains(start), duration > 0, duration <= 1440 - start else { return nil }
         self.start = start
         self.duration = duration
     }
@@ -60,6 +60,12 @@ public struct WeeklySlot: Equatable, Sendable {
 
     public func isHeld(on day: SchoolDay, letters: WeekLetters) -> Bool {
         day.weekday == weekday && (cycle == .every || letters.letter(of: day) == cycle)
+    }
+
+    /// Whether both can come at the same moment. Weeks A and B never meet.
+    public func overlaps(_ other: WeeklySlot) -> Bool {
+        weekday == other.weekday && (cycle == .every || other.cycle == .every || cycle == other.cycle)
+            && time.overlaps(other.time)
     }
 }
 
@@ -159,10 +165,15 @@ public func durationText(_ minutes: Int) -> String {
     minutes < 60 ? "\(minutes) min" : hourText(minutes)
 }
 
+/// What a phase can last: a day at most, so that the sums stay small.
+public func phaseMinutes(_ minutes: Int) -> Int {
+    min(max(minutes, 0), 1440)
+}
+
 /// How the phases of a lesson fill its hours. Nil when they do so exactly, or when
 /// there is nothing to compare. It never blocks anything.
 public func durationGapText(phases: [Int], lesson: LessonTime?) -> String? {
-    let total = phases.reduce(0, +)
+    let total = phases.reduce(0) { $0 + phaseMinutes($1) }
     guard let lesson, total > 0, total != lesson.duration else { return nil }
     return total > lesson.duration
         ? "\(durationText(total - lesson.duration)) de trop" : "\(durationText(lesson.duration - total)) libres"
