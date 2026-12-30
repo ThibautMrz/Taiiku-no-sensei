@@ -1,0 +1,12 @@
+status: failure
+commit: 813f9d12b9857ed09fe2585a54ad09f8ef13bbea (ci/unit)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52675283208
+tests: unit tests only, on the iPad only, then the Release build
+plan: success, build: abandoned, test jobs: skipped
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | NOT RUN |  |  |  |  |  |  |
+
+no failure
+
