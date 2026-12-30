@@ -7,15 +7,19 @@ set -uo pipefail
 
 udid="$1"
 out="$2"
-quiet=15      # load over one minute; it goes above 500 during the start
+quiet=70      # percent of the processor time that must be free, twice in a row
 longest=1200  # seconds, then the tests start anyway and the log says so
 
+# Background services of the simulator that the app never uses: the analysis of the
+# sample photos, push messages, Siri and its suggestions. Left alone, the analysis
+# begins minutes after the start and takes two of the three processors.
+unused="mediaanalysisd photoanalysisd apsd assistantd siriactionsd spotlightknowledged"
+
+# Free processor time over 5 seconds. The load average is not used to decide: it
+# falls only minutes after the work has ended.
+top_now() { top -l 2 -s 5 -n 6 -o cpu -stats command,cpu,mem | awk '/^Processes/ { n++ } n == 2'; }
 state() {
   echo "$(date -u +%T) load=$(sysctl -n vm.loadavg) swap=$(sysctl -n vm.swapusage)"
-}
-# What keeps the Mac busy.
-busiest() {
-  ps -Aro %cpu,rss,comm | awk 'NR <= 7 { n = split($3, part, "/"); print "   ", $1, int($2 / 1024) "M", part[n] }'
 }
 
 {
@@ -23,18 +27,27 @@ busiest() {
   state
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b | tail -n 1
+  for service in $unused; do
+    for action in disable bootout; do
+      xcrun simctl spawn "$udid" launchctl "$action" "user/foreground/com.apple.$service" \
+        || echo "$action $service: failed"
+    done
+  done
+  state
   start=$SECONDS
   calm=0
   while [ "$calm" -lt 2 ]; do
     state
-    busiest
-    load="$(sysctl -n vm.loadavg | awk '{ print int($2) }')"
-    if [ "$load" -lt "$quiet" ]; then calm=$((calm + 1)); else calm=0; fi
+    now="$(top_now)"
+    idle="$(echo "$now" | awk '/^CPU usage/ { print int($7) }')"
+    echo "    ${idle:-0}% free"
+    echo "$now" | tail -n 6 | sed 's/^/    /'
+    if [ "${idle:-0}" -ge "$quiet" ]; then calm=$((calm + 1)); else calm=0; fi
     if [ $((SECONDS - start)) -gt "$longest" ]; then
       echo "NOT SETTLED after $longest seconds"
       break
     fi
-    sleep 20
+    sleep 10
   done
   echo "ready after $((SECONDS - start)) seconds"
 } 2>&1 | tee "$out/settle.txt"
