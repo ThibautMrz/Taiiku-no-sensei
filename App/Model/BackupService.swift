@@ -65,6 +65,8 @@ struct BackupDatabase {
         models += try all(Assessment.self)
         models += try all(Grade.self)
         models += try all(Attendance.self)
+        models += try all(TeamMember.self)
+        models += try all(SessionTeam.self)
         models += try all(EquipmentBooking.self)
         models += try all(EquipmentItem.self)
         models += try all(SessionPhase.self)
@@ -94,7 +96,8 @@ struct BackupDatabase {
             return BackupContent.ClassSession(
                 id: session.id, day: session.day, isValidated: session.isValidated, sequenceID: sequenceID,
                 startMinute: time?.start, durationMinutes: time?.duration, place: session.place,
-                isCancelled: session.isCancelled, objective: session.objective, notes: session.notes)
+                isCancelled: session.isCancelled, objective: session.objective, notes: session.notes,
+                report: session.report)
         }
         let sessionIDs = Set(sessions.map(\.id))
         let records = try all(Attendance.self).compactMap { markItem($0) }
@@ -152,8 +155,25 @@ struct BackupDatabase {
                 BackupContent.EquipmentItem(
                     id: $0.id, name: $0.name, quantity: max($0.quantity, 0), isArchived: $0.isArchived)
             },
-            bookings: try all(EquipmentBooking.self).compactMap { bookingItem($0, sessionIDs: sessionIDs) }
+            bookings: try all(EquipmentBooking.self).compactMap { bookingItem($0, sessionIDs: sessionIDs) },
+            teams: try all(SessionTeam.self).compactMap { team in
+                guard let sessionID = team.session?.id, sessionIDs.contains(sessionID) else { return nil }
+                return BackupContent.SessionTeam(
+                    id: team.id, name: team.name, position: team.position, sessionID: sessionID)
+            },
+            members: try all(TeamMember.self).compactMap { memberItem($0, sessionIDs: sessionIDs) }
         ).withoutDuplicates()
+    }
+
+    private func memberItem(_ member: TeamMember, sessionIDs: Set<UUID>) -> BackupContent.TeamMember? {
+        guard let sessionID = member.session?.id, sessionIDs.contains(sessionID),
+            let studentID = member.student?.id
+        else { return nil }
+        // A team of another session is not one for this member.
+        let team = member.team?.session?.id == sessionID ? member.team : nil
+        return BackupContent.TeamMember(
+            id: member.id, role: member.role, isPlacedByHand: member.isPlacedByHand, studentID: studentID,
+            sessionID: sessionID, teamID: team?.id)
     }
 
     private func slotItem(_ slot: TimeSlot) -> BackupContent.TimeSlot? {
@@ -290,7 +310,22 @@ struct BackupDatabase {
             session.isCancelled = item.isCancelled
             session.objective = item.objective
             session.notes = item.notes
+            session.report = item.report
             sessions[item.id] = session
+        }
+        var teams: [UUID: SessionTeam] = [:]
+        for item in content.teams {
+            let team = SessionTeam(name: item.name, position: item.position, id: item.id)
+            context.insert(team)
+            team.session = sessions[item.sessionID]
+            teams[item.id] = team
+        }
+        for item in content.members {
+            let member = TeamMember(role: item.role, isPlacedByHand: item.isPlacedByHand, id: item.id)
+            context.insert(member)
+            member.student = students[item.studentID]
+            member.session = sessions[item.sessionID]
+            member.team = item.teamID.flatMap { teams[$0] }
         }
         insertPlanning(of: content, classes: classes, groups: groups, sessions: sessions)
         for item in content.attendances {

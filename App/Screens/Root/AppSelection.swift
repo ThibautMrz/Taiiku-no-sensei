@@ -20,6 +20,11 @@ enum PlanningMode: CaseIterable {
     case list
 }
 
+/// The session on the field, by id.
+struct FieldSession: Identifiable, Hashable {
+    let id: UUID
+}
+
 /// What a window shows: its section, the class or group, and the sequence and
 /// session picked by hand. It is above the screens, which are made again when the
 /// window goes from wide to narrow. Everything is kept by id: a restore replaces
@@ -53,6 +58,8 @@ enum PlanningMode: CaseIterable {
     private var planningChoice: (day: SchoolDay, madeOn: SchoolDay)?
     /// The session whose preparation is open.
     var plannedSessionID: UUID?
+    /// The session shown full screen on the field. Closing it leaves its timer going.
+    var fieldSession: FieldSession?
     private var home = HomeChoice()
 
     /// What was picked at home, for the day of the choice only.
@@ -113,6 +120,7 @@ enum PlanningMode: CaseIterable {
         home = HomeChoice()
         planningChoice = nil
         plannedSessionID = nil
+        fieldSession = nil
     }
 
     // MARK: Timetable

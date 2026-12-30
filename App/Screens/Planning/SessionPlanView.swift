@@ -62,18 +62,35 @@ struct SessionPlanView: View {
             case .organisation: organisation(session, sequence, entry)
             }
             Section {
+                if !session.isCancelled {
+                    Button {
+                        launch(session)
+                    } label: {
+                        Label(session.clock == nil ? "Lancer la séance" : "Reprendre la séance", systemImage: "play.fill")
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledButton.color)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("launch-session")
+                }
                 Button {
                     selection.openSession(session.id, of: sequence.id, ownerID: owner.id, today: today)
                 } label: {
-                    Label("Ouvrir le suivi", systemImage: "checklist")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                    Label("Ouvrir le suivi", systemImage: "checklist").frame(minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.filledButton.color)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .foregroundStyle(Theme.link.text.color)
                 .accessibilityIdentifier("open-board")
+                Button {
+                    open(.report(session))
+                } label: {
+                    Label(session.report.isEmpty ? "Faire le bilan" : "Voir le bilan", systemImage: "square.and.pencil")
+                        .frame(minHeight: 44)
+                }
+                .foregroundStyle(Theme.link.text.color)
+                .accessibilityIdentifier("open-report")
             }
         }
         .navigationTitle("\(sequence.activity) · \(owner.name)")
@@ -119,12 +136,26 @@ struct SessionPlanView: View {
         .padding(.vertical, 4)
     }
 
+    private func launch(_ session: ClassSession) {
+        let started = attempt($saveFailed) {
+            try SenseiStore(context: context).start(session, at: AppClock.now)
+        }
+        if started { selection.fieldSession = FieldSession(id: session.id) }
+    }
+
     // MARK: Parts
 
     @ViewBuilder
     private func plan(_ session: ClassSession) -> some View {
         let phases = session.phaseDrafts
         let total = phases.reduce(0) { $0 + $1.durationMinutes }
+        if let followUp = SenseiStore(context: context).followUp(for: session) {
+            Section {
+                Label(followUp.text, systemImage: "arrow.uturn.forward").accessibilityIdentifier("plan-follow-up")
+            } header: {
+                title("À reprendre de la séance du \(dayText(followUp.day.start(in: .current)))")
+            }
+        }
         Section {
             text(session.objective, orElse: "Aucun objectif noté.").accessibilityIdentifier("plan-objective")
         } header: {

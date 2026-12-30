@@ -39,7 +39,13 @@ struct RootView: View {
                 tabs
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            FieldBar { selection.fieldSession = FieldSession(id: $0) }.id(restoreCount)
+        }
         .sheet(item: $sheet) { sheetContent($0) }
+        .fullScreenCover(item: $selection.fieldSession) { field in
+            FieldView(sessionID: field.id, selection: selection, today: today)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { today = AppClock.now }
         }
@@ -187,6 +193,7 @@ struct RootView: View {
         case .moveSession(let session): SessionScheduleView(session: session, today: today)
         case .prepareSession(let session): SessionPreparationView(session: session)
         case .sessionEquipment(let session): SessionEquipmentView(session: session)
+        case .report(let session): SessionReportView(session: session)
         case .timetable: TimetableView(today: today)
         case .equipment: EquipmentView()
         case .archives: ArchivesView()
