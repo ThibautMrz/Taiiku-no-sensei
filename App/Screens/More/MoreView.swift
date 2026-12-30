@@ -26,6 +26,14 @@ struct MoreView: View {
                     colors: Theme.exempt, id: "more-equipment"
                 ) { open(.equipment) }
                 row(
+                    "Bibliothèque", detail: "Documents, vidéos et liens", image: "books.vertical",
+                    colors: Theme.link, id: "more-library"
+                ) { open(.library) }
+                row(
+                    "Référentiels", detail: "Critères et barèmes", image: "list.bullet.clipboard",
+                    colors: Theme.present, id: "more-frameworks"
+                ) { open(.frameworks) }
+                row(
                     "Archives", detail: "Classes, groupes et élèves", image: "tray.full",
                     colors: Theme.forgottenKit, id: "more-archives"
                 ) { open(.archives) }
@@ -43,6 +51,7 @@ struct MoreView: View {
                 Text("Données").textCase(nil).foregroundStyle(Theme.quietText.color)
             }
         }
+        .pageBackdrop()
     }
 
     private var lastBackupText: String {

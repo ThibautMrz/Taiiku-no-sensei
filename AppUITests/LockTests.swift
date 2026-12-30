@@ -117,7 +117,7 @@ final class LockTests: UITestCase {
         tap(app.buttons["more-menu"])
         tap(app.buttons["Sauvegarde"])
         tap(app.buttons["show-key"])
-        let refusal = element("backup-success", in: app)
+        let refusal = app.staticTexts["backup-success"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 10))
         XCTAssertTrue(refusal.label.contains("Authentification échouée"), refusal.label)
         XCTAssertFalse(app.staticTexts["recovery-key"].exists)

@@ -95,6 +95,7 @@ struct StudentCardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 identity(card)
+                progressLink
                 scopeControl
                 switch scope {
                 case .year:
@@ -109,7 +110,7 @@ struct StudentCardView: View {
             }
             .padding(Theme.margin)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
     }
 
     // MARK: Identity
@@ -150,6 +151,28 @@ struct StudentCardView: View {
         }
         .padding(Theme.margin)
         .background(CardBackground())
+    }
+
+    private var progressLink: some View {
+        NavigationLink {
+            StudentProgressView(student: student)
+        } label: {
+            HStack(spacing: 12) {
+                SymbolCircle(systemName: "chart.line.uptrend.xyaxis", colors: Theme.link)
+                Text("Évaluations et notes").fontWeight(.semibold).foregroundStyle(Color.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.quietText.color)
+                    .accessibilityHidden(true)
+            }
+            .padding(Theme.margin)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(CardBackground())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("card-progress")
     }
 
     // MARK: Year or sequence

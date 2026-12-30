@@ -70,8 +70,7 @@ struct SessionPlanView: View {
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.filledButton.color)
+                    .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("launch-session")
@@ -84,6 +83,13 @@ struct SessionPlanView: View {
                 .foregroundStyle(Theme.link.text.color)
                 .accessibilityIdentifier("open-board")
                 Button {
+                    open(.sessionDocuments(session))
+                } label: {
+                    Label("Documents", systemImage: "doc.on.doc").frame(minHeight: 44)
+                }
+                .foregroundStyle(Theme.link.text.color)
+                .accessibilityIdentifier("open-documents")
+                Button {
                     open(.report(session))
                 } label: {
                     Label(session.report.isEmpty ? "Faire le bilan" : "Voir le bilan", systemImage: "square.and.pencil")
@@ -93,6 +99,7 @@ struct SessionPlanView: View {
                 .accessibilityIdentifier("open-report")
             }
         }
+        .pageBackdrop()
         .navigationTitle("\(sequence.activity) · \(owner.name)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

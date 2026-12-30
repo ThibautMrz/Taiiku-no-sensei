@@ -36,11 +36,17 @@ class UITestCase: XCTestCase {
         element.tap()
     }
 
+    /// A form does not build the rows under its lower edge: it has to be scrolled to them.
+    func scroll(to element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
+    }
+
     var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
     }
 
-    /// Any element with this identifier.
+    /// Any element with this identifier. Prefer a typed query when the type is known: over
+    /// a sheet with a keyboard, this one takes up to 30 seconds on a busy Mac, then fails.
     func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[id].firstMatch
     }

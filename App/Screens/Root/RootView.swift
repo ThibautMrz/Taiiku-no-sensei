@@ -194,6 +194,11 @@ struct RootView: View {
         case .prepareSession(let session): SessionPreparationView(session: session)
         case .sessionEquipment(let session): SessionEquipmentView(session: session)
         case .report(let session): SessionReportView(session: session)
+        case .assessment(let sequence): ClosableSheet { SequenceAssessmentView(sequence: sequence) }
+        case .frameworks: ClosableSheet { FrameworkListView() }
+        case .library: ClosableSheet { LibraryView() }
+        case .sequenceDocuments(let sequence): ClosableSheet { LibraryLinksView(sequence: sequence) }
+        case .sessionDocuments(let session): ClosableSheet { LibraryLinksView(session: session) }
         case .timetable: TimetableView(today: today)
         case .equipment: EquipmentView()
         case .archives: ArchivesView()

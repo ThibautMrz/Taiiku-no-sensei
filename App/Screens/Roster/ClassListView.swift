@@ -68,7 +68,7 @@ struct ClassListView: View {
         .scrollDismissesKeyboard(.immediately)
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
         .navigationTitle("Toutes les classes")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { addMenu } }

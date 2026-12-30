@@ -49,7 +49,7 @@ struct HomeView: View {
             .frame(maxWidth: 860)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
     }
 
     // MARK: Tiles
@@ -264,9 +264,7 @@ struct HomeView: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.quietText.color)
             Button("Créer une classe") { open(.newClass) }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.filledButton.color)
-                .controlSize(.large)
+                .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
                 .accessibilityIdentifier("home-create-class")
         }
         .padding(24)

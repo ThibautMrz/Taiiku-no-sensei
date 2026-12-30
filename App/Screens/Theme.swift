@@ -48,6 +48,13 @@ enum Theme {
     static let tileRadius: CGFloat = 18
 }
 
+extension View {
+    /// The quiet canvas behind a page or a list. The data stays on its opaque cards.
+    func pageBackdrop() -> some View {
+        scrollContentBackground(.hidden).background { SenseiBackdrop().ignoresSafeArea() }
+    }
+}
+
 /// A colour in light and in dark mode, as 0xRRGGBB.
 struct ThemeColor: Equatable, Sendable {
     let light: UInt32

@@ -243,7 +243,36 @@ enum DemoData {
                 start: monday.adding(days: -14).start(in: calendar), sessionCount: 6, owner: .schoolClass(schoolClass))
             let sessions = (sequence.sessions ?? []).inOrder()
             for session in sessions where session.day < store.day(today) { try store.validate(session) }
-            if activity == "Volley-ball" { try prepare(sessions[2], store) }
+            if activity == "Volley-ball" {
+                try prepare(sessions[2], store)
+                try assess(sequence, store)
+                let link = try store.addLibraryLink(
+                    title: "Passe haute", activity: activity, address: "https://example.invalid/passe-haute")
+                try store.attachLibraryItem(link, to: .session(sessions[2]))
+            }
+        }
+    }
+
+    /// Two criteria. The start of the sequence is assessed, not its end.
+    @MainActor
+    private static func assess(_ sequence: TeachingSequence, _ store: SenseiStore) throws {
+        var draft = AssessmentFrameworkDraft()
+        draft.name = "Volley-ball lycée"
+        draft.activity = "Volley-ball"
+        draft.criteria = [("Construire l’attaque", 12.0), ("Servir", 8.0)].map { name, points in
+            var criterion = AssessmentCriterionDraft(levelCount: 4)
+            criterion.name = name
+            for index in criterion.levels.indices { criterion.levels[index].points = points * Double(index + 1) / 4 }
+            return criterion
+        }
+        let framework = try store.createFramework(draft)
+        try store.setFramework(framework, for: sequence)
+        for (index, student) in store.assessmentRows(for: sequence).enumerated() {
+            for criterion in framework.orderedAssessmentCriteria {
+                try store.setEntry(
+                    index == 5 ? .notAssessed : .level(1 + index % 3), for: student, criterion: criterion,
+                    sequence: sequence, moment: .diagnostic)
+            }
         }
     }
 

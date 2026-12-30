@@ -25,6 +25,12 @@ struct SenseiApp: App {
                     .environment(lock)
                     .covered(by: lock, colorScheme: forcedColorScheme)
                     .preferredColorScheme(forcedColorScheme)
+                    .task {
+                        // The files that no record uses any more. Only once, and only with an open database.
+                        do { try await cleanLibraryAtLaunch(context: container.mainContext) } catch {
+                            logFailure("Library cleaning", error)
+                        }
+                    }
             } else {
                 DatabaseErrorView()
             }

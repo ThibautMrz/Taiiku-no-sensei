@@ -281,13 +281,6 @@ final class StudentCardTests: UITestCase {
         XCTAssertTrue(app.buttons["close-card"].waitForNonExistence(timeout: 10))
     }
 
-    /// The lists create the rows below the screen only when they come near it.
-    private func scroll(to element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            app.swipeUp()
-        }
-    }
-
     /// Any element with this identifier, once it has this label.
     private func labelled(_ id: String, _ label: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(

@@ -145,12 +145,13 @@ private struct AssessmentProgressChart: View {
                          series: .value("Série", sample.segment))
                 PointMark(x: .value("Moment", sample.id), y: .value("Niveau", sample.value))
             }
-            .chartXScale(domain: 0...2)
+            // Room at both ends, so that the three names of moments are shown.
+            .chartXScale(domain: -0.4...2.4)
             .chartYScale(domain: 1...Double(max(2, min(6, maximum))))
             .chartXAxis {
                 AxisMarks(values: [0, 1, 2]) { axis in
                     AxisGridLine()
-                    AxisValueLabel {
+                    AxisValueLabel(centered: false, anchor: .top) {
                         if let index = axis.as(Int.self), AssessmentMoment.allCases.indices.contains(index) {
                             Text(AssessmentMoment.allCases[index].assessmentLabel)
                         }

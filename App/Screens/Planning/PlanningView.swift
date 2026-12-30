@@ -59,7 +59,7 @@ struct PlanningView: View {
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
         .background {
             GeometryReader { geometry in
                 Color.clear.onChange(of: geometry.size.width, initial: true) { width = $1 }

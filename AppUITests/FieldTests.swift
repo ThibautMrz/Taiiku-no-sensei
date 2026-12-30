@@ -17,7 +17,9 @@ final class FieldTests: UITestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.label, "Échauffement collectif")
         tap(app.buttons["next-phase"])
-        XCTAssertTrue(app.staticTexts["Passe et manchette"].waitForExistence(timeout: 10))
+        // By its label: the plan of the session, under this screen, has the same titles.
+        let second = NSPredicate(format: "label == %@", "Passe et manchette")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "field-title").matching(second).firstMatch.waitForExistence(timeout: 10))
         tap(app.buttons["pause-field"])
         XCTAssertTrue(app.staticTexts["En pause"].waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(app.buttons["pause-field"].frame.height, minimumTarget)
@@ -35,10 +37,11 @@ final class FieldTests: UITestCase {
         XCTAssertTrue(app.staticTexts["En pause"].waitForExistence(timeout: 10))
 
         tap(app.buttons["end-session"])
-        tap(app.alerts.buttons["Terminer"])
+        tap(app.alerts.buttons["confirm-end"].firstMatch)
         tap(app.buttons["outcome-progressing"])
         XCTAssertTrue(app.staticTexts["report-attendance"].label.contains("à valider"))
-        let followUp = element("report-follow-up", in: app)
+        let followUp = app.textFields["report-follow-up"]
+        scroll(to: followUp, in: app)
         tap(followUp)
         followUp.typeText("Le service")
         closeKeyboardTip(app)

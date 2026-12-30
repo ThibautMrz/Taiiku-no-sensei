@@ -91,7 +91,7 @@ final class PlanningTests: UITestCase {
         capture("creneau")
         tap(app.buttons["save-slot"])
         XCTAssertTrue(app.buttons["save-slot"].waitForNonExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Lundi, 8 h – 8 h 55"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Lundi, 8 h – 8 h 55"].waitForExistence(timeout: 10))
         capture("creneaux")
     }
 
