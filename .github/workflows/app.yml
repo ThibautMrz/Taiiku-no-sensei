@@ -51,8 +51,8 @@ jobs:
 
   build:
     needs: plan
-    runs-on: macos-latest
-    timeout-minutes: 30
+    runs-on: macos-26-intel # same Xcode as macos-latest; its arm64 Macs were all taken
+    timeout-minutes: 60
     env:
       WORK: ${{ github.workspace }}/build
     steps:
@@ -119,7 +119,7 @@ jobs:
   test:
     needs: [plan, build]
     name: test (${{ matrix.device }} ${{ matrix.group }})
-    runs-on: macos-latest
+    runs-on: macos-26-intel # same Xcode as macos-latest; its arm64 Macs were all taken
     timeout-minutes: 100
     strategy:
       fail-fast: false
