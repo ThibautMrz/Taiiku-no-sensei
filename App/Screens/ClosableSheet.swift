@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The views of the assessment are pages: this gives them a sheet, with its button to close it.
-struct AssessmentSheet<Content: View>: View {
+/// The views of the assessment and of the library are pages: this gives them a sheet,
+/// with its button to close it.
+struct ClosableSheet<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @Environment(\.dismiss) private var dismiss
@@ -12,7 +13,7 @@ struct AssessmentSheet<Content: View>: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Fermer") { dismiss() }.accessibilityIdentifier("close-assessment")
+                        Button("Fermer") { dismiss() }.accessibilityIdentifier("close-sheet")
                     }
                 }
         }

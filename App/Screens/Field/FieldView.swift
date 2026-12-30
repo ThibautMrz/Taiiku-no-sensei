@@ -62,7 +62,7 @@ struct FieldView: View {
             switch sheet {
             case .teams(let session): TeamsView(session: session)
             case .report(let session): SessionReportView(session: session)
-            case .assessment(let sequence): AssessmentSheet { SequenceAssessmentView(sequence: sequence) }
+            case .assessment(let sequence): ClosableSheet { SequenceAssessmentView(sequence: sequence) }
             }
         }
         .alert("Terminer la séance ?", isPresented: $isConfirmingEnd) {

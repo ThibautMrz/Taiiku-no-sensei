@@ -189,6 +189,10 @@ struct SequenceHeaderView: View {
                 pick(shown.id)
                 open(.assessment(shown))
             }
+            Button("Documents", systemImage: "doc.on.doc") {
+                pick(shown.id)
+                open(.sequenceDocuments(shown))
+            }
             Button("Nouvelle séquence", systemImage: "plus") { open(.newSequence(owner)) }
             Button("Modifier la séquence", systemImage: "pencil") {
                 // Kept on screen, even if new dates make another one current.

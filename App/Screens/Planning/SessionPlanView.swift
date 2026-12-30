@@ -83,6 +83,13 @@ struct SessionPlanView: View {
                 .foregroundStyle(Theme.link.text.color)
                 .accessibilityIdentifier("open-board")
                 Button {
+                    open(.sessionDocuments(session))
+                } label: {
+                    Label("Documents", systemImage: "doc.on.doc").frame(minHeight: 44)
+                }
+                .foregroundStyle(Theme.link.text.color)
+                .accessibilityIdentifier("open-documents")
+                Button {
                     open(.report(session))
                 } label: {
                     Label(session.report.isEmpty ? "Faire le bilan" : "Voir le bilan", systemImage: "square.and.pencil")

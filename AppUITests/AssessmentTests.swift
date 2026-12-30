@@ -17,8 +17,8 @@ final class AssessmentTests: UITestCase {
         tap(app.buttons["field-assessment"])
         XCTAssertTrue(app.staticTexts["Volley-ball lycée"].waitForExistence(timeout: 10))
         capture("evaluation")
-        tap(app.buttons["close-assessment"])
-        XCTAssertTrue(app.buttons["close-assessment"].waitForNonExistence(timeout: 10))
+        tap(app.buttons["close-sheet"])
+        XCTAssertTrue(app.buttons["close-sheet"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["field-title"].exists)
     }
 

@@ -246,6 +246,9 @@ enum DemoData {
             if activity == "Volley-ball" {
                 try prepare(sessions[2], store)
                 try assess(sequence, store)
+                let link = try store.addLibraryLink(
+                    title: "Passe haute", activity: activity, address: "https://example.invalid/passe-haute")
+                try store.attachLibraryItem(link, to: .session(sessions[2]))
             }
         }
     }
