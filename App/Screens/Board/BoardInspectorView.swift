@@ -40,7 +40,7 @@ struct BoardInspectorView<Validation: View>: View {
                 .padding(.horizontal, Theme.margin)
                 .padding(.vertical, 8)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
         .overlay(alignment: .leading) {
             Color(uiColor: .separator).frame(width: 0.5).ignoresSafeArea()
         }

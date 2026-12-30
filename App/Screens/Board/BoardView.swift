@@ -507,9 +507,7 @@ private struct BoardContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: isWide ? nil : .infinity, minHeight: 30)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.filledButton.color)
-            .controlSize(.large)
+            .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
             .accessibilityIdentifier("validate-session")
         }
     }

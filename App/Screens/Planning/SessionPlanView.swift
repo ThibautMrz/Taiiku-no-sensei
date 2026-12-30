@@ -70,8 +70,7 @@ struct SessionPlanView: View {
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.filledButton.color)
+                    .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("launch-session")
@@ -93,6 +92,7 @@ struct SessionPlanView: View {
                 .accessibilityIdentifier("open-report")
             }
         }
+        .pageBackdrop()
         .navigationTitle("\(sequence.activity) · \(owner.name)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -109,8 +109,7 @@ struct FieldView: View {
                 } label: {
                     Text("Terminer et faire le bilan").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.filledButton.color)
+                .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
                 .disabled(session.clock == nil)
                 .accessibilityIdentifier("end-session")
             }
@@ -118,7 +117,7 @@ struct FieldView: View {
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
     }
 
     private var card: some View {

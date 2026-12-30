@@ -110,7 +110,7 @@ struct StudentCardView: View {
             }
             .padding(Theme.margin)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackdrop()
     }
 
     // MARK: Identity

@@ -51,6 +51,7 @@ struct SequenceListView: View {
                 }
             }
         }
+        .pageBackdrop()
         .navigationTitle("Séquences")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

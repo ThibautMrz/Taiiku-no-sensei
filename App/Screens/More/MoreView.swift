@@ -47,6 +47,7 @@ struct MoreView: View {
                 Text("Données").textCase(nil).foregroundStyle(Theme.quietText.color)
             }
         }
+        .pageBackdrop()
     }
 
     private var lastBackupText: String {
