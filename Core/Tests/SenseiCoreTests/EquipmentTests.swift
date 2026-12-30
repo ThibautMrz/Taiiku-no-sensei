@@ -33,3 +33,12 @@ private func need(_ quantity: Int, _ start: Int?, _ duration: Int = 60, day: Str
   #expect(checklistText(ready: 2, count: 4) == "2 sur 4")
   #expect(checklistText(ready: 0, count: 0) == nil)
 }
+
+@Test func hugeQuantitiesDoNotOverflow() throws {
+  let time = try #require(LessonTime(start: 480, duration: 60))
+  func need(_ quantity: Int) -> EquipmentNeed {
+    EquipmentNeed(sessionID: UUID(), day: schoolDay("2026-12-14"), time: time, quantity: quantity)
+  }
+  #expect(availableQuantity(for: need(0), owned: 10, others: [need(.max), need(.max)]) == 0)
+  #expect(equipmentQuantity(-1) == 0 && equipmentQuantity(12) == 12)
+}

@@ -16,6 +16,11 @@ public struct EquipmentNeed: Equatable, Sendable {
     }
 }
 
+/// A quantity that can be kept: bounded, so that the sums stay small.
+public func equipmentQuantity(_ quantity: Int) -> Int {
+    min(max(quantity, 0), 100_000)
+}
+
 /// How many of the `owned` are left for `need`, at the moment of its hours when the other
 /// sessions use the most of them. Never below zero. The need itself is not counted.
 public func availableQuantity(for need: EquipmentNeed, owned: Int, others: [EquipmentNeed]) -> Int {
@@ -28,7 +33,7 @@ public func availableQuantity(for need: EquipmentNeed, owned: Int, others: [Equi
     let used = moments.map { moment in
         atTheSameTime.filter { other in
             other.time.map { $0.start <= moment && moment < $0.end } ?? false
-        }.reduce(0) { $0 + $1.quantity }
+        }.reduce(0) { $0 + equipmentQuantity($1.quantity) }
     }
     return max(owned - (used.max() ?? 0), 0)
 }

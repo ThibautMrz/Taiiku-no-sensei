@@ -441,6 +441,29 @@ func linkToMissingIdIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) t
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
 }
 
+/// Such numbers would stop the app at the first sum.
+@Test(
+  arguments: [
+    { $0.sessions[1].durationMinutes = .max },
+    { $0.timeSlots = [
+      .init(id: id(80), weekday: 1, cycle: .every, startMinute: 480, durationMinutes: .max, place: "", schoolClassID: id(1), groupID: nil)
+    ] },
+    { $0.phases = [
+      .init(id: id(81), title: "", details: "", durationMinutes: .max, position: 0, sessionID: id(9))
+    ] },
+    { $0.equipment = [.init(id: id(82), name: "", quantity: .max, isArchived: false)] },
+    {
+      $0.equipment = [.init(id: id(82), name: "", quantity: 1, isArchived: false)]
+      $0.bookings = [.init(id: id(83), quantity: .max, isReady: false, sessionID: id(9), itemID: id(82))]
+    },
+  ] as [@Sendable (inout BackupContent) -> Void])
+func hugeNumbersAreCorrupt(damage: @Sendable (inout BackupContent) -> Void) throws {
+  var content = sample
+  damage(&content)
+  let file = try encoded(content)
+  #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
+}
+
 @Test(
   arguments: [
     { $0.sequences[0].groupID = id(3) },

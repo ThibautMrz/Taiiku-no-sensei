@@ -173,6 +173,7 @@ private struct SlotEditorView: View {
     @State private var start: Int
     @State private var duration: Int
     @State private var place: String
+    @State private var refusal: String?
     @State private var saveFailed = false
 
     init(slot: TimeSlot?, owner: SequenceOwner) {
@@ -211,6 +212,7 @@ private struct SlotEditorView: View {
                     save: "Enregistrer", isDisabled: LessonTime(start: start, duration: duration) == nil,
                     id: "save-slot", cancel: { dismiss() }, action: save)
             }
+            .refusalAlert($refusal)
         }
         .storeErrorAlert(isPresented: $saveFailed)
     }
@@ -219,7 +221,7 @@ private struct SlotEditorView: View {
         guard let time = LessonTime(start: start, duration: duration) else { return }
         let values = WeeklySlot(weekday: weekday, cycle: cycle, time: time, place: place)
         let store = SenseiStore(context: context)
-        let saved = attempt($saveFailed) {
+        let saved = attemptSequenceChange(owner: owner, refusal: $refusal, failed: $saveFailed) {
             if let slot {
                 try store.update(slot, to: values)
             } else {

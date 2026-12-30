@@ -56,6 +56,8 @@ struct BoardTextTests {
         #expect(cellWords(nil, isValidated: true) == "non inscrit")
         #expect(cellWords(present, isValidated: false) == "séance non validée")
         #expect(cellWords(absent, isValidated: false) == "absent, séance non validée")
+        #expect(cellWords(present, isValidated: true, isCancelled: true) == "séance annulée")
+        #expect(cellWords(absent, isValidated: true, isCancelled: true) == "absent, séance annulée")
     }
 
     // MARK: Totals

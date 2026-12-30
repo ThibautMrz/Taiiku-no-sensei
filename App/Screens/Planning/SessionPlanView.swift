@@ -148,7 +148,7 @@ struct SessionPlanView: View {
     @ViewBuilder
     private func plan(_ session: ClassSession) -> some View {
         let phases = session.phaseDrafts
-        let total = phases.reduce(0) { $0 + $1.durationMinutes }
+        let total = phases.reduce(0) { $0 + phaseMinutes($1.durationMinutes) }
         if let followUp = SenseiStore(context: context).followUp(for: session) {
             Section {
                 Label(followUp.text, systemImage: "arrow.uturn.forward").accessibilityIdentifier("plan-follow-up")

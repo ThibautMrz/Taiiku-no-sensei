@@ -158,9 +158,11 @@ struct SessionEntryView<Top: View>: View {
         Text("Séance \(session.number) sur \(snapshot.sessions.count)")
             .foregroundStyle(Theme.quietText.color)
         if session.isLate { LateBadge() }
+        if session.isCancelled { CancelledBadge() }
     }
 
     private func state(of session: BoardSnapshot.Session) -> String? {
+        if session.isCancelled { return "annulée" }
         if session.isValidated { return "validée" }
         return session.isLate ? "à valider" : nil
     }
