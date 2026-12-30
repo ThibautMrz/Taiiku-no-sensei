@@ -175,6 +175,19 @@ struct FieldStoreTests {
         #expect(!session1.isValidated)
     }
 
+    /// The database gives its records in no set order.
+    private func inOneOrder(_ content: BackupContent) -> BackupContent {
+        func byID<Item: Identifiable>(_ items: [Item]) -> [Item] where Item.ID == UUID {
+            items.sorted { $0.id.uuidString < $1.id.uuidString }
+        }
+        var content = content
+        content.students = byID(content.students)
+        content.sessions = byID(content.sessions)
+        content.attendances = byID(content.attendances)
+        content.members = byID(content.members)
+        return content
+    }
+
     @Test func aBackupHasTheTeamsAndTheReportWithoutTheTimer() throws {
         try store.setTeams(
             [TeamDraft(name: "Bleue", players: [.init(id: students[0].id, isPlacedByHand: true)])],
@@ -186,7 +199,7 @@ struct FieldStoreTests {
 
         try service.restore(saved)
 
-        #expect(try service.content() == saved)
+        #expect(inOneOrder(try service.content()) == inOneOrder(saved))
         let session = try #require(try context.fetch(FetchDescriptor<ClassSession>()).first { !($0.teams ?? []).isEmpty })
         #expect(session.report.outcome == .reached && session.clock == nil)
         #expect(session.teams?.first?.members?.first?.student?.fullName == "Élève 0")
