@@ -113,7 +113,8 @@ struct SequenceHeaderView: View {
             Text(dates(of: sequence))
                 .font(isLow ? .footnote : .subheadline)
                 .lineLimit(isLow ? 1 : nil)
-                .minimumScaleFactor(isLow ? 0.8 : 1)
+                // Very large on a phone, smaller rather than cut.
+                .minimumScaleFactor(isLow || typeSize.isAccessibilitySize ? 0.8 : 1)
                 .accessibilityIdentifier("sequence-dates")
         }
     }

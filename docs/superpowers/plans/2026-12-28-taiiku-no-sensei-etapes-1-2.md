@@ -622,7 +622,7 @@ public func sportBanner(for activity: String) -> SportBanner?
 - [x] Écrire les tests du choix de la bannière, puis le code.
 - [x] Mettre les photos sur l’accueil, au-dessus du suivi et dans la feuille d’une séquence.
 - [x] Calculer le contraste du texte. Il est d’au moins 6 pour 1, même sur une photo blanche.
-- [ ] Vérifier les captures sur iPad et iPhone, dans les deux sens, en clair et en sombre.
+- [x] Vérifier les captures sur iPad et iPhone, dans les deux sens, en clair et en sombre.
 - [ ] Lancer les tests, puis valider : `feat: bannières sportives selon l’activité`.
 
 ## Feuille de route
