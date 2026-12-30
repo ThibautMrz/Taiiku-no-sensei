@@ -146,7 +146,7 @@ Règles de calcul, dans `Core/Sources/SenseiCore/Assessment/`, sans SwiftData :
 
 ### Lot F : données
 
-Claude ajoute ces deux modèles, leur sauvegarde et leur suppression dans une PR à part. Crapaud écrit le stockage des fichiers et les écrans.
+Les deux modèles, leur sauvegarde et leur suppression sont dans `LibraryModels.swift` et `BackupLibrary.swift`. Copier une séquence copie ses liens vers les documents, pas les fichiers. Crapaud écrit le stockage des fichiers et les écrans.
 
 - `LibraryItem` : `id`, `title`, `activity`, `kindRaw` (`word`, `pdf`, `video`, `link`), `link` (adresse d’un lien), `fileHash` (SHA-256 du fichier, en hexadécimal), `fileName`, `byteCount`, `isArchived`.
 - `LibraryUse` : lie un `LibraryItem` à une `TeachingSequence` ou à une `ClassSession`, jamais aux deux.

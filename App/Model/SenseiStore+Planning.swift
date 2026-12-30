@@ -203,6 +203,7 @@ extension SenseiStore {
         case .group(let group): sequence.group = group
         }
         var bookings: [EquipmentBooking] = []
+        var uses = insertUses(copying: source.libraryUses) { $0.sequence = sequence }
         for (model, lesson) in zip(models, lessons) {
             let session = insertSession(lesson, in: sequence)
             session.objective = model.objective
@@ -212,6 +213,7 @@ extension SenseiStore {
                 draft.id = UUID()
                 _ = insertPhase(draft, position: position, in: session)
             }
+            uses += insertUses(copying: model.libraryUses) { $0.session = session }
             for booking in model.bookings ?? [] {
                 guard let item = booking.item, !item.isArchived else { continue }
                 bookings.append(insertBooking(of: item, quantity: booking.quantity, in: session))
@@ -222,8 +224,21 @@ extension SenseiStore {
             sequence.group = nil
             sequence.framework = nil
             bookings.forEach { $0.item = nil }
+            uses.forEach { $0.item = nil }
         }
         return sequence
+    }
+
+    /// The same items for another sequence or session. The files are not copied.
+    private func insertUses(copying old: [LibraryUse]?, _ link: (LibraryUse) -> Void) -> [LibraryUse] {
+        (old ?? []).compactMap { model in
+            guard let item = model.item else { return nil }
+            let use = LibraryUse()
+            context.insert(use)
+            use.item = item
+            link(use)
+            return use
+        }
     }
 
     // MARK: Equipment

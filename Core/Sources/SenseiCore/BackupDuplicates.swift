@@ -34,11 +34,14 @@ extension BackupContent {
 
         content.bookings = keepingOne(of: bookings, for: { [$0.sessionID, $0.itemID] }, isBetter)
         content.members = keepingOne(of: members, for: { [$0.sessionID, $0.studentID] }, isBetter)
+        content.libraryUses = keepingOne(
+            of: libraryUses, for: { [$0.itemID, $0.sequenceID ?? $0.sessionID ?? $0.id] },
+            { $0.id.uuidString < $1.id.uuidString })
         return content
     }
 
     /// Those of the lists where `withoutDuplicates` leaves something out.
-    var recordCount: Int { attendances.count + assessments.count + results.count + grades.count + bookings.count + members.count }
+    var recordCount: Int { attendances.count + assessments.count + results.count + grades.count + bookings.count + members.count + libraryUses.count }
 }
 
 /// The marks to leave out so that each student has one in each session.

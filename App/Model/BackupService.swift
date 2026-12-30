@@ -65,6 +65,8 @@ struct BackupDatabase {
         models += try all(Assessment.self)
         models += try all(Grade.self)
         models += try all(Attendance.self)
+        models += try all(LibraryUse.self)
+        models += try all(LibraryItem.self)
         models += try all(TeamMember.self)
         models += try all(SessionTeam.self)
         models += try all(EquipmentBooking.self)
@@ -123,6 +125,17 @@ struct BackupDatabase {
                 id: grade.id, title: grade.title, day: grade.day, value: grade.value,
                 isCorrection: grade.isCorrection, studentID: studentID, sequenceID: sequenceID)
         }
+        let library = try all(LibraryItem.self).map {
+            BackupContent.LibraryItem(
+                id: $0.id, title: $0.title, activity: $0.activity, kind: $0.kind, link: $0.link,
+                fileHash: $0.fileHash, fileName: $0.fileName, byteCount: $0.byteCount, isArchived: $0.isArchived)
+        }
+        let uses = try all(LibraryUse.self).compactMap { use -> BackupContent.LibraryUse? in
+            let sequenceID = use.sequence.map(\.id).flatMap { sequenceIDs.contains($0) ? $0 : nil }
+            let sessionID = use.session.map(\.id).flatMap { sessionIDs.contains($0) ? $0 : nil }
+            guard let itemID = use.item?.id, (sequenceID == nil) != (sessionID == nil) else { return nil }
+            return BackupContent.LibraryUse(id: use.id, itemID: itemID, sequenceID: sequenceID, sessionID: sessionID)
+        }
         return BackupContent(
             schoolClasses: try all(SchoolClass.self).map {
                 BackupContent.SchoolClass(
@@ -161,7 +174,8 @@ struct BackupDatabase {
                 return BackupContent.SessionTeam(
                     id: team.id, name: team.name, position: team.position, sessionID: sessionID)
             },
-            members: try all(TeamMember.self).compactMap { memberItem($0, sessionIDs: sessionIDs) }
+            members: try all(TeamMember.self).compactMap { memberItem($0, sessionIDs: sessionIDs) },
+            library: library, libraryUses: uses
         ).withoutDuplicates()
     }
 
@@ -326,6 +340,22 @@ struct BackupDatabase {
             member.student = students[item.studentID]
             member.session = sessions[item.sessionID]
             member.team = item.teamID.flatMap { teams[$0] }
+        }
+        var library: [UUID: LibraryItem] = [:]
+        for item in content.library {
+            let model = LibraryItem(
+                title: item.title, activity: item.activity, kind: item.kind, link: item.link,
+                fileHash: item.fileHash, fileName: item.fileName, byteCount: item.byteCount,
+                isArchived: item.isArchived, id: item.id)
+            context.insert(model)
+            library[item.id] = model
+        }
+        for item in content.libraryUses {
+            let use = LibraryUse(id: item.id)
+            context.insert(use)
+            use.item = library[item.itemID]
+            use.sequence = item.sequenceID.flatMap { sequences[$0] }
+            use.session = item.sessionID.flatMap { sessions[$0] }
         }
         insertPlanning(of: content, classes: classes, groups: groups, sessions: sessions)
         for item in content.attendances {

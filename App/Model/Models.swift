@@ -114,6 +114,8 @@ import SwiftData
     var assessments: [Assessment]?
     @Relationship(deleteRule: .cascade, inverse: \Grade.sequence)
     var grades: [Grade]?
+    @Relationship(deleteRule: .cascade, inverse: \LibraryUse.sequence)
+    var libraryUses: [LibraryUse]?
 
     var startDay: SchoolDay {
         get { SchoolDay(number: startDayNumber) ?? .unknown }
@@ -162,6 +164,8 @@ import SwiftData
     var teams: [SessionTeam]?
     @Relationship(deleteRule: .cascade, inverse: \TeamMember.session)
     var members: [TeamMember]?
+    @Relationship(deleteRule: .cascade, inverse: \LibraryUse.session)
+    var libraryUses: [LibraryUse]?
 
     var day: SchoolDay {
         get { SchoolDay(number: dayNumber) ?? .unknown }
@@ -255,6 +259,7 @@ enum SenseiSchemaV2: VersionedSchema {
             CriterionResult.self, Grade.self,
             TimeSlot.self, SchoolBreak.self, WeekLetterStart.self, SessionPhase.self,
             EquipmentItem.self, EquipmentBooking.self, SessionTeam.self, TeamMember.self,
+            LibraryItem.self, LibraryUse.self,
         ]
     }
 }

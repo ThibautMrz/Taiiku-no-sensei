@@ -37,7 +37,7 @@ struct SequenceCopyView: View {
                         .accessibilityIdentifier("copy-start")
                 } footer: {
                     Text(
-                        "Les objectifs, les phases, les notes et le matériel sont copiés. Le suivi des élèves ne l’est pas. Les séances annulées sont laissées de côté."
+                        "Les objectifs, les phases, les notes, le matériel et les documents sont copiés. Le suivi des élèves ne l’est pas. Les séances annulées sont laissées de côté."
                     )
                     .foregroundStyle(Theme.quietText.color)
                 }

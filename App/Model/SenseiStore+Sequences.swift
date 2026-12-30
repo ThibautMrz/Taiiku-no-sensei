@@ -58,10 +58,12 @@ extension SenseiStore {
             .filter { $0.assessment?.sequence?.id == sequence.id }
         let grades = try context.fetch(FetchDescriptor<Grade>())
             .filter { $0.sequence?.id == sequence.id }
+        let uses = try context.fetch(FetchDescriptor<LibraryUse>()).filter { $0.sequence?.id == sequence.id }
         // Detached first, so that the list of its class or group is right at once.
         let (schoolClass, group) = (sequence.schoolClass, sequence.group)
         sequence.schoolClass = nil
         sequence.group = nil
+        uses.forEach { context.delete($0) }
         results.forEach { context.delete($0) }
         assessments.forEach { context.delete($0) }
         grades.forEach { context.delete($0) }
@@ -179,7 +181,8 @@ extension SenseiStore {
         let bookings = try context.fetch(FetchDescriptor<EquipmentBooking>()).filter { isGoing($0.session) }
         let members = try context.fetch(FetchDescriptor<TeamMember>()).filter { isGoing($0.session) }
         let teams = try context.fetch(FetchDescriptor<SessionTeam>()).filter { isGoing($0.session) }
-        return phases + bookings + members + teams
+        let uses = try context.fetch(FetchDescriptor<LibraryUse>()).filter { isGoing($0.session) }
+        return phases + bookings + members + teams + uses
     }
 
     /// The caller saves.

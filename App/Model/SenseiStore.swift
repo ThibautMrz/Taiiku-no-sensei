@@ -345,12 +345,14 @@ enum StoreError: Error, Equatable {
         func isGoing(_ sequence: TeachingSequence?) -> Bool {
             sequence.map { sequenceIDs.contains($0.id) } ?? false
         }
+        let uses = try context.fetch(FetchDescriptor<LibraryUse>()).filter { isGoing($0.sequence) }
         let assessments = try context.fetch(FetchDescriptor<Assessment>()).filter { isGoing($0.sequence) }
         let results = try context.fetch(FetchDescriptor<CriterionResult>())
             .filter { isDeleted($0.student) || isGoing($0.assessment?.sequence) }
         let grades = try context.fetch(FetchDescriptor<Grade>())
             .filter { isDeleted($0.student) || isGoing($0.sequence) }
         // What belongs to another object goes before it.
+        uses.forEach { context.delete($0) }
         results.forEach { context.delete($0) }
         assessments.forEach { context.delete($0) }
         grades.forEach { context.delete($0) }

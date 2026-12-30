@@ -131,6 +131,17 @@ struct BackupServiceTests {
             phases: [
                 PhaseDraft(title: "Échauffement", durationMinutes: 15), PhaseDraft(title: "Matchs", details: "3 contre 3"),
             ])
+        let document = LibraryItem(
+            title: "Ateliers", activity: "Badminton", kind: .pdf, fileHash: String(repeating: "0a", count: 32),
+            fileName: "Ateliers.pdf", byteCount: 12)
+        context.insert(document)
+        let uses = [LibraryUse(), LibraryUse()]
+        for use in uses {
+            context.insert(use)
+            use.item = document
+        }
+        uses[0].session = session2
+        uses[1].sequence = session2.sequence
         let item = try store.createItem(named: "Volants", quantity: 24)
         try store.book(12, of: item, for: session2)
         try store.setReady(true, for: try #require(session2.bookings?.first))
@@ -274,6 +285,8 @@ struct BackupServiceTests {
         #expect(session.time == LessonTime(start: 840, duration: 115))
         #expect(session.place == "Gymnase A" && session.objective == "Attaquer" && session.notes == "Apporter le filet")
         #expect(session.phaseDrafts.map(\.title) == ["Échauffement", "Matchs"])
+        #expect(session.libraryUses?.map { $0.item?.fileName } == ["Ateliers.pdf"])
+        #expect(session.sequence?.libraryUses?.count == 1)
         let booking = try #require(session.bookings?.first)
         #expect(booking.isReady && booking.quantity == 12 && booking.item?.name == "Volants")
         let slots = try context.fetch(FetchDescriptor<TimeSlot>())
@@ -289,6 +302,8 @@ struct BackupServiceTests {
         #expect(try context.fetchCount(FetchDescriptor<SessionPhase>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<EquipmentBooking>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<EquipmentItem>()) == 2)
+        #expect(try context.fetchCount(FetchDescriptor<LibraryUse>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<LibraryItem>()) == 1)
         #expect(try context.fetch(FetchDescriptor<TimeSlot>()).map { $0.group != nil } == [true])
     }
 
