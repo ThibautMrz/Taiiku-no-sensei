@@ -18,7 +18,8 @@ struct SportBannerTests {
         ("Gymnastique", .gymnastics), ("Gym", .gymnastics), ("Tennis de table", .tableTennis),
         ("Ping-pong", .tableTennis), ("TT", .tableTennis), ("Tennis table", .tableTennis),
         ("1/2 fond", .athletics), ("Saut", .athletics), ("Sauts", .athletics), ("Saut hauteur", .athletics),
-        ("Marathon", .athletics), ("Cross", .athletics), ("Endurance", .athletics), ("Lancer", .athletics),
+        ("Marathon", .athletics), ("Cross", .athletics), ("Cross-country", .athletics),
+        ("Course de cross", .athletics), ("Endurance", .athletics), ("Lancer", .athletics),
         ("Orientation", .orienteering), ("Savoir nager", .swimming), ("Sauvetage aquatique", .swimming),
         ("Grimper", .climbing), ("Renfo", .strength), ("Football", .football), ("Foot", .football), ("Futsal", .football),
     ])
@@ -35,7 +36,7 @@ struct SportBannerTests {
     @Test(arguments: [
         "", "   ", "×", "Tennis", "Acrosport", "Ultimate", "Rugby", "Cours", "Cohésion", "Co-animation",
         "Badge", "Handicap", "Gymnase", "Stepper", "Football américain", "3 x 3", "3x3", "4 x 4", "Arts du cirque",
-        "AP orientation", "Parcoursup orientation", "Saut de cheval", "Classe de 500", "30 m", "2nde",
+        "Cross-training", "Cross fit", "CrossFit", "AP orientation", "Parcoursup orientation", "Saut de cheval", "Classe de 500", "30 m", "2nde",
     ])
     func anotherActivityHasNone(_ activity: String) {
         #expect(sportBanner(for: activity) == nil)

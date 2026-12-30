@@ -6,3 +6,5 @@ DerivedData/
 *.xcresult
 .superpowers/
 build/
+
+__pycache__/

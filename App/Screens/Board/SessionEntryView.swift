@@ -172,7 +172,10 @@ private struct WholeRows: ScrollTargetBehavior {
     let isOn: Bool
 
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-        if isOn { ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context) }
+        // No limit: by default, a phone would go on by a few students only at each swipe.
+        if isOn {
+            ViewAlignedScrollTargetBehavior(limitBehavior: .never).updateTarget(&target, context: context)
+        }
     }
 }
 

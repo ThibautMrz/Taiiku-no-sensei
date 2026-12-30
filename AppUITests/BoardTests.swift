@@ -500,6 +500,11 @@ final class BoardTests: UITestCase {
         XCTAssertTrue(absent.isSelected)
         tap(absent)
         XCTAssertFalse(absent.isSelected)
+        // A fast swipe goes past many students, not a few at a time: this one is the 15th.
+        let far = app.buttons["absent-Élève M"]
+        XCTAssertGreaterThan(far.frame.minY, validate.frame.minY)
+        for _ in 0..<3 where far.frame.minY >= validate.frame.minY { app.swipeUp(velocity: .fast) }
+        XCTAssertLessThan(far.frame.minY, validate.frame.minY)
         // The full table has room for its rows too.
         tap(app.buttons["table-toggle"])
         XCTAssertTrue(app.buttons["board-session-3"].waitForExistence(timeout: 10))

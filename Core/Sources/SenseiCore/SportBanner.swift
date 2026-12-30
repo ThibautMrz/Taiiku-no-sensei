@@ -70,14 +70,15 @@ private let sportNames: [SportName] =
 private let athleticEvents: [SportName] =
     names(
         .athletics, "relais", "haies", "sprint", "course de vitesse", "vitesse", "course de duree",
-        "course en duree", "course longue", "course a pied", "marathon", "cross", "endurance", "lancer", "lancers", "javelot",
+        "course en duree", "course longue", "course a pied", "marathon", "cross country",
+        "course de cross", "endurance", "lancer", "lancers", "javelot",
         "disque", "marteau", "poids", "saut en hauteur", "saut hauteur", "saut en longueur",
         "saut longueur", "saut a la perche", "saut perche", "triple saut", "pentabond")
 
-/// Known only when nothing else is written: "Saut de cheval" is gymnastics, and "AP
-/// orientation" is about studies.
+/// Known only when nothing else is written: "Saut de cheval" is gymnastics,
+/// "Cross-training" is not a race, and "AP orientation" is about studies.
 private let wholeNames: [String: SportBanner] = [
-    "saut": .athletics, "sauts": .athletics, "orientation": .orienteering, "tt": .tableTennis,
+    "saut": .athletics, "sauts": .athletics, "cross": .athletics, "orientation": .orienteering, "tt": .tableTennis,
 ]
 
 private func firstMatch(in words: [String], of names: [SportName]) -> SportName? {
