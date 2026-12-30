@@ -35,7 +35,7 @@ final class FieldTests: UITestCase {
         XCTAssertTrue(app.staticTexts["En pause"].waitForExistence(timeout: 10))
 
         tap(app.buttons["end-session"])
-        tap(app.alerts.buttons["Terminer"])
+        tap(app.alerts.buttons["confirm-end"].firstMatch)
         tap(app.buttons["outcome-progressing"])
         XCTAssertTrue(app.staticTexts["report-attendance"].label.contains("à valider"))
         let followUp = element("report-follow-up", in: app)
