@@ -1,0 +1,23 @@
+status: failure
+commit: 0d3fd49702014f7c0b74bc7548ff1d316f7fcea3 (ci/only-StudentCardTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52629989686
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+tests: unit tests and UI test class StudentCardTests only
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Shutdown) 
+    iPad Pro 13-inch (M5) (841ABD24-B6C9-421B-A1DA-AF75DFD7C874) (Shutdown) 
+
+Compiler and build errors:
+/Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/AppUITests/StudentCardTests.swift:196: error: -[SenseiUITests.StudentCardTests testChangedDatesOfAnExemptionReachTheBoard] : XCTAssertTrue failed
+/Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/AppUITests/StudentCardTests.swift:81: error: -[SenseiUITests.StudentCardTests testCardOfAStudent] : XCTAssertTrue failed
+
+== iPad ==
+result: Failed (285 passed, 1 failed, 0 skipped)
+FAILED SenseiUITests / testCardOfAStudent(): XCTAssertTrue failed
+16 capture(s) from iPad
+
+== iPhone ==
+result: Failed (285 passed, 1 failed, 0 skipped)
+FAILED SenseiUITests / testChangedDatesOfAnExemptionReachTheBoard(): XCTAssertTrue failed
+18 capture(s) from iPhone
