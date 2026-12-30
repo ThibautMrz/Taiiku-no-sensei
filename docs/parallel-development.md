@@ -90,7 +90,7 @@ Le nom de la classe est celui du fichier de `AppUITests/`. La classe hérite de 
 - Pendant le développement, une base de démonstration est recréée à chaque lancement. Il n’y a rien à migrer entre deux PR.
 - Le contenu d’une sauvegarde est en version 3. Les fichiers de version 1 restent lisibles. L’enveloppe chiffrée reste en version 2.
 - Une sauvegarde garde une seule marque par élève et par séance, une seule évaluation par moment, un seul résultat par critère et une seule correction par séquence. L’écran de contrôle affiche le nombre de doublons.
-- Un fichier est refusé avant toute écriture si un rang n’existe pas, si un résultat porte sur le critère d’un autre référentiel, si une note sort de 0 à 20 ou si une correction n’a pas de séquence. `SenseiStore+Assessment.swift` doit donc refuser ces cas à la saisie : sinon, la sauvegarde échoue.
+- Un fichier est refusé avant toute écriture si un rang n’a pas de niveau dans son critère, si un résultat porte sur le critère d’un autre référentiel, si une note sort de 0 à 20 ou si une correction n’a pas de séquence. `SenseiStore+Assessment.swift` doit donc refuser ces cas à la saisie : sinon, la sauvegarde échoue. Il refuse aussi de supprimer un niveau déjà utilisé.
 - Une nouvelle liste absente d’un ancien fichier est vide (`decodeIfPresent`).
 
 ### Lot E : modèles prêts

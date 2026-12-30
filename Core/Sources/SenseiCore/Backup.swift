@@ -620,14 +620,17 @@ extension BackupContent {
         // Each result is about a criterion of the framework that its sequence follows.
         let frameworkOfSequence = Dictionary(uniqueKeysWithValues: sequences.map { ($0.id, $0.frameworkID) })
         let sequenceOfAssessment = Dictionary(uniqueKeysWithValues: assessments.map { ($0.id, $0.sequenceID) })
-        let frameworkOfCriterion = Dictionary(
-            uniqueKeysWithValues: frameworks.flatMap { framework in framework.criteria.map { ($0.id, framework) } })
+        let criteria = Dictionary(
+            uniqueKeysWithValues: frameworks.flatMap { framework in
+                framework.criteria.map { ($0.id, (frameworkID: framework.id, ranks: Set($0.levels.map(\.rank)))) }
+            })
         return results.allSatisfy { result in
-            guard let framework = frameworkOfCriterion[result.criterionID],
+            guard let criterion = criteria[result.criterionID],
                 let sequenceID = sequenceOfAssessment[result.assessmentID],
-                frameworkOfSequence[sequenceID] == framework.id
+                frameworkOfSequence[sequenceID] == criterion.frameworkID
             else { return false }
-            return result.rank.map((1...framework.levelCount).contains) ?? true
+            // Without its level, a rank has no points.
+            return result.rank.map(criterion.ranks.contains) ?? true
         }
     }
 }
