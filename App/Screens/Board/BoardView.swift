@@ -233,7 +233,7 @@ private struct BoardContentView: View {
                         }
                     }
                     .padding(.horizontal)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, verticalSizeClass == .compact ? 1 : 4)
                 }
             }
             .frame(width: width - inspectorWidth)
@@ -431,14 +431,17 @@ private struct BoardContentView: View {
     /// The same under the list of a phone, with the note inside the button: a line
     /// more for the students. VoiceOver reads the note as the value of the button: as an
     /// element of its own it would lie on the button, and a double tap would validate.
+    /// On its side, all is on one line.
     private func lowValidation(_ session: BoardSnapshot.Session) -> some View {
-        Group {
+        let isFlat = verticalSizeClass == .compact
+        let layout = isFlat ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 0))
+        return Group {
             if session.isValidated {
-                VStack(spacing: 0) {
+                layout {
                     validatedLabel
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("session-validated")
-                    Spacer(minLength: 0)
+                    if !isFlat { Spacer(minLength: 0) }
                     validationNote(session)
                 }
                 .padding(.vertical, 7)
@@ -447,9 +450,9 @@ private struct BoardContentView: View {
                 Button {
                     askToValidate(session)
                 } label: {
-                    VStack(spacing: 0) {
+                    layout {
                         Text("Valider la séance").font(.headline)
-                        Spacer(minLength: 0)
+                        if !isFlat { Spacer(minLength: 0) }
                         noteLine(session)
                     }
                     .foregroundStyle(.white)
@@ -467,7 +470,7 @@ private struct BoardContentView: View {
             }
         }
         // The same before the validation as after it.
-        .frame(height: lowValidationHeight)
+        .frame(height: isFlat ? max(lowValidationHeight * 0.82, 44) : lowValidationHeight)
     }
 
     private func noteText(_ session: BoardSnapshot.Session) -> String {

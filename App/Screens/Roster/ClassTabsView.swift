@@ -52,6 +52,7 @@ struct ClassTabsView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
 
@@ -168,7 +169,7 @@ struct ClassTabsView: View {
                     }
                 }
                 .padding(.horizontal)
-                .padding(.vertical, sizeClass == .compact ? 4 : 8)
+                .padding(.vertical, verticalSizeClass == .compact ? 0 : sizeClass == .compact ? 4 : 8)
             }
             // At first too: this view is made again each time the section opens.
             .onChange(of: selected?.id, initial: true) { _, id in

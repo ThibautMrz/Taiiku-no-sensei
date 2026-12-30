@@ -44,7 +44,10 @@ struct SessionEntryView<Top: View>: View {
                             Divider().padding(.leading)
                         }
                     }
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(
+                    WholeRows(isOn: verticalSizeClass == .compact && !typeSize.isAccessibilitySize))
                 .onAppear { show(firstStudentID, proxy) }
                 // Again once the first layout is done.
                 .task {
@@ -160,6 +163,16 @@ struct SessionEntryView<Top: View>: View {
     private func state(of session: BoardSnapshot.Session) -> String? {
         if session.isValidated { return "validée" }
         return session.isLate ? "à valider" : nil
+    }
+}
+
+/// A scroll ends at the top of a student: on a phone on its side, only two are whole,
+/// and one would be with the first cut in half.
+private struct WholeRows: ScrollTargetBehavior {
+    let isOn: Bool
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        if isOn { ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context) }
     }
 }
 
