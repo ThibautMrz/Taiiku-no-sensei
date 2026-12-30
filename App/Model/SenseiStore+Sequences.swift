@@ -137,11 +137,15 @@ extension SenseiStore {
     }
 
     /// A session cancelled keeps its records and its preparation, and counts in no
-    /// total until it is held again.
+    /// total until it is held again. Its timer stops.
     func setCancelled(_ isCancelled: Bool, for session: ClassSession) throws {
-        let old = session.isCancelled
+        let old = (isCancelled: session.isCancelled, clock: session.clock)
         session.isCancelled = isCancelled
-        try save { session.isCancelled = old }
+        if isCancelled { session.clock = nil }
+        try save {
+            session.isCancelled = old.isCancelled
+            session.clock = old.clock
+        }
     }
 
     /// Deletes the session and its records. The last one of a sequence stays.
@@ -171,13 +175,15 @@ extension SenseiStore {
             .filter { record in record.session.map { ids.contains($0.id) } ?? false }
     }
 
-    /// The phases and the equipment of these sessions, to delete before them too.
+    /// The phases, the equipment and the teams of these sessions, to delete before them too.
     func plans(of sessions: [ClassSession]) throws -> [any PersistentModel] {
         let ids = Set(sessions.map(\.id))
         func isGoing(_ session: ClassSession?) -> Bool { session.map { ids.contains($0.id) } ?? false }
         let phases = try context.fetch(FetchDescriptor<SessionPhase>()).filter { isGoing($0.session) }
         let bookings = try context.fetch(FetchDescriptor<EquipmentBooking>()).filter { isGoing($0.session) }
-        return phases + bookings
+        let members = try context.fetch(FetchDescriptor<TeamMember>()).filter { isGoing($0.session) }
+        let teams = try context.fetch(FetchDescriptor<SessionTeam>()).filter { isGoing($0.session) }
+        return phases + bookings + members + teams
     }
 
     /// The caller saves.

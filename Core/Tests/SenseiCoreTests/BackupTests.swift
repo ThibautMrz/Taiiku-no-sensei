@@ -33,7 +33,8 @@ private let sample = BackupContent(
     .init(id: id(9), day: schoolDay("2026-12-01"), isValidated: true, sequenceID: id(7)),
     .init(
       id: id(10), day: schoolDay("2027-03-30"), isValidated: false, sequenceID: id(8), startMinute: 840, durationMinutes: 115,
-      place: "Gymnase A", isCancelled: true, objective: "Attaquer", notes: "Apporter le filet"),
+      place: "Gymnase A", isCancelled: true, objective: "Attaquer", notes: "Apporter le filet",
+      report: SessionReport(outcome: .progressing, observations: "Bien", followUp: "Le service", isTidy: true)),
   ],
   attendances: [
     .init(id: id(11), status: .absent, forgotKit: false, isManual: true, studentID: id(5), sessionID: id(9)),
@@ -89,7 +90,12 @@ private let sample = BackupContent(
     .init(id: id(30), title: "Matchs", details: "3 contre 3", durationMinutes: 40, position: 1, sessionID: id(10)),
   ],
   equipment: [.init(id: id(31), name: "Ballons", quantity: 12, isArchived: false)],
-  bookings: [.init(id: id(32), quantity: 6, isReady: true, sessionID: id(10), itemID: id(31))])
+  bookings: [.init(id: id(32), quantity: 6, isReady: true, sessionID: id(10), itemID: id(31))],
+  teams: [.init(id: id(33), name: "Bleue", position: 0, sessionID: id(10))],
+  members: [
+    .init(id: id(34), role: "", isPlacedByHand: true, studentID: id(5), sessionID: id(10), teamID: id(33)),
+    .init(id: id(35), role: "Arbitre", isPlacedByHand: false, studentID: id(6), sessionID: id(10), teamID: nil),
+  ])
 
 private let createdAt = day("2026-12-28")
 
@@ -127,8 +133,8 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
   let text = String(decoding: try encoded(BackupContent()), as: UTF8.self)
   #expect(
     text == #"{"content":{"assessments":[],"attendances":[],"bookings":[],"breaks":[],"equipment":[],"#
-      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"phases":[],"results":[],"schoolClasses":[],"#
-      + #""sequences":[],"sessions":[],"students":[],"timeSlots":[],"weekStarts":[]},"#
+      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"members":[],"phases":[],"results":[],"schoolClasses":[],"#
+      + #""sequences":[],"sessions":[],"students":[],"teams":[],"timeSlots":[],"weekStarts":[]},"#
       + #""createdAt":"2026-12-27T23:00:00Z","formatVersion":3}"#)
 }
 
@@ -313,6 +319,12 @@ func assessmentThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) 
     { $0.bookings[0].itemID = id(99) },
     { $0.sessions[1].durationMinutes = nil },
     { $0.sessions[1].startMinute = -5 },
+    { $0.teams.append($0.teams[0]) },
+    { $0.teams[0].sessionID = id(99) },
+    { $0.members[1].id = id(34) },
+    { $0.members[0].studentID = id(99) },
+    { $0.members[0].teamID = id(99) },
+    { $0.members[0].sessionID = id(9) },
   ] as [@Sendable (inout BackupContent) -> Void])
 func planningThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) -> Void) throws {
   var content = sample
@@ -327,6 +339,13 @@ func planningThatBreaksARuleIsCorrupt(damage: @Sendable (inout BackupContent) ->
   let file = try decodeBackupFile(encoded(content))
   #expect(file.content == sample)
   #expect(file.duplicateCount == 1)
+}
+
+@Test func aStudentIsInOneTeamOfASession() throws {
+  var content = sample
+  content.members.append(
+    .init(id: id(1), role: "", isPlacedByHand: false, studentID: id(5), sessionID: id(10), teamID: id(33)))
+  #expect(try decodeBackupFile(encoded(content)).content == sample)
 }
 
 @Test func nothingIsLeftOutWithoutDuplicates() throws {

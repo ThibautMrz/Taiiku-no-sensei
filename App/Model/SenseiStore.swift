@@ -46,6 +46,8 @@ enum StoreError: Error, Equatable {
     case duplicateDay(Date)
     /// Two slots of one class or group can come at the same moment, on this weekday.
     case slotConflict(weekday: Int)
+    /// The timer is on this phase: it cannot be deleted.
+    case phaseUnderWay
 }
 
 /// Reads and writes the data. Every change is saved before the method returns.
@@ -333,6 +335,10 @@ enum StoreError: Error, Equatable {
             isDeleted(record.student) || (record.session.map { sessionIDs.contains($0.id) } ?? false)
         }
         let plans = try plans(of: sessions)
+        let members = try context.fetch(FetchDescriptor<TeamMember>()).filter { member in
+            // Those of the sessions that go are in `plans`.
+            isDeleted(member.student) && !(member.session.map { sessionIDs.contains($0.id) } ?? false)
+        }
         let slots = try context.fetch(FetchDescriptor<TimeSlot>()).filter { slot in
             switch owner {
             case .schoolClass(let schoolClass): slot.schoolClass?.id == schoolClass.id
@@ -354,6 +360,7 @@ enum StoreError: Error, Equatable {
         grades.forEach { context.delete($0) }
         records.forEach { context.delete($0) }
         exemptions.forEach { context.delete($0) }
+        members.forEach { context.delete($0) }
         plans.forEach { context.delete($0) }
         slots.forEach { context.delete($0) }
         sessions.forEach { context.delete($0) }
