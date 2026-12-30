@@ -22,6 +22,19 @@ final class AssessmentTests: UITestCase {
         XCTAssertTrue(app.staticTexts["field-title"].exists)
     }
 
+    /// From the menu of the board: it is the sequence of the class shown.
+    func testAssessFromTheMenuOfTheSequence() {
+        let app = launch("-demo-planning")
+        tap(element("tab-2de 2", in: app))
+        capture("suivi-controles")
+        tap(app.buttons["sequence-menu"])
+        tap(app.buttons["Évaluer"])
+        XCTAssertTrue(app.staticTexts["Volley-ball lycée"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Élève G"].exists)
+        tap(app.buttons["close-sheet"])
+        XCTAssertTrue(app.buttons["close-sheet"].waitForNonExistence(timeout: 10))
+    }
+
     func testTheFrameworks() {
         let app = launch("-demo-planning", atHome: true)
         openSection("Plus", "more", in: app)

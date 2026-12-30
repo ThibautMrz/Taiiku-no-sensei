@@ -33,6 +33,9 @@ final class FieldTests: UITestCase {
         XCTAssertTrue(app.buttons["save-teams"].waitForNonExistence(timeout: 10))
 
         tap(app.buttons["reduce-field"])
+        XCTAssertTrue(app.buttons["field-bar"].waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(app.buttons["field-bar"].frame.height, minimumTarget)
+        capture("terrain-reprendre")
         tap(app.buttons["field-bar"])
         XCTAssertTrue(app.staticTexts["En pause"].waitForExistence(timeout: 10))
 

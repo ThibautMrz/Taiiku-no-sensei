@@ -162,13 +162,12 @@ struct SequenceHeaderView: View {
             Menu {
                 actions(shown: shown, others: others)
             } label: {
-                // Filled: it reads on any photo.
+                // The scrim of the glass keeps it readable on any photo.
                 label
-                    .foregroundStyle(Theme.link.text.color)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(minHeight: 48)
-                    .background(Theme.link.tint.color, in: Capsule())
+                    .senseiSurface(.control, radius: 24)
                     .contentShape(Capsule())
             }
             .accessibilityIdentifier("sequence-menu")
