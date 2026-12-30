@@ -1,0 +1,27 @@
+status: success
+commit: 2695a1c64e4399b160d4fe56f7e161c5856631df (ci/claude/ipad-PlanningTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52813672147
+tests: unit tests and UI test class PlanningTests only, on the iPad only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2026-12-30 08:37:09 -1000
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 335 | 0 | 0 | 12.28 | 11.91 | 2 |
+| PlanningTests | iPad | Passed | 6 | 0 | 0 | 11.20 | 8.82 | 6 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 3378 ms
+FULL YEAR read for an export (main thread): 1444 ms
+FULL YEAR encode, encrypt and check: 429 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 181 ms
+FULL YEAR trial in memory: 4780 ms
+FULL YEAR restore over a full year (main thread): 10405 ms
+FULL YEAR board of a sequence (main thread): 191 ms
+FULL YEAR delete a session (main thread): 949 ms
+FULL YEAR delete a class (main thread): 1862 ms
