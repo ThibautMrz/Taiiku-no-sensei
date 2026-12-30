@@ -14,6 +14,7 @@ enum DemoData {
         case long
         case lesson
         case limits
+        case planning
         case keep
     }
 
@@ -22,7 +23,8 @@ enum DemoData {
     /// sequence, `-demo-late` leaves two sessions to validate instead of one,
     /// `-demo-years` adds a sequence of the year before to "2de 4", `-demo-lesson`
     /// has a lesson today with 30 students, `-demo-limits` a class of one student
-    /// and an empty one, `-demo-keep` reopens it. `-demo-keep` wins, so that nothing is erased by mistake.
+    /// and an empty one, `-demo-planning` four classes with their timetable and a
+    /// session prepared, `-demo-keep` reopens it. `-demo-keep` wins, so that nothing is erased by mistake.
     static func mode(for arguments: [String]) -> Mode {
         if arguments.contains("-demo-keep") { return .keep }
         if arguments.contains("-demo-empty") { return .empty }
@@ -31,6 +33,7 @@ enum DemoData {
         if arguments.contains("-demo-years") { return .years }
         if arguments.contains("-demo-lesson") { return .lesson }
         if arguments.contains("-demo-limits") { return .limits }
+        if arguments.contains("-demo-planning") { return .planning }
         if arguments.contains("-demo") { return .reset }
         return .off
     }
@@ -80,6 +83,8 @@ enum DemoData {
             try loadLesson(into: container.mainContext)
         } else if mode == .limits {
             try loadLimits(into: container.mainContext)
+        } else if mode == .planning {
+            try loadPlanning(into: container.mainContext)
         }
         return container
     }
@@ -205,6 +210,56 @@ enum DemoData {
             try store.setMark(AttendanceMark(status: .absent), for: students[1], in: session)
             try store.validate(session)
         }
+    }
+
+    /// Four classes that follow their slots since two weeks, holidays from the next
+    /// Saturday, and volleyball prepared with its equipment. Made for a Tuesday.
+    @MainActor
+    static func loadPlanning(
+        into context: ModelContext, calendar: Calendar = .current, today: Date = AppClock.now
+    ) throws {
+        let store = SenseiStore(context: context, calendar: calendar)
+        let schoolYear = defaultSchoolYear(on: today, calendar: calendar)
+        let monday = store.day(today).monday
+        try store.startWeeksA(on: monday.adding(days: -14))
+        try store.addBreak(named: "Vacances de Noël", days: monday.adding(days: 5)...monday.adding(days: 20))
+        let lessons: [(String, SchoolLevel, String, [(Int, WeekCycle, Int, Int, String)])] = [
+            ("2de 4", .seconde, "Athlétisme", [(1, .every, 510, 115, "Stade")]),
+            ("2de 2", .seconde, "Volley-ball", [(2, .every, 840, 115, "Gymnase A")]),
+            ("1re 1", .premiere, "Handball", [(2, .every, 645, 115, "Gymnase B"), (4, .a, 480, 55, "Gymnase A")]),
+            ("1re 3", .premiere, "Musculation", [(3, .every, 510, 115, "Salle 2")]),
+        ]
+        for (index, (name, level, activity, slots)) in lessons.enumerated() {
+            let schoolClass = SchoolClass(name: name, level: level, track: .gt, schoolYear: schoolYear)
+            context.insert(schoolClass)
+            _ = try store.addStudents((index * 6..<index * 6 + 6).map(studentName), to: schoolClass)
+            for (weekday, cycle, start, duration, place) in slots {
+                guard let time = LessonTime(start: start, duration: duration) else { continue }
+                try store.addSlot(
+                    WeeklySlot(weekday: weekday, cycle: cycle, time: time, place: place), to: .schoolClass(schoolClass))
+            }
+            let sequence = try store.createSequence(
+                title: "", activity: activity, objective: "",
+                start: monday.adding(days: -14).start(in: calendar), sessionCount: 6, owner: .schoolClass(schoolClass))
+            let sessions = (sequence.sessions ?? []).inOrder()
+            for session in sessions where session.day < store.day(today) { try store.validate(session) }
+            if activity == "Volley-ball" { try prepare(sessions[2], store) }
+        }
+    }
+
+    @MainActor
+    private static func prepare(_ session: ClassSession, _ store: SenseiStore) throws {
+        let phases = [
+            ("Échauffement collectif", 15), ("Passe et manchette", 20), ("Conserver le ballon en 3 × 3", 25),
+            ("Matchs en 6 × 6", 40), ("Bilan et rangement", 10),
+        ]
+        try store.prepare(
+            session, objective: "Construire l’attaque en trois touches et appeler le ballon avant la passe.", notes: "",
+            phases: phases.map { PhaseDraft(title: $0.0, durationMinutes: $0.1) })
+        for (name, owned, needed) in [("Filet et poteaux", 2, 1), ("Ballons de volley", 14, 6), ("Plots", 30, 12), ("Chasubles", 10, 12)] {
+            try store.book(needed, of: try store.createItem(named: name, quantity: owned), for: session)
+        }
+        for booking in session.bookingsByName.prefix(2) { try store.setReady(true, for: booking) }
     }
 
     static let longName = "Élève Prénom-Composé De La Particule-Interminable"

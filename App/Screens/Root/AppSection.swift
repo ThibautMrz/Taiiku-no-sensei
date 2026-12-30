@@ -2,12 +2,14 @@
 /// sidebar of a wide one.
 enum AppSection: CaseIterable {
     case home
+    case planning
     case classes
     case more
 
     var title: String {
         switch self {
         case .home: "Accueil"
+        case .planning: "Planning"
         case .classes: "Classes"
         case .more: "Plus"
         }
@@ -16,6 +18,7 @@ enum AppSection: CaseIterable {
     var systemImage: String {
         switch self {
         case .home: "house"
+        case .planning: "calendar"
         case .classes: "person.2"
         case .more: "ellipsis.circle"
         }
@@ -24,6 +27,7 @@ enum AppSection: CaseIterable {
     var identifier: String {
         switch self {
         case .home: "section-home"
+        case .planning: "section-planning"
         case .classes: "section-classes"
         case .more: "section-more"
         }

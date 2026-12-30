@@ -126,10 +126,11 @@ struct BackupServiceTests {
         try store.startWeeksA(on: store.day(database.day(8, 31)))
         try store.move(session2, to: session2.date, time: time, place: "Gymnase A")
         try store.setCancelled(true, for: session2)
-        try store.updateTexts(of: session2, objective: "Attaquer", notes: "Apporter le filet")
-        try store.setPhases(
-            [PhaseDraft(title: "Échauffement", durationMinutes: 15), PhaseDraft(title: "Matchs", details: "3 contre 3")],
-            of: session2)
+        try store.prepare(
+            session2, objective: "Attaquer", notes: "Apporter le filet",
+            phases: [
+                PhaseDraft(title: "Échauffement", durationMinutes: 15), PhaseDraft(title: "Matchs", details: "3 contre 3"),
+            ])
         let item = try store.createItem(named: "Volants", quantity: 24)
         try store.book(12, of: item, for: session2)
         try store.setReady(true, for: try #require(session2.bookings?.first))

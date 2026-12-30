@@ -139,18 +139,11 @@ extension SenseiStore {
 
     // MARK: Preparation
 
-    func updateTexts(of session: ClassSession, objective: String, notes: String) throws {
-        let old = (objective: session.objective, notes: session.notes)
+    /// The phases of the session become these, in this order.
+    func prepare(_ session: ClassSession, objective: String, notes: String, phases drafts: [PhaseDraft]) throws {
+        let oldTexts = (objective: session.objective, notes: session.notes)
         session.objective = objective.trimmed
         session.notes = notes.trimmed
-        try save {
-            session.objective = old.objective
-            session.notes = old.notes
-        }
-    }
-
-    /// The phases of the session become these, in this order.
-    func setPhases(_ drafts: [PhaseDraft], of session: ClassSession) throws {
         let old = session.phases ?? []
         let oldDrafts = session.phaseDrafts
         let byID = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -169,6 +162,8 @@ extension SenseiStore {
             context.delete(phase)
         }
         try save {
+            session.objective = oldTexts.objective
+            session.notes = oldTexts.notes
             added.forEach { $0.session = nil }
             removed.forEach { $0.session = session }
             for (position, draft) in oldDrafts.enumerated() { byID[draft.id]?.write(draft, position: position) }

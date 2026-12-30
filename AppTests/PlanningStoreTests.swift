@@ -123,27 +123,30 @@ struct PlanningStoreTests {
             PhaseDraft(title: " Échauffement ", durationMinutes: 15), PhaseDraft(title: "Corps", durationMinutes: 60),
             PhaseDraft(title: "Bilan", durationMinutes: 10),
         ]
-        try store.setPhases(drafts, of: session1)
+        try store.prepare(session1, objective: "", notes: "", phases: drafts)
         #expect(session1.phaseDrafts.map(\.title) == ["Échauffement", "Corps", "Bilan"])
 
         drafts.remove(at: 1)
         drafts.reverse()
         drafts.append(PhaseDraft(title: "Retour au calme", durationMinutes: 5))
-        try store.setPhases(drafts, of: session1)
+        try store.prepare(session1, objective: "", notes: "", phases: drafts)
 
         #expect(session1.phaseDrafts.map(\.title) == ["Bilan", "Échauffement", "Retour au calme"])
         #expect(try context.fetchCount(FetchDescriptor<SessionPhase>()) == 3)
         #expect(!context.hasChanges)
 
         let before = session1.phaseDrafts
-        #expect(throws: SaveFailure.self) { try failingStore.setPhases([PhaseDraft(title: "Autre")], of: session1) }
+        #expect(throws: SaveFailure.self) {
+            try failingStore.prepare(session1, objective: "A", notes: "B", phases: [PhaseDraft(title: "Autre")])
+        }
+        #expect(session1.objective.isEmpty && session1.notes.isEmpty)
         #expect(session1.phaseDrafts == before)
     }
 
     @Test func aCopyTakesThePreparationWithoutTheMarks() throws {
         let nets = try store.createItem(named: "Filets", quantity: 4)
-        try store.updateTexts(of: session1, objective: "Servir", notes: "Court")
-        try store.setPhases([PhaseDraft(title: "Matchs", details: "1 contre 1", durationMinutes: 40)], of: session1)
+        try store.prepare(
+            session1, objective: "Servir", notes: "Court", phases: [PhaseDraft(title: "Matchs", details: "1 contre 1", durationMinutes: 40)])
         try store.book(2, of: nets, for: session1)
         try store.setReady(true, for: try #require(session1.bookings?.first))
         try store.validate(session1)
@@ -196,7 +199,7 @@ struct PlanningStoreTests {
     @Test func deletingASessionTakesItsPreparation() throws {
         let balls = try store.createItem(named: "Ballons", quantity: 12)
         try store.book(6, of: balls, for: session1)
-        try store.setPhases([PhaseDraft(title: "Matchs")], of: session1)
+        try store.prepare(session1, objective: "", notes: "", phases: [PhaseDraft(title: "Matchs")])
         try store.delete(session1)
         #expect(try context.fetchCount(FetchDescriptor<SessionPhase>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<EquipmentBooking>()) == 0)
