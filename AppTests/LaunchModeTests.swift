@@ -31,6 +31,7 @@ struct LaunchModeTests {
     @Test func demoLessonAndDemoLimitsHaveTheirOwnData() {
         #expect(DemoData.mode(for: ["Sensei", "-demo-lesson"]) == .lesson)
         #expect(DemoData.mode(for: ["Sensei", "-demo-limits"]) == .limits)
+        #expect(DemoData.mode(for: ["Sensei", "-demo-planning"]) == .planning)
     }
 
     @Test func theDayOfTheDemoNeedsTheDemoData() throws {

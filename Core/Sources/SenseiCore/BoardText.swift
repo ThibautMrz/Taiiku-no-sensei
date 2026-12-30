@@ -35,9 +35,10 @@ public func presentKitsText(_ count: Int) -> String? {
     count > 0 ? "dont \(count) \(count > 1 ? "oublis" : "oubli")" : nil
 }
 
-/// The same mark in words.
-public func cellWords(_ mark: AttendanceMark?, isValidated: Bool) -> String {
-    let notValidated = "séance non validée"
+/// The same mark in words. A cancelled session counts as one that is not validated.
+public func cellWords(_ mark: AttendanceMark?, isValidated: Bool, isCancelled: Bool = false) -> String {
+    let isValidated = isValidated && !isCancelled
+    let notValidated = isCancelled ? "séance annulée" : "séance non validée"
     guard let mark else { return "non inscrit" }
     if mark == AttendanceMark() && !isValidated { return notValidated }
     let status =

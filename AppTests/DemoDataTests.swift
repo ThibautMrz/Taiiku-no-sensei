@@ -43,6 +43,19 @@ struct DemoDataTests {
         #expect(exempted.count > 1)
     }
 
+    @Test func demoPlanningHasAPreparedSessionToday() throws {
+        let database = try TestDatabase()
+        try DemoData.loadPlanning(
+            into: database.context, calendar: database.calendar, today: database.day(12, 15, hour: 10))
+
+        let day = SchoolDay(number: 20_261_215)
+        let sessions = try database.context.fetch(FetchDescriptor<ClassSession>()).filter { $0.day == day }.inOrder()
+        #expect(sessions.map { $0.sequence?.activity } == ["Handball", "Volley-ball"])
+        #expect(sessions.last?.phases?.count == 5)
+        #expect(sessions.last?.bookingsByName.filter(\.isReady).count == 2)
+        #expect(try database.context.fetchCount(FetchDescriptor<ClassSession>()) == 24)
+    }
+
     @Test func demoLateHasALateSessionBeforeTheOneShownFirst() throws {
         let database = try TestDatabase()
         let today = try database.day(12, 28, hour: 10)

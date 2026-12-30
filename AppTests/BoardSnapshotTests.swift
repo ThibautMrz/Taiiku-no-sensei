@@ -51,6 +51,28 @@ struct BoardSnapshotTests {
         try store.addExemption(range, to: student)
     }
 
+    @Test func aCancelledSessionIsShownAndCountsNowhere() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: sessions[0])
+        try store.validate(sessions[0])
+        #expect(try !row(eleveA, in: snapshot()).totals.isEmpty)
+
+        try store.setCancelled(true, for: sessions[0])
+        let board = try snapshot()
+
+        let cancelled = try #require(board.sessions.first)
+        #expect(cancelled.isCancelled && !cancelled.isValidated && !cancelled.isLate)
+        let rowA = try row(eleveA, in: board)
+        #expect(rowA.totals.isEmpty)
+        // The mark stays, to be read and to count again.
+        #expect(rowA.cells[0].text == "A" && rowA.cells[0].words == "absent, séance annulée")
+        #expect(try row(eleveB, in: board).cells[0].text.isEmpty)
+        #expect(board.counts(at: 0) == .init(present: 0, forgottenKits: 0, absent: 0, exempt: 0))
+
+        try store.setCancelled(false, for: sessions[0])
+        #expect(try !row(eleveA, in: snapshot()).totals.isEmpty)
+        #expect(try snapshot().counts(at: 0).absent == 1)
+    }
+
     // MARK: Columns
 
     @Test func columnsFollowTheDates() throws {

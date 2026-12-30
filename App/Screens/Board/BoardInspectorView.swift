@@ -217,6 +217,7 @@ struct BoardInspectorView<Validation: View>: View {
         let colors = past.cell.colors
         return HStack(spacing: 8) {
             Text(past.session.spokenDay).font(.subheadline.weight(.semibold))
+            if past.session.isCancelled { CancelledBadge().font(.caption) }
             Spacer(minLength: 0)
             Text(past.word)
                 .font(.subheadline.weight(.semibold))

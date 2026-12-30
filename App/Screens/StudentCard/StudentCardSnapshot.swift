@@ -2,7 +2,8 @@ import Foundation
 import SenseiCore
 
 /// Everything the card of a student shows, as plain values. The sessions of the
-/// class and of the groups are together, and only the validated ones count.
+/// class and of the groups are together, and only the validated ones count,
+/// without the cancelled ones.
 struct StudentCardSnapshot: Equatable, Sendable {
     /// What the student did in one sequence during the school year.
     struct SequenceTotals: Identifiable, Equatable, Sendable {
@@ -86,7 +87,7 @@ struct StudentCardSnapshot: Equatable, Sendable {
     let currentSequenceID: UUID?
     let exemptions: [ExemptionPeriod]
 
-    /// One record of a validated session.
+    /// One record of a validated session that is not cancelled.
     private struct Entry {
         let recordID: UUID
         let session: ClassSession
@@ -114,7 +115,8 @@ struct StudentCardSnapshot: Equatable, Sendable {
 
         let ranges = store.exemptionRanges(of: student)
         let entries = (student.attendances ?? []).compactMap { record -> Entry? in
-            guard let session = record.session, session.isValidated, let sequence = session.sequence,
+            guard let session = record.session, session.isValidated, !session.isCancelled,
+                let sequence = session.sequence,
                 let mark = store.mark(of: record, in: session, exemptions: ranges, isExpected: true)
             else { return nil }
             return Entry(
@@ -235,7 +237,7 @@ extension TeachingSequence {
 
     /// "Volley-ball · Séance 3/6" for each session, by its id.
     var placeTexts: [UUID: String] {
-        let ordered = (sessions ?? []).sorted { $0.day < $1.day }
+        let ordered = (sessions ?? []).inOrder()
         let texts = ordered.enumerated().map { index, session in
             (
                 session.id,
