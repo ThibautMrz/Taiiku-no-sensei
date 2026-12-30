@@ -1,0 +1,27 @@
+status: success
+commit: be23e5fe04449922e46ccce8d0719b35e698c6f8 (4/merge)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52804573744
+tests: unit tests only, on the iPad only, then the Release build
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2026-12-30 08:54:58 -0900
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+Release app: nothing of the demo in it (6 words looked for)
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 323 | 0 | 0 | 3.35 | 30.39 | 3 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 4689 ms
+FULL YEAR read for an export (main thread): 2056 ms
+FULL YEAR encode, encrypt and check: 504 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 222 ms
+FULL YEAR trial in memory: 6627 ms
+FULL YEAR restore over a full year (main thread): 17160 ms
+FULL YEAR board of a sequence (main thread): 241 ms
+FULL YEAR delete a session (main thread): 1192 ms
+FULL YEAR delete a class (main thread): 1779 ms
