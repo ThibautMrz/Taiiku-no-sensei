@@ -49,7 +49,7 @@ final class BackupTests: UITestCase {
         closeKeyboardTip(app)
         type("DEM0", in: group, of: app)
         tap(app.buttons["confirm-key"])
-        XCTAssertTrue(element("key-error", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["key-error"].waitForExistence(timeout: 10))
         type(deletion(4) + "7k3p", in: group, of: app)
         tap(app.buttons["confirm-key"])
         waitForSuccess("Sauvegarde enregistrée.", in: app)
@@ -140,7 +140,7 @@ final class BackupTests: UITestCase {
         // Too short, then with a wrong last character.
         type("dem0testdem0testdem0testdem0", in: field, of: app)
         tap(app.buttons["open-file"])
-        let error = element("key-error", in: app)
+        let error = app.staticTexts["key-error"]
         XCTAssertTrue(error.waitForExistence(timeout: 10))
         XCTAssertTrue(error.label.contains("pas complète"))
         type("7k3q", in: field, of: app)
@@ -239,7 +239,7 @@ final class BackupTests: UITestCase {
         tap(app.buttons["confirm-restore"])
         // No word of a key that could not be kept: it was not meant to be.
         waitForSuccess("Sauvegarde restaurée.", in: app)
-        XCTAssertFalse(element("backup-success", in: app).label.contains("clé"))
+        XCTAssertFalse(app.staticTexts["backup-success"].label.contains("clé"))
     }
 
     func testDamagedFileIsRefused() {
@@ -261,7 +261,7 @@ final class BackupTests: UITestCase {
         tap(app.buttons["restore-backup"])
         tap(app.buttons["confirm-restore"])
         waitForProblem("Restauration impossible", "L'enregistrement a échoué", in: app)
-        XCTAssertFalse(element("backup-success", in: app).exists)
+        XCTAssertFalse(app.staticTexts["backup-success"].exists)
         closeBackup(in: app)
         XCTAssertEqual(app.staticTexts["total-Élève B"].label, "Élève B, total : 2 absences")
         XCTAssertTrue(app.buttons["tab-2de 4"].isSelected)
@@ -358,14 +358,14 @@ final class BackupTests: UITestCase {
     }
 
     private func waitForSuccess(_ text: String, in app: XCUIApplication) {
-        let success = element("backup-success", in: app)
+        let success = app.staticTexts["backup-success"]
         XCTAssertTrue(success.waitForExistence(timeout: 20))
         XCTAssertTrue(success.label.contains(text), success.label)
     }
 
     /// Every message about a failure also tells that the data is kept.
     private func waitForProblem(_ title: String, _ cause: String, in app: XCUIApplication) {
-        let problem = element("backup-problem", in: app)
+        let problem = app.staticTexts["backup-problem"]
         XCTAssertTrue(problem.waitForExistence(timeout: 20))
         XCTAssertTrue(problem.label.contains(title), problem.label)
         XCTAssertTrue(problem.label.contains(cause), problem.label)
