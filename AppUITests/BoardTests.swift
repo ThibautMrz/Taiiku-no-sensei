@@ -503,7 +503,14 @@ final class BoardTests: UITestCase {
         // A fast swipe goes past many students, not a few at a time: this one is the 15th.
         let far = app.buttons["absent-Élève M"]
         XCTAssertGreaterThan(far.frame.minY, validate.frame.minY)
-        for _ in 0..<3 where far.frame.minY >= validate.frame.minY { app.swipeUp(velocity: .fast) }
+        // On the names: a swipe of the whole screen starts on the validation button here.
+        let corner = app.coordinate(withNormalizedOffset: .zero)
+        let low = corner.withOffset(CGVector(dx: absent.frame.minX - 200, dy: bottom - 10))
+        let high = corner.withOffset(CGVector(dx: absent.frame.minX - 200, dy: top + 10))
+        for _ in 0..<3 where far.frame.minY >= validate.frame.minY {
+            low.press(forDuration: 0.01, thenDragTo: high, withVelocity: .fast, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
         XCTAssertLessThan(far.frame.minY, validate.frame.minY)
         // The full table has room for its rows too.
         tap(app.buttons["table-toggle"])

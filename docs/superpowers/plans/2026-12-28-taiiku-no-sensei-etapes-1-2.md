@@ -576,8 +576,8 @@ public func studentNames(in table: CSVTable, columns: CSVNameColumns) -> [String
 
 ## Task 17: contrôle complet des lots A et B
 
-- [ ] Tester 0, 1 et 35 élèves, un nom long, un retour après interruption, les grands caractères, le mode sombre et l’iPad en fenêtre étroite.
-- [ ] Écrire `testFullLesson` : avec 30 élèves, retrouver la séance d’avant, saisir une absence, un oubli et une dispense, valider, corriger, relancer l’appli et retrouver les données.
+- [x] Tester 0, 1 et 35 élèves, un nom long, un retour après interruption, les grands caractères, le mode sombre et l’iPad en fenêtre étroite.
+- [x] Écrire `testFullLesson` : avec 30 élèves, retrouver la séance d’avant, saisir une absence, un oubli et une dispense, valider, corriger, relancer l’appli et retrouver les données.
 - [ ] Lancer `ci/app` : tous les tests, iPad et iPhone.
 - [x] Comparer les captures aux écrans de référence. Écrire les écarts dans ce plan.
 - [ ] Envoyer à Thibaut les captures iPad paysage et iPhone, en clair et en sombre.
