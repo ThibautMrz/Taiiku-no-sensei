@@ -25,6 +25,8 @@ import SwiftData
     var students: [Student]?
     @Relationship(deleteRule: .cascade, inverse: \TeachingSequence.schoolClass)
     var sequences: [TeachingSequence]?
+    @Relationship(deleteRule: .cascade, inverse: \TimeSlot.schoolClass)
+    var timeSlots: [TimeSlot]?
 
     var level: SchoolLevel {
         get { SchoolLevel(rawValue: levelRaw) ?? .seconde }
@@ -59,6 +61,8 @@ import SwiftData
     var students: [Student]?
     @Relationship(deleteRule: .cascade, inverse: \TeachingSequence.group)
     var sequences: [TeachingSequence]?
+    @Relationship(deleteRule: .cascade, inverse: \TimeSlot.group)
+    var timeSlots: [TimeSlot]?
 
     init(name: String, schoolYear: String, isArchived: Bool = false, id: UUID = UUID()) {
         self.id = id
@@ -128,13 +132,37 @@ import SwiftData
     fileprivate var date: Date = Date.distantPast
     var dayNumber: Int = 0
     var isValidated: Bool = false
+    /// Since midnight. Nil, as the duration, until the hours are known.
+    var startMinute: Int?
+    var durationMinutes: Int?
+    var place: String = ""
+    /// It stays in the timetable and counts in no total.
+    var isCancelled: Bool = false
+    var objective: String = ""
+    var notes: String = ""
     var sequence: TeachingSequence?
     @Relationship(deleteRule: .cascade, inverse: \Attendance.session)
     var attendances: [Attendance]?
+    @Relationship(deleteRule: .cascade, inverse: \SessionPhase.session)
+    var phases: [SessionPhase]?
+    @Relationship(deleteRule: .cascade, inverse: \EquipmentBooking.session)
+    var bookings: [EquipmentBooking]?
 
     var day: SchoolDay {
         get { SchoolDay(number: dayNumber) ?? .unknown }
         set { dayNumber = newValue.number }
+    }
+
+    /// Nil until the hours are known.
+    var time: LessonTime? {
+        get {
+            guard let startMinute, let durationMinutes else { return nil }
+            return LessonTime(start: startMinute, duration: durationMinutes)
+        }
+        set {
+            startMinute = newValue?.start
+            durationMinutes = newValue?.duration
+        }
     }
 
     init(day: SchoolDay, isValidated: Bool = false, id: UUID = UUID()) {
@@ -210,6 +238,8 @@ enum SenseiSchemaV2: VersionedSchema {
             ClassSession.self, Attendance.self, Exemption.self,
             AssessmentFramework.self, FrameworkCriterion.self, CriterionLevel.self, Assessment.self,
             CriterionResult.self, Grade.self,
+            TimeSlot.self, SchoolBreak.self, WeekLetterStart.self, SessionPhase.self,
+            EquipmentItem.self, EquipmentBooking.self,
         ]
     }
 }

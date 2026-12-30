@@ -65,9 +65,15 @@ struct BackupDatabase {
         models += try all(Assessment.self)
         models += try all(Grade.self)
         models += try all(Attendance.self)
+        models += try all(EquipmentBooking.self)
+        models += try all(EquipmentItem.self)
+        models += try all(SessionPhase.self)
         models += try all(Exemption.self)
         models += try all(ClassSession.self)
         models += try all(TeachingSequence.self)
+        models += try all(TimeSlot.self)
+        models += try all(SchoolBreak.self)
+        models += try all(WeekLetterStart.self)
         models += try all(CriterionLevel.self)
         models += try all(FrameworkCriterion.self)
         models += try all(AssessmentFramework.self)
@@ -84,8 +90,11 @@ struct BackupDatabase {
         let sequenceIDs = Set(sequences.map(\.id))
         let sessions = try all(ClassSession.self).compactMap { session -> BackupContent.ClassSession? in
             guard let sequenceID = session.sequence?.id, sequenceIDs.contains(sequenceID) else { return nil }
+            let time = session.time
             return BackupContent.ClassSession(
-                id: session.id, day: session.day, isValidated: session.isValidated, sequenceID: sequenceID)
+                id: session.id, day: session.day, isValidated: session.isValidated, sequenceID: sequenceID,
+                startMinute: time?.start, durationMinutes: time?.duration, place: session.place,
+                isCancelled: session.isCancelled, objective: session.objective, notes: session.notes)
         }
         let sessionIDs = Set(sessions.map(\.id))
         let records = try all(Attendance.self).compactMap { markItem($0) }
@@ -130,8 +139,48 @@ struct BackupDatabase {
             sequences: sequences, sessions: sessions, attendances: records, exemptions: exemptions,
             frameworks: try all(AssessmentFramework.self).map { frameworkItem($0) }, assessments: assessments,
             results: try all(CriterionResult.self).compactMap { resultItem($0, sequenceIDs: sequenceIDs) },
-            grades: grades
+            grades: grades, timeSlots: try all(TimeSlot.self).compactMap { slotItem($0) },
+            breaks: try all(SchoolBreak.self).compactMap { item in
+                item.days.map {
+                    BackupContent.SchoolBreak(
+                        id: item.id, name: item.name, startDay: $0.lowerBound, endDay: $0.upperBound)
+                }
+            },
+            weekStarts: try all(WeekLetterStart.self).map { BackupContent.WeekLetterStart(id: $0.id, day: $0.day) },
+            phases: try all(SessionPhase.self).compactMap { phaseItem($0, sessionIDs: sessionIDs) },
+            equipment: try all(EquipmentItem.self).map {
+                BackupContent.EquipmentItem(
+                    id: $0.id, name: $0.name, quantity: max($0.quantity, 0), isArchived: $0.isArchived)
+            },
+            bookings: try all(EquipmentBooking.self).compactMap { bookingItem($0, sessionIDs: sessionIDs) }
         ).withoutDuplicates()
+    }
+
+    private func slotItem(_ slot: TimeSlot) -> BackupContent.TimeSlot? {
+        guard (slot.schoolClass == nil) != (slot.group == nil), let values = slot.slot else { return nil }
+        let item = BackupContent.TimeSlot(
+            id: slot.id, weekday: values.weekday, cycle: values.cycle, startMinute: values.time.start,
+            durationMinutes: values.time.duration, place: values.place, schoolClassID: slot.schoolClass?.id,
+            groupID: slot.group?.id)
+        return item.slot == nil ? nil : item
+    }
+
+    private func phaseItem(_ phase: SessionPhase, sessionIDs: Set<UUID>) -> BackupContent.SessionPhase? {
+        guard let sessionID = phase.session?.id, sessionIDs.contains(sessionID) else { return nil }
+        return BackupContent.SessionPhase(
+            id: phase.id, title: phase.title, details: phase.details,
+            durationMinutes: max(phase.durationMinutes, 0), position: phase.position, sessionID: sessionID)
+    }
+
+    private func bookingItem(
+        _ booking: EquipmentBooking, sessionIDs: Set<UUID>
+    ) -> BackupContent.EquipmentBooking? {
+        guard let sessionID = booking.session?.id, sessionIDs.contains(sessionID),
+            let itemID = booking.item?.id, booking.quantity >= 1
+        else { return nil }
+        return BackupContent.EquipmentBooking(
+            id: booking.id, quantity: booking.quantity, isReady: booking.isReady, sessionID: sessionID,
+            itemID: itemID)
     }
 
     private func frameworkItem(_ framework: AssessmentFramework) -> BackupContent.AssessmentFramework {
@@ -235,8 +284,15 @@ struct BackupDatabase {
             let session = ClassSession(day: item.day, isValidated: item.isValidated, id: item.id)
             context.insert(session)
             session.sequence = sequences[item.sequenceID]
+            session.startMinute = item.startMinute
+            session.durationMinutes = item.durationMinutes
+            session.place = item.place
+            session.isCancelled = item.isCancelled
+            session.objective = item.objective
+            session.notes = item.notes
             sessions[item.id] = session
         }
+        insertPlanning(of: content, classes: classes, groups: groups, sessions: sessions)
         for item in content.attendances {
             // Through the mark, as an absent student never has a forgotten kit.
             let record = Attendance(
@@ -272,6 +328,45 @@ struct BackupDatabase {
             context.insert(grade)
             grade.student = students[item.studentID]
             grade.sequence = item.sequenceID.flatMap { sequences[$0] }
+        }
+    }
+
+    private func insertPlanning(
+        of content: BackupContent, classes: [UUID: SchoolClass], groups: [UUID: StudentGroup],
+        sessions: [UUID: ClassSession]
+    ) {
+        for item in content.timeSlots {
+            guard let values = item.slot else { continue }
+            let slot = TimeSlot(values, id: item.id)
+            context.insert(slot)
+            slot.schoolClass = item.schoolClassID.flatMap { classes[$0] }
+            slot.group = item.groupID.flatMap { groups[$0] }
+        }
+        for item in content.breaks {
+            context.insert(SchoolBreak(name: item.name, days: item.startDay...item.endDay, id: item.id))
+        }
+        for item in content.weekStarts {
+            context.insert(WeekLetterStart(day: item.day, id: item.id))
+        }
+        for item in content.phases {
+            let phase = SessionPhase(
+                title: item.title, details: item.details, durationMinutes: item.durationMinutes,
+                position: item.position, id: item.id)
+            context.insert(phase)
+            phase.session = sessions[item.sessionID]
+        }
+        var equipment: [UUID: EquipmentItem] = [:]
+        for item in content.equipment {
+            let model = EquipmentItem(
+                name: item.name, quantity: item.quantity, isArchived: item.isArchived, id: item.id)
+            context.insert(model)
+            equipment[item.id] = model
+        }
+        for item in content.bookings {
+            let booking = EquipmentBooking(quantity: item.quantity, isReady: item.isReady, id: item.id)
+            context.insert(booking)
+            booking.session = sessions[item.sessionID]
+            booking.item = equipment[item.itemID]
         }
     }
 

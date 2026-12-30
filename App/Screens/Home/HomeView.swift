@@ -213,6 +213,14 @@ struct HomeView: View {
                     Text(session.place.replacingOccurrences(of: "Séance ", with: "Séance\u{00A0}"))
                         .font(.subheadline)
                         .foregroundStyle(Theme.quietText.color)
+                    if let hours = session.hours {
+                        Text(hours).font(.subheadline).foregroundStyle(Theme.quietText.color)
+                    }
+                    if session.isCancelled {
+                        Label("Séance annulée", systemImage: "xmark.circle.fill")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.absent.text.color)
+                    }
                     if session.isLate { LateBadge().font(.footnote) }
                     if session.isValidated {
                         Label("Séance validée", systemImage: "checkmark.circle.fill")
@@ -239,7 +247,8 @@ struct HomeView: View {
 
     private func words(_ session: HomeSnapshot.Session) -> String {
         [
-            session.ownerName, session.spokenDay, session.place, session.isLate ? "à valider" : nil,
+            session.ownerName, session.spokenDay, session.hours, session.place,
+            session.isCancelled ? "annulée" : nil, session.isLate ? "à valider" : nil,
             session.isValidated ? "séance validée" : nil,
         ].compactMap { $0 }.joined(separator: ", ")
     }

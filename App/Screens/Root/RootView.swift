@@ -147,10 +147,16 @@ struct RootView: View {
                 .id(restoreCount)
                 .navigationTitle(section.title)
                 .navigationBarTitleDisplayMode(.inline)
+        case .planning:
+            PlanningView(selection: selection, today: today) { sheet = $0 }
+                .id(restoreCount)
         case .classes:
             ClassTabsView(
                 selection: selection, today: today, restoreCount: restoreCount, markMemory: $markMemory
             ) { sheet = $0 }
+        case .activities:
+            SequenceListView(selection: selection, today: today) { sheet = $0 }
+                .id(restoreCount)
         case .more:
             MoreView { sheet = $0 }
                 .navigationTitle(section.title)
@@ -176,6 +182,13 @@ struct RootView: View {
                 selection.pickSequence($0, shown: nil, today: today)
             }
         case .editSequence(let sequence): SequenceEditorView(mode: .edit(sequence))
+        case .copySequence(let sequence): SequenceCopyView(sequence: sequence, today: today)
+        case .newSession: SessionScheduleView(session: nil, today: today)
+        case .moveSession(let session): SessionScheduleView(session: session, today: today)
+        case .prepareSession(let session): SessionPreparationView(session: session)
+        case .sessionEquipment(let session): SessionEquipmentView(session: session)
+        case .timetable: TimetableView(today: today)
+        case .equipment: EquipmentView()
         case .archives: ArchivesView()
         case .backup: BackupView(onRestore: forgetReplacedData)
         case .lock: LockView()

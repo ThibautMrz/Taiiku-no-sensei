@@ -15,6 +15,14 @@ enum RosterSheet: Identifiable {
     case importStudents(SchoolClass?)
     case newSequence(SequenceOwner)
     case editSequence(TeachingSequence)
+    case copySequence(TeachingSequence)
+    case newSession
+    /// Its day, its hours and its place.
+    case moveSession(ClassSession)
+    case prepareSession(ClassSession)
+    case sessionEquipment(ClassSession)
+    case timetable
+    case equipment
     case archives
     case backup
     case lock
@@ -31,6 +39,13 @@ enum RosterSheet: Identifiable {
         case .importStudents(let schoolClass): "importStudents-\(schoolClass?.id.uuidString ?? "")"
         case .newSequence(let owner): "newSequence-\(owner.id)"
         case .editSequence(let sequence): "editSequence-\(sequence.id)"
+        case .copySequence(let sequence): "copySequence-\(sequence.id)"
+        case .newSession: "newSession"
+        case .moveSession(let session): "moveSession-\(session.id)"
+        case .prepareSession(let session): "prepareSession-\(session.id)"
+        case .sessionEquipment(let session): "sessionEquipment-\(session.id)"
+        case .timetable: "timetable"
+        case .equipment: "equipment"
         case .archives: "archives"
         case .backup: "backup"
         case .lock: "lock"
