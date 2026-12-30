@@ -49,6 +49,26 @@ public struct SchoolDay: Hashable, Comparable, Sendable {
         return noon.map { gregorian.startOfDay(for: $0) } ?? .distantPast
     }
 
+    /// The day so many days later, or before with a negative number.
+    public func adding(days: Int) -> SchoolDay {
+        let noon = start(in: Self.utc).addingTimeInterval(TimeInterval(days * 86_400 + 43_200))
+        return SchoolDay(noon, calendar: Self.utc)
+    }
+
+    /// From 1 on Monday to 7 on Sunday, whatever the first day of the week of the device.
+    public var weekday: Int {
+        (Self.utc.component(.weekday, from: start(in: Self.utc)) + 5) % 7 + 1
+    }
+
+    public var monday: SchoolDay { adding(days: 1 - weekday) }
+
+    /// Negative when `other` comes before.
+    public func days(to other: SchoolDay) -> Int {
+        Int((other.start(in: Self.utc).timeIntervalSince(start(in: Self.utc)) / 86_400).rounded())
+    }
+
+    private static let utc = gregorianCalendar(in: .gmt)
+
     public static func < (one: SchoolDay, other: SchoolDay) -> Bool { one.number < other.number }
 
     /// In place of a day that cannot be read, before all the others.
