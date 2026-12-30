@@ -1,0 +1,27 @@
+status: success
+commit: 2734d4b43c2d9dd9c09b9750bfb457842a932622 (ci/claude/ipad-BackupTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52840990571
+tests: unit tests and UI test class BackupTests only, on the iPad only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2026-12-31 08:17:07 +1100
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 342 | 0 | 0 | 7.64 | 13.81 | 2 |
+| BackupTests | iPad | Passed | 12 | 0 | 0 | 13.81 | 13.49 | 24 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 4225 ms
+FULL YEAR read for an export (main thread): 1690 ms
+FULL YEAR encode, encrypt and check: 517 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 253 ms
+FULL YEAR trial in memory: 10782 ms
+FULL YEAR restore over a full year (main thread): 9313 ms
+FULL YEAR board of a sequence (main thread): 196 ms
+FULL YEAR delete a session (main thread): 929 ms
+FULL YEAR delete a class (main thread): 1813 ms
