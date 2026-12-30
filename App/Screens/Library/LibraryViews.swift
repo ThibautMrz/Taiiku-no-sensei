@@ -8,7 +8,27 @@ struct LibraryNotice: Identifiable {
     let message: String
 
     init(_ message: String) { self.message = message }
-    init(_ error: Error) { message = error.localizedDescription }
+    init(_ error: Error) {
+        if let failure = error as? LibraryFailure {
+            message = failure.errorDescription ?? "L'enregistrement a échoué. Réessaie."
+        } else {
+            // Log only domain and code; a system error may contain a private path.
+            logFailure("Library", error)
+            message = Self.isOutOfSpace(error as NSError)
+                ? "Il n'y a plus assez de place. Libère de l'espace ou choisis un autre dossier, puis réessaie."
+                : "L'enregistrement a échoué. Réessaie."
+        }
+    }
+
+    private static func isOutOfSpace(_ error: NSError, depth: Int = 0) -> Bool {
+        guard depth < 8 else { return false }
+        switch (error.domain, error.code) {
+        case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError), (NSPOSIXErrorDomain, Int(ENOSPC)): return true
+        default:
+            guard let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError else { return false }
+            return isOutOfSpace(underlying, depth: depth + 1)
+        }
+    }
 }
 
 extension View {
@@ -32,6 +52,7 @@ struct LibraryView: View {
     @State private var activity = ""
     @State private var adding = false
     @State private var transferring = false
+    @State private var resourceRevision = UUID()
 
     private var all: [LibraryItem] { items.filter { !$0.isGone } }
     private var activities: [String] {
@@ -68,13 +89,13 @@ struct LibraryView: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(shown.filter { !$0.isArchived }) { item in
-                    NavigationLink { LibraryItemDetail(item: item) } label: { LibraryRow(item: item) }
+                    NavigationLink { LibraryItemDetail(item: item) } label: { LibraryRow(item: item, revision: resourceRevision) }
                 }
             }
             if shown.contains(where: \.isArchived) {
                 Section("Archivées") {
                     ForEach(shown.filter(\.isArchived)) { item in
-                        NavigationLink { LibraryItemDetail(item: item) } label: { LibraryRow(item: item) }
+                        NavigationLink { LibraryItemDetail(item: item) } label: { LibraryRow(item: item, revision: resourceRevision) }
                     }
                 }
             }
@@ -82,13 +103,19 @@ struct LibraryView: View {
         .navigationTitle("Bibliothèque")
         .searchable(text: $search, prompt: "Titre ou activité")
         .sheet(isPresented: $adding) { LibraryItemEditor(item: nil) }
-        .sheet(isPresented: $transferring) { LibraryTransferView() }
+        .sheet(isPresented: $transferring, onDismiss: { resourceRevision = UUID() }) { LibraryTransferView() }
     }
 }
 
 struct LibraryRow: View {
     let item: LibraryItem
+    var revision: UUID? = nil
     @State private var available: Bool?
+
+    private struct ResourceCheck: Hashable {
+        let resource: LibraryResource?
+        let revision: UUID?
+    }
 
     var body: some View {
         if !item.isGone {
@@ -102,11 +129,11 @@ struct LibraryRow: View {
                         .font(.caption).foregroundStyle(.secondary)
                 } else if available == false {
                     Label("Fichier à remettre", systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(Theme.forgottenKit.text.color)
                 }
             }
             .frame(minHeight: 44, alignment: .leading)
-            .task(id: item.libraryResource) {
+            .task(id: ResourceCheck(resource: item.libraryResource, revision: revision)) {
                 if let resource = item.libraryResource {
                     available = await LibraryFiles.current.isAvailable(resource)
                 } else if !item.isGone && item.kind != .link {
@@ -257,6 +284,7 @@ struct LibraryItemDetail: View {
     @State private var action: LibraryFileAction = .relink
     @State private var available: Bool?
     @State private var preview: LibraryPresentation?
+    @State private var presentationURL: URL?
     @State private var busy = false
     @State private var work: Task<Void, Never>?
     @State private var notice: LibraryNotice?
@@ -300,7 +328,7 @@ struct LibraryItemDetail: View {
                             }
                         } else if available == false {
                             Label("Fichier à remettre", systemImage: "exclamationmark.triangle")
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(Theme.forgottenKit.text.color)
                         } else {
                             ProgressView("Vérification…")
                         }
@@ -320,7 +348,7 @@ struct LibraryItemDetail: View {
             .disabled(busy)
             .navigationTitle(item.title)
             .sheet(isPresented: $editing) { LibraryItemEditor(item: item) }
-            .sheet(item: $preview) { presentation in LibraryPreviewSheet(presentation: presentation) }
+            .sheet(item: $preview, onDismiss: finishPreview) { presentation in LibraryPreviewSheet(presentation: presentation) }
             .fileImporter(isPresented: $picker, allowedContentTypes: action == .relink ? [.data] : LibraryPickerTypes.files,
                           onCompletion: selectedFile)
             .confirmationDialog("Supprimer cette fiche et ses liens ?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -336,7 +364,10 @@ struct LibraryItemDetail: View {
             }
             .libraryNotice($notice)
             .task(id: item.libraryResource) { await refresh() }
-            .onDisappear { work?.cancel() }
+            .onDisappear {
+                work?.cancel()
+                if item.isGone { finishPreview() }
+            }
         }
     }
 
@@ -380,17 +411,30 @@ struct LibraryItemDetail: View {
         busy = true
         work = Task {
             defer { busy = false }
+            let disk = LibraryFiles.current
+            var temporary: URL?
             do {
-                let url = try await LibraryFiles.current.presentationCopy(resource, fileName: name, kind: kind)
+                let url = try await disk.presentationCopy(resource, fileName: name, kind: kind)
+                temporary = url
                 try Task.checkCancellation()
                 guard !item.isGone, item.libraryResource == resource else { throw LibraryFailure.unavailable }
+                presentationURL = url
                 preview = LibraryPresentation(url: url)
+                temporary = nil // The sheet now owns this copy.
             } catch is CancellationError {
             } catch {
                 available = false
                 notice = LibraryNotice(error)
             }
+            if let temporary { await disk.removePresentation(temporary) }
         }
+    }
+
+    private func finishPreview() {
+        guard let url = presentationURL else { return }
+        presentationURL = nil
+        let disk = LibraryFiles.current
+        Task { await disk.removePresentation(url) }
     }
 
     private func archive() {

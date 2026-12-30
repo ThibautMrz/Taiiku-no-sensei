@@ -141,9 +141,9 @@ actor LibraryFiles {
         hasStarted = true
         guard resource.isValid, kind != .link, isAvailable(resource) else { throw LibraryFailure.missingFile }
         try ensureDirectory(directory)
-        try ensureDirectory(presentationDirectory)
+        try ensureDirectory(presentationDirectory, excludedFromBackup: true)
         let container = presentationDirectory.appending(path: UUID().uuidString)
-        try ensureDirectory(container)
+        try ensureDirectory(container, excludedFromBackup: true)
         let safeName = Self.presentationName(fileName, kind: kind)
         let output = container.appending(path: safeName)
         do {
@@ -267,8 +267,8 @@ actor LibraryFiles {
         if manager.fileExists(atPath: destination.path) {
             // An existing regular file has to be the same bytes. In case of
             // corruption a valid replacement can repair it atomically.
-            _ = try regularValues(destination)
-            if try copyAndHash(destination, to: nil) == actual { return actual }
+            let values = try regularValues(destination, enforceSize: false)
+            if values.fileSize == actual.byteCount, try copyAndHash(destination, to: nil) == actual { return actual }
             _ = try manager.replaceItemAt(destination, withItemAt: stage)
         } else {
             try manager.moveItem(at: stage, to: destination)
@@ -276,20 +276,20 @@ actor LibraryFiles {
         return actual
     }
 
-    private func ensureDirectory(_ url: URL) throws {
+    private func ensureDirectory(_ url: URL, excludedFromBackup: Bool = false) throws {
         try manager.createDirectory(at: url, withIntermediateDirectories: true)
         var values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         guard values.isDirectory == true, values.isSymbolicLink != true else { throw LibraryFailure.unsafeFolder }
         values = URLResourceValues()
-        values.isExcludedFromBackup = true
+        values.isExcludedFromBackup = excludedFromBackup
         var mutableURL = url
         try mutableURL.setResourceValues(values)
     }
 
-    private func regularValues(_ url: URL) throws -> URLResourceValues {
+    private func regularValues(_ url: URL, enforceSize: Bool = true) throws -> URLResourceValues {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard values.isRegularFile == true, values.isSymbolicLink != true else { throw LibraryFailure.notRegular }
-        if let size = values.fileSize, size > maxLibraryFileBytes { throw LibraryFailure.oversized }
+        if enforceSize, let size = values.fileSize, size > maxLibraryFileBytes { throw LibraryFailure.oversized }
         return values
     }
 

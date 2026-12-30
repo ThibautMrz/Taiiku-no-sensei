@@ -11,7 +11,8 @@ struct LibraryPresentation: Identifiable {
 
 /// Preview the verified file locally; ShareLink exposes only a copy selected
 /// explicitly by the teacher. Temporary presentation copies are not library
-/// records and are collected at the next launch.
+/// records and are removed after the sheet closes; remaining copies are
+/// collected at the next launch.
 struct LibraryPreviewSheet: View {
     let presentation: LibraryPresentation
     @Environment(\.dismiss) private var dismiss

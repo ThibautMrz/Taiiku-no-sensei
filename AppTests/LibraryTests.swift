@@ -55,6 +55,14 @@ struct LibraryTests {
         #expect(local.pathExtension == "pdf")
         #expect(PDFDocument(url: local)?.pageCount == 1)
         await nextLaunch.removePresentation(local)
+        #expect(!FileManager.default.fileExists(atPath: local.path))
+        // Releasing an arbitrary canonical URL must never erase the real file.
+        await nextLaunch.removePresentation(directory.appending(path: first.hash))
+        #expect(await nextLaunch.isAvailable(resource))
+        let canonicalDirectory = try directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(canonicalDirectory.isExcludedFromBackup != true)
+        let temporaryDirectory = try directory.appending(path: ".presentation").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(temporaryDirectory.isExcludedFromBackup == true)
         try store.deleteLibraryItem(b)
         let finalLaunch = LibraryFiles(directory: directory)
         try await finalLaunch.cleanAtLaunch(keeping: store.libraryHashes())
@@ -83,7 +91,7 @@ struct LibraryTests {
         let imported = try await newDisk.importFiles(second.store.libraryResources(), from: export.folder)
         #expect(imported.count == 1 && imported.unavailable == 0)
         #expect(await newDisk.isAvailable(resource))
-        #expect(try second.context.fetchCount(FetchDescriptor<LibraryItem>()) == 1)
+        #expect(try second.context.fetchCount(FetchDescriptor<Sensei.LibraryItem>()) == 1)
         #expect(try second.context.fetchCount(FetchDescriptor<LibraryUse>()) == 1)
         let local = try await newDisk.presentationCopy(resource, fileName: item.fileName, kind: .pdf)
         #expect(PDFDocument(url: local)?.pageCount == 1)
@@ -148,12 +156,24 @@ struct LibraryTests {
         #expect(throws: SaveFailure.self) {
             try failing.addLibraryFile(file, title: "Fiche fictive", activity: "")
         }
-        #expect(try database.context.fetchCount(FetchDescriptor<LibraryItem>()) == 0)
+        #expect(try database.context.fetchCount(FetchDescriptor<Sensei.LibraryItem>()) == 0)
         let resource = LibraryResource(hash: file.hash, byteCount: file.byteCount)
         #expect(await disk.isAvailable(resource))
         let nextLaunch = LibraryFiles(directory: directory)
         try await nextLaunch.cleanAtLaunch(keeping: database.store.libraryHashes())
         #expect(!(await nextLaunch.isAvailable(resource)))
+    }
+
+    @Test func systemErrorTextDoesNotExposePathsAndRecognizesFullDisk() {
+        let path = "/private/fictitious/path"
+        let plain = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError,
+                            userInfo: [NSLocalizedDescriptionKey: path])
+        #expect(LibraryNotice(plain).message == "L'enregistrement a échoué. Réessaie.")
+        let noSpace = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC), userInfo: nil)
+        let wrapped = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError,
+                              userInfo: [NSUnderlyingErrorKey: noSpace, NSLocalizedDescriptionKey: path])
+        #expect(LibraryNotice(wrapped).message.contains("Libère de l'espace"))
+        #expect(!LibraryNotice(wrapped).message.contains(path))
     }
 
     @Test func linkValidationAndOneLinkPerDestinationWithRollback() throws {
@@ -181,6 +201,6 @@ struct LibraryTests {
         #expect(b.item?.id == item.id && b.session?.id == session.id)
         try store.detachLibraryUse(b)
         #expect(try database.context.fetchCount(FetchDescriptor<LibraryUse>()) == 1)
-        #expect(try database.context.fetchCount(FetchDescriptor<LibraryItem>()) == 1)
+        #expect(try database.context.fetchCount(FetchDescriptor<Sensei.LibraryItem>()) == 1)
     }
 }

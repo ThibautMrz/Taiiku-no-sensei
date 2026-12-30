@@ -24,8 +24,12 @@ enum LibraryDestination {
     func matches(_ use: LibraryUse) -> Bool {
         guard !isGone, !use.isGone else { return false }
         switch self {
-        case .sequence(let sequence): return use.session == nil && use.sequence?.id == sequence.id
-        case .session(let session): return use.sequence == nil && use.session?.id == session.id
+        case .sequence(let sequence):
+            guard use.session == nil, let linked = use.sequence, !linked.isGone else { return false }
+            return linked.id == sequence.id
+        case .session(let session):
+            guard use.sequence == nil, let linked = use.session, !linked.isGone else { return false }
+            return linked.id == session.id
         }
     }
 
@@ -57,7 +61,7 @@ extension SenseiStore {
 
     /// Keep a hash even if metadata about its length is malformed.
     func libraryHashes() throws -> Set<String> {
-        Set(try libraryItems().filter { $0.kind != .link && isFileHash($0.fileHash) }.map(\.fileHash))
+        Set(try libraryItems().filter { isFileHash($0.fileHash) }.map(\.fileHash))
     }
 
     @discardableResult
