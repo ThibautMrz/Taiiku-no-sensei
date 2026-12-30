@@ -17,7 +17,9 @@ final class FieldTests: UITestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.label, "Échauffement collectif")
         tap(app.buttons["next-phase"])
-        XCTAssertTrue(app.staticTexts["Passe et manchette"].waitForExistence(timeout: 10))
+        // By its label: the plan of the session, under this screen, has the same titles.
+        let second = NSPredicate(format: "label == %@", "Passe et manchette")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "field-title").matching(second).firstMatch.waitForExistence(timeout: 10))
         tap(app.buttons["pause-field"])
         XCTAssertTrue(app.staticTexts["En pause"].waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(app.buttons["pause-field"].frame.height, minimumTarget)
