@@ -30,7 +30,9 @@ final class AssessmentTests: UITestCase {
         tap(app.buttons["sequence-menu"])
         tap(app.buttons["Évaluer"])
         XCTAssertTrue(app.staticTexts["Volley-ball lycée"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Élève G"].exists)
+        // With the count of its criteria: the board behind has the same name.
+        let row = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Élève G", "renseignés")
+        XCTAssertTrue(app.buttons.matching(row).firstMatch.waitForExistence(timeout: 10))
         tap(app.buttons["close-sheet"])
         XCTAssertTrue(app.buttons["close-sheet"].waitForNonExistence(timeout: 10))
     }
