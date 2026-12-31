@@ -12,7 +12,8 @@ final class LibraryUITests: UITestCase {
         openSection("Planning", "planning", in: app)
         tap(app.buttons["planning-session-2de 2-3"])
         let documents = app.buttons["open-documents"]
-        if !documents.waitForExistence(timeout: 5) || !documents.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["launch-session"].waitForExistence(timeout: 10))
+        scroll(to: documents, in: app)
         tap(documents)
         XCTAssertTrue(app.staticTexts["Passe haute"].waitForExistence(timeout: 10))
         capture("documents-seance")
