@@ -1,0 +1,85 @@
+cpus=4 memory=14G
+01:48:51 load={ 13.87 28.46 20.70 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+
+01:55:54 load={ 778.02 456.08 220.92 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+01:55:54 load={ 778.02 456.08 220.92 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    diagnosticd      37.2 25M-  
+    FitnessIntellige 29.6 5428K-
+    top              26.9 3280K+
+    HealthBalanceWid 26.3 19M+  
+    diagnosticd      18.6 728K  
+    healthd          14.0 17M-  
+01:56:26 load={ 511.66 427.69 220.21 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    FitnessIntellige 26.5 5496K+
+    diagnosticd      26.4 24M+  
+    provjobd18545389 16.4 14M-  
+    HealthBalanceWid 15.7 20M+  
+    diagnosticd      13.3 728K  
+    PeopleWidget_iOS 12.5 15M+  
+01:56:49 load={ 390.29 405.72 217.17 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    CalendarWidgetEx 27.9 15M+ 
+    diagnosticd      27.6 25M+ 
+    provjobd18545389 25.6 14M- 
+    iconservicesagen 20.8 10M- 
+    amsengagementd   14.0 20M+ 
+    diagnosticd      13.2 728K 
+01:57:08 load={ 294.55 382.98 213.40 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    amsengagementd   86.5 32M+  
+    diagnosticd      32.7 24M   
+    provjobd18545389 26.4 14M-  
+    diagnosticd      16.8 728K  
+    storagekitd      9.8  2620K-
+    cfprefsd         9.3  5836K+
+01:57:26 load={ 247.82 368.31 211.12 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    amsengagementd   71.2 33M-  
+    provjobd18545389 26.7 14M-  
+    diagnosticd      19.7 23M-  
+    spindump         19.5 9004K+
+    mobileassetd     15.6 16M+  
+    assetsubscriptio 15.6 7676K+
+01:57:42 load={ 181.17 345.30 206.53 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    0% free
+    amsengagementd   78.6 19M-  
+    diagnosticd      41.2 23M-  
+    nsurlsessiond    30.6 16M-  
+    provjobd18545389 29.6 14M+  
+    diagnosticd      21.3 728K  
+    top              14.9 3352K+
+01:58:00 load={ 143.08 328.85 203.08 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    10% free
+    amsengagementd   41.6 21M+  
+    diagnosticd      21.6 23M+  
+    mobileassetd     19.7 16M+  
+    swcd             14.5 5556K+
+    provjobd18545389 12.6 14M-  
+    kernel_task      11.3 292K+ 
+01:58:17 load={ 104.79 308.08 198.55 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    3% free
+    trustd           42.0 19M-  
+    amsengagementd   35.3 6344K+
+    com.apple.MapKit 19.5 16M-  
+    storagekitd      17.8 2604K-
+    kernel_task      11.6 284K- 
+    provjobd18545389 11.2 14M+  
+01:58:33 load={ 82.36 293.17 195.14 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    84% free
+    provjobd18545389 10.1 14M-  
+    top              8.0  3316K+
+    mds              4.6  13M+  
+    kernel_task      3.3  336K- 
+    dasd             0.8  3368K+
+    SpringBoard      0.8  70M+  
+01:58:49 load={ 64.55 278.90 191.77 } swap=total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+    78% free
+    provjobd18545389 17.0 14M-  
+    top              7.7  3296K+
+    mds              4.0  13M+  
+    kernel_task      3.5  324K+ 
+    networkservicepr 2.0  4860K+
+    bulletindistribu 1.5  6152K+
+ready after 191 seconds
