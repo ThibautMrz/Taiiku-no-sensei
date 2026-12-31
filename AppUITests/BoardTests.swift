@@ -546,7 +546,7 @@ final class BoardTests: UITestCase {
     private func expectAboveTheTabBar(_ button: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(button.isHittable)
         let tabs = app.tabBars.buttons.allElementsBoundByIndex
-        XCTAssertEqual(tabs.count, 3)
+        XCTAssertEqual(tabs.count, 5)
         for tab in tabs {
             XCTAssertLessThanOrEqual(button.frame.maxY, tab.frame.minY, "\(button.frame) meets \(tab.frame)")
         }
