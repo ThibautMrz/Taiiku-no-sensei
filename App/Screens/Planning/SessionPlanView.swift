@@ -62,19 +62,6 @@ struct SessionPlanView: View {
             case .organisation: organisation(session, sequence, entry)
             }
             Section {
-                if !session.isCancelled {
-                    Button {
-                        launch(session)
-                    } label: {
-                        Label(session.clock == nil ? "Lancer la séance" : "Reprendre la séance", systemImage: "play.fill")
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .accessibilityIdentifier("launch-session")
-                }
                 Button {
                     selection.openSession(session.id, of: sequence.id, ownerID: owner.id, today: today)
                 } label: {
@@ -100,6 +87,10 @@ struct SessionPlanView: View {
             }
         }
         .pageBackdrop()
+        // Always in sight: on a phone, the phases fill more than the screen.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !session.isCancelled { launchButton(session) }
+        }
         .navigationTitle("\(sequence.activity) · \(owner.name)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -141,6 +132,19 @@ struct SessionPlanView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func launchButton(_ session: ClassSession) -> some View {
+        Button {
+            launch(session)
+        } label: {
+            Label(session.clock == nil ? "Lancer la séance" : "Reprendre la séance", systemImage: "play.fill")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SenseiGlassButtonStyle(kind: .primary))
+        .accessibilityIdentifier("launch-session")
+        .padding(.horizontal, Theme.margin)
+        .padding(.vertical, 8)
     }
 
     private func launch(_ session: ClassSession) {

@@ -47,14 +47,18 @@ final class PlanningTests: UITestCase {
         let app = openPlanning()
         tap(app.buttons["planning-session-2de 2-3"])
 
-        XCTAssertTrue(app.staticTexts["plan-gap"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["plan-day"].waitForExistence(timeout: 10))
+        // On a phone, the phases fill more than the screen.
+        scroll(to: app.staticTexts["plan-gap"], in: app)
         XCTAssertEqual(app.staticTexts["plan-gap"].label, "5 min libres")
         capture("seance-deroulement")
 
+        if !isPad { app.swipeDown() }
         tap(app.buttons["plan-equipment"])
         let count = app.staticTexts["checklist-count"]
         XCTAssertTrue(count.waitForExistence(timeout: 10))
         XCTAssertEqual(count.label, "2 sur 4")
+        scroll(to: app.buttons["booking-Plots"], in: app)
         tap(app.buttons["booking-Plots"])
         XCTAssertTrue(app.staticTexts["3 sur 4"].waitForExistence(timeout: 10))
         capture("seance-materiel")
@@ -64,6 +68,7 @@ final class PlanningTests: UITestCase {
         tap(app.buttons["close-equipment"])
 
         tap(app.buttons["plan-organisation"])
+        scroll(to: app.switches["cancel-session"], in: app)
         flipSwitch(app.switches["cancel-session"])
         XCTAssertTrue(element("plan-cancelled", in: app).waitForExistence(timeout: 10))
         capture("seance-organisation")
@@ -99,8 +104,11 @@ final class PlanningTests: UITestCase {
         let app = openPlanning()
         let tab = app.tabBars.buttons["Activités"]
         if tab.exists { tab.tap() } else { tap(element("section-activities", in: app)) }
-        XCTAssertTrue(app.buttons["edit-sequence-Musculation · 1re 3"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["sequences-coming"].waitForExistence(timeout: 10))
         capture("sequences")
+        scroll(to: app.buttons["edit-sequence-Musculation · 1re 3"], in: app)
+        XCTAssertTrue(app.buttons["edit-sequence-Musculation · 1re 3"].exists)
+        if !isPad { for _ in 0..<2 { app.swipeDown() } }
         tap(app.buttons["sequences-coming"])
         XCTAssertTrue(element("no-sequence", in: app).waitForExistence(timeout: 10))
     }
