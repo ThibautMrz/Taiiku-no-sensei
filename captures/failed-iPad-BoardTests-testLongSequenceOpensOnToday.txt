@@ -1,0 +1,28 @@
+Attributes: Button, 0x101f38d40, {{476.0, 969.0}, {93.0, 44.0}}, identifier: 'absent-Élève Z', label: 'Absent, Élève Z'
+Element subtree:
+ →Button, 0x101f38d40, {{476.0, 969.0}, {93.0, 44.0}}, identifier: 'absent-Élève Z', label: 'Absent, Élève Z'
+Path to element:
+ →Application, 0x101fb5d10, pid: 82942, label: 'Taiiku no Sensei'
+  ↳Window (Main), 0x101f2fa10, {{inf, inf}, {0.0, 0.0}}
+   ↳Other, 0x101f2fdb0, {{inf, inf}, {0.0, 0.0}}
+    ↳Other, 0x101f30b60, {{inf, inf}, {0.0, 0.0}}
+     ↳Other, 0x101f34250, {{inf, inf}, {0.0, 0.0}}
+      ↳Other, 0x101f34fe0, {{inf, inf}, {0.0, 0.0}}
+       ↳Other, 0x101f30130, {{inf, inf}, {0.0, 0.0}}
+        ↳Other, 0x101f326b0, {{inf, inf}, {0.0, 0.0}}
+         ↳Other, 0x101fba070, {{inf, inf}, {0.0, 0.0}}
+          ↳Other, 0x101f35350, {{inf, inf}, {0.0, 0.0}}
+           ↳Other, 0x101f356b0, {{inf, inf}, {0.0, 0.0}}
+            ↳Other, 0x101f35a00, {{inf, inf}, {0.0, 0.0}}
+             ↳Other, 0x101f35d60, {{inf, inf}, {0.0, 0.0}}
+              ↳Other, 0x101f360c0, {{inf, inf}, {0.0, 0.0}}
+               ↳Other, 0x101f367a0, {{inf, inf}, {0.0, 0.0}}
+                ↳ScrollView, 0x101f36450, {{inf, inf}, {0.0, 0.0}}
+                 ↳Other, 0x101f37f70, {{inf, inf}, {0.0, 0.0}}
+                  ↳ScrollView, 0x101f389b0, {{inf, inf}, {0.0, 0.0}}
+                   ↳Other, 0x101f38630, {{inf, inf}, {0.0, 0.0}}
+                    ↳Button, 0x101f38d40, {{476.0, 969.0}, {93.0, 44.0}}, identifier: 'absent-Élève Z', label: 'Absent, Élève Z'
+Query chain:
+ →Find: Target Application 'com.thibautmrz.sensei'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"absent-Élève Z" IN identifiers'

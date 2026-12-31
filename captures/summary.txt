@@ -1,0 +1,41 @@
+status: failure
+commit: 7ec60b30dfb845b670b88611b3688e1dde7eae08 (ci/claude/only-BoardTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/52892239101
+tests: unit tests and UI test class BoardTests only
+plan: success, build: success, test jobs: failure
+clock of part-iPad-1: 2026-12-31 08:19:54 +0500
+clock of part-iPhone-1: 2026-12-31 08:19:52 +0500
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 344 | 0 | 0 | 17.57 | 24.44 | 3 |
+| unit | iPhone | Passed | 344 | 0 | 0 | 25.18 | 32.53 | 3 |
+| BoardTests | iPad | Failed | 22 | 1 | 0 | 22.64 | 4.71 | 32 |
+| BoardTests | iPhone | Passed | 23 | 0 | 0 | 30.00 | 10.47 | 21 |
+
+FAILED iPad BoardTests / testLongSequenceOpensOnToday(): Failed to get matching snapshots: Timed out while evaluating UI query.
+
+<unknown>:0: error: -[SenseiUITests.BoardTests testLongSequenceOpensOnToday] : Failed to get matching snapshots: Timed out while evaluating UI query.
+FULL YEAR restore on an empty device (main thread): 3922 ms
+FULL YEAR read for an export (main thread): 1790 ms
+FULL YEAR encode, encrypt and check: 581 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 250 ms
+FULL YEAR trial in memory: 13491 ms
+FULL YEAR restore over a full year (main thread): 14064 ms
+FULL YEAR board of a sequence (main thread): 200 ms
+FULL YEAR delete a session (main thread): 1283 ms
+FULL YEAR delete a class (main thread): 1928 ms
+FULL YEAR restore on an empty device (main thread): 6810 ms
+FULL YEAR read for an export (main thread): 2691 ms
+FULL YEAR encode, encrypt and check: 911 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 318 ms
+FULL YEAR trial in memory: 8320 ms
+FULL YEAR restore over a full year (main thread): 13969 ms
+FULL YEAR board of a sequence (main thread): 249 ms
+FULL YEAR delete a session (main thread): 1604 ms
+FULL YEAR delete a class (main thread): 4152 ms
