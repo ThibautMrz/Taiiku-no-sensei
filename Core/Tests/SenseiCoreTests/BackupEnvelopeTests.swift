@@ -53,9 +53,9 @@ private func file(
   }
 }
 
-@Test(arguments: [#"{"formatVersion":4}"#, #"{"formatVersion":4,"salt":12,"videos":[]}"#])
+@Test(arguments: [#"{"formatVersion":5}"#, #"{"formatVersion":5,"salt":12,"videos":[]}"#])
 func newerEnvelopeIsReportedWhateverItsShape(_ text: String) {
-  #expect(throws: BackupError.newerVersion(4)) { try backupFileKind(Data(text.utf8)) }
+  #expect(throws: BackupError.newerVersion(5)) { try backupFileKind(Data(text.utf8)) }
 }
 
 @Test func plainFileIsDecodedOnceWithItsDate() throws {

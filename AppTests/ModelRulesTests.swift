@@ -7,7 +7,7 @@ struct ModelRulesTests {
     /// The rules CloudKit sets, so that synchronisation can be turned on later.
     @Test func schemaFitsCloudKit() {
         let entities = SenseiDatabase.schema.entities
-        #expect(entities.count == 23)
+        #expect(entities.count == 24)
         for entity in entities {
             for attribute in entity.attributes {
                 let name = "\(entity.name).\(attribute.name)"

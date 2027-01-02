@@ -48,6 +48,8 @@ enum StoreError: Error, Equatable {
     case slotConflict(weekday: Int)
     /// The timer is on this phase: it cannot be deleted.
     case phaseUnderWay
+    /// The drawing of a page is over `maxDrawingBytes`.
+    case drawingTooLarge
     /// An old slot of this weekday and start: a new lesson would go past midnight.
     case lateSlot(weekday: Int, start: Int)
     /// The slots and the holidays leave fewer lessons than asked in two years.

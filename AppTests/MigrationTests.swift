@@ -5,7 +5,7 @@ import Testing
 
 @testable import Sensei
 
-/// A database written by the first version of the app, opened by this one.
+/// A database written by an older version of the app, opened by this one.
 @MainActor
 struct MigrationTests {
     private typealias Old = SenseiSchemaV1
@@ -130,6 +130,155 @@ struct MigrationTests {
             let student = try #require(try main.fetch(FetchDescriptor<Student>()).first)
             #expect(SenseiStore(context: main, calendar: paris).totals(for: student, in: nil).absences == 1)
         }
+    }
+
+    /// That of version 1.0, the first one installed, with something in each list.
+    @Test func aDatabaseOfVersion2KeepsEverything() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let sessionID = try writeVersion2()
+
+        // Twice: the second time, there is nothing left to do.
+        for _ in 0..<2 {
+            let container = try SenseiDatabase.container(at: url, calendar: paris)
+            let content = try BackupDatabase(context: ModelContext(container)).content()
+            #expect(content.schoolClasses.map(\.name) == ["2de 4"])
+            #expect(content.schoolClasses.first?.colorIndex == nil)
+            #expect(content.groups.map(\.studentIDs) == [content.students.map(\.id)])
+            #expect(content.sequences.map(\.startDay.text) == ["2026-12-14"])
+            #expect(content.sequences.first?.frameworkID == content.frameworks.first?.id)
+            let session = try #require(content.sessions.first)
+            #expect(session.id == sessionID && session.day.text == "2026-12-14" && session.isValidated)
+            #expect(session.startMinute == 555 && session.durationMinutes == 55 && session.place == "Gymnase A")
+            #expect(session.objective == "Attaquer" && session.notes == "Filet")
+            #expect(session.report.observations == "Bien" && session.report.followUp == "Servir")
+            #expect(content.attendances.map(\.status) == [.absent])
+            #expect(content.exemptions.map(\.endDay.text) == ["2026-12-20"])
+            #expect(content.frameworks.first?.criteria.first?.levels.map(\.points) == [7.5])
+            #expect(content.assessments.count == 1 && content.results.map(\.rank) == [1])
+            #expect(content.grades.map(\.value) == [14.5])
+            #expect(content.timeSlots.map(\.durationMinutes) == [55])
+            #expect(content.breaks.map(\.name) == ["Noël"] && content.weekStarts.count == 1)
+            #expect(content.phases.map(\.title) == ["Matchs"])
+            #expect(content.equipment.map(\.quantity) == [24] && content.bookings.map(\.quantity) == [12])
+            #expect(content.teams.map(\.name) == ["Bleue"])
+            #expect(content.members.first?.teamID == content.teams.first?.id)
+            #expect(content.library.map(\.title) == ["Site"])
+            #expect(content.libraryUses.map(\.sessionID) == [sessionID])
+            #expect(content.notebookPages.isEmpty)
+        }
+
+        // And the notebook can be written in it.
+        let container = try SenseiDatabase.container(at: url, calendar: paris)
+        let store = SenseiStore(context: container.mainContext, calendar: paris)
+        try store.writePage(text: "Bon début", drawing: Data([1, 2]), of: try #require(try store.session(sessionID)))
+        let saved = try BackupDatabase(context: ModelContext(container)).content().notebookPages
+        #expect(saved.map(\.text) == ["Bon début"] && saved.map(\.drawing) == [Data([1, 2])])
+    }
+
+    /// Gives the id of the session. Written as version 1.0 does: with its version.
+    private func writeVersion2() throws -> UUID {
+        typealias Old = SenseiSchemaV2
+        let schema = Schema(versionedSchema: Old.self)
+        let container = try ModelContainer(
+            for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+        let context = ModelContext(container)
+        func add<Model: PersistentModel>(_ model: Model, _ fill: (Model) -> Void) -> Model {
+            context.insert(model)
+            fill(model)
+            return model
+        }
+        let schoolClass = add(Old.SchoolClass()) { $0.name = "2de 4" }
+        let student = add(Old.Student()) {
+            $0.fullName = "Élève A"
+            $0.schoolClass = schoolClass
+        }
+        _ = add(Old.StudentGroup()) {
+            $0.name = "Groupe badminton"
+            $0.students = [student]
+        }
+        let framework = add(Old.AssessmentFramework()) { $0.levelCount = 2 }
+        let criterion = add(Old.FrameworkCriterion()) { $0.framework = framework }
+        _ = add(Old.CriterionLevel()) {
+            $0.points = 7.5
+            $0.criterion = criterion
+        }
+        let sequence = add(Old.TeachingSequence()) {
+            $0.activity = "Badminton"
+            $0.startDayNumber = 20_261_214
+            $0.schoolClass = schoolClass
+            $0.framework = framework
+        }
+        let session = add(Old.ClassSession()) {
+            $0.dayNumber = 20_261_214
+            $0.isValidated = true
+            $0.startMinute = 555
+            $0.durationMinutes = 55
+            $0.place = "Gymnase A"
+            $0.objective = "Attaquer"
+            $0.notes = "Filet"
+            $0.observations = "Bien"
+            $0.followUp = "Servir"
+            $0.sequence = sequence
+        }
+        _ = add(Old.Attendance()) {
+            $0.statusRaw = "absent"
+            $0.student = student
+            $0.session = session
+        }
+        _ = add(Old.Exemption()) {
+            $0.startDayNumber = 20_261_215
+            $0.endDayNumber = 20_261_220
+            $0.student = student
+        }
+        let assessment = add(Old.Assessment()) { $0.sequence = sequence }
+        _ = add(Old.CriterionResult()) {
+            $0.rank = 1
+            $0.assessment = assessment
+            $0.criterion = criterion
+            $0.student = student
+        }
+        _ = add(Old.Grade()) {
+            $0.dayNumber = 20_261_214
+            $0.value = 14.5
+            $0.student = student
+        }
+        _ = add(Old.TimeSlot()) { $0.schoolClass = schoolClass }
+        _ = add(Old.SchoolBreak()) {
+            $0.name = "Noël"
+            $0.startDayNumber = 20_261_219
+            $0.endDayNumber = 20_270_103
+        }
+        _ = add(Old.WeekLetterStart()) { $0.dayNumber = 20_260_831 }
+        _ = add(Old.SessionPhase()) {
+            $0.title = "Matchs"
+            $0.session = session
+        }
+        let item = add(Old.EquipmentItem()) { $0.quantity = 24 }
+        _ = add(Old.EquipmentBooking()) {
+            $0.quantity = 12
+            $0.item = item
+            $0.session = session
+        }
+        let team = add(Old.SessionTeam()) {
+            $0.name = "Bleue"
+            $0.session = session
+        }
+        _ = add(Old.TeamMember()) {
+            $0.student = student
+            $0.session = session
+            $0.team = team
+        }
+        let link = add(Old.LibraryItem()) {
+            $0.title = "Site"
+            $0.link = "https://example.org"
+        }
+        _ = add(Old.LibraryUse()) {
+            $0.item = link
+            $0.session = session
+        }
+        try context.save()
+        return session.id
     }
 
     /// The same board, whatever the time zone of the device.

@@ -72,6 +72,7 @@ struct BackupDatabase {
         models += try all(EquipmentBooking.self)
         models += try all(EquipmentItem.self)
         models += try all(SessionPhase.self)
+        models += try all(NotebookPage.self)
         models += try all(Exemption.self)
         models += try all(ClassSession.self)
         models += try all(TeachingSequence.self)
@@ -140,12 +141,12 @@ struct BackupDatabase {
             schoolClasses: try all(SchoolClass.self).map {
                 BackupContent.SchoolClass(
                     id: $0.id, name: $0.name, level: $0.level, track: $0.track, schoolYear: $0.schoolYear,
-                    isArchived: $0.isArchived)
+                    isArchived: $0.isArchived, colorIndex: $0.colorIndex)
             },
             groups: try all(StudentGroup.self).map {
                 BackupContent.StudentGroup(
                     id: $0.id, name: $0.name, schoolYear: $0.schoolYear, isArchived: $0.isArchived,
-                    studentIDs: ($0.students ?? []).map(\.id))
+                    studentIDs: ($0.students ?? []).map(\.id), colorIndex: $0.colorIndex)
             },
             students: try all(Student.self).map {
                 BackupContent.Student(
@@ -175,7 +176,12 @@ struct BackupDatabase {
                     id: team.id, name: team.name, position: team.position, sessionID: sessionID)
             },
             members: try all(TeamMember.self).compactMap { memberItem($0, sessionIDs: sessionIDs) },
-            library: library, libraryUses: uses
+            library: library, libraryUses: uses,
+            notebookPages: try all(NotebookPage.self).compactMap { page in
+                guard let sessionID = page.session?.id, sessionIDs.contains(sessionID) else { return nil }
+                return BackupContent.NotebookPage(
+                    id: page.id, sessionID: sessionID, text: page.text, drawing: page.drawing)
+            }
         ).withoutDuplicates()
     }
 
@@ -284,6 +290,7 @@ struct BackupDatabase {
                 name: item.name, level: item.level, track: item.track, schoolYear: item.schoolYear,
                 isArchived: item.isArchived, id: item.id)
             context.insert(schoolClass)
+            schoolClass.colorIndex = item.colorIndex
             classes[item.id] = schoolClass
         }
         var students: [UUID: Student] = [:]
@@ -298,6 +305,7 @@ struct BackupDatabase {
             let group = StudentGroup(
                 name: item.name, schoolYear: item.schoolYear, isArchived: item.isArchived, id: item.id)
             context.insert(group)
+            group.colorIndex = item.colorIndex
             group.students = item.studentIDs.compactMap { students[$0] }
             groups[item.id] = group
         }
@@ -326,6 +334,11 @@ struct BackupDatabase {
             session.notes = item.notes
             session.report = item.report
             sessions[item.id] = session
+        }
+        for item in content.notebookPages {
+            let page = NotebookPage(text: item.text, drawing: item.drawing, id: item.id)
+            context.insert(page)
+            page.session = sessions[item.sessionID]
         }
         var teams: [UUID: SessionTeam] = [:]
         for item in content.teams {

@@ -69,6 +69,64 @@ struct FullYearTests {
         return year
     }
 
+    /// 300 drawn pages of 200 KB, which nothing can compress: more than a real year.
+    @Test func aYearOfDrawnPagesIsExportedAndRestored() async throws {
+        let directory = URL.temporaryDirectory.appending(path: "DrawnYear-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var year = BackupContent()
+        let day = SchoolDay(now, calendar: calendar)
+        let schoolClass = BackupContent.SchoolClass(
+            id: UUID(), name: "2de 1", level: .seconde, track: .gt, schoolYear: "2026-2027", isArchived: false)
+        let sequence = BackupContent.TeachingSequence(
+            id: UUID(), title: "", activity: "Badminton", objective: "", startDay: day,
+            schoolClassID: schoolClass.id, groupID: nil)
+        year.schoolClasses = [schoolClass]
+        year.sequences = [sequence]
+        var generator = SystemRandomNumberGenerator()
+        for number in 0..<300 {
+            let session = BackupContent.ClassSession(
+                id: UUID(), day: day.adding(days: number), isValidated: true, sequenceID: sequence.id)
+            year.sessions.append(session)
+            let words = (0..<25_000).map { _ in generator.next() as UInt64 }
+            year.notebookPages.append(
+                BackupContent.NotebookPage(
+                    id: UUID(), sessionID: session.id, text: "Page \(number)",
+                    drawing: words.withUnsafeBytes { Data($0) }))
+        }
+        let container = try SenseiDatabase.container(at: directory.appending(path: "Sensei.store"))
+        let service = BackupService(context: container.mainContext)
+        try timed("drawn pages, restore (main thread)") { try service.restore(year) }
+        let content = try timed("drawn pages, read (main thread)") {
+            try BackupService(context: ModelContext(container)).content()
+        }
+        let key = try #require(RecoveryKey(bytes: Data(1...20)))
+        var start = ContinuousClock.now
+        let backup = try await prepareBackup(content, createdAt: now, key: key)
+        report("drawn pages, encode, encrypt and check", since: start)
+        print("FULL YEAR drawn pages, file: \(backup.file.count) bytes, limit \(maximumBackupSize)")
+        guard case .encrypted(let envelope) = try backupFileKind(backup.file) else {
+            Issue.record("The file is not encrypted")
+            return
+        }
+        start = .now
+        let file = try await openBackup(envelope, with: key)
+        try await rehearseRestore(file)
+        report("drawn pages, open and try", since: start)
+        print("FULL YEAR drawn pages, peak memory of all the tests: \(peakMemory() / 1_000_000) MB")
+        #expect(Set(file.content.notebookPages.map(\.drawing)) == Set(year.notebookPages.map(\.drawing)))
+    }
+
+    private func peakMemory() -> Int64 {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? info.ledger_phys_footprint_peak : -1
+    }
+
     /// Runs `work` and prints how long it took, to be read in the log of the run.
     private func timed<Result>(_ name: String, _ work: () throws -> Result) rethrows -> Result {
         let start = ContinuousClock.now

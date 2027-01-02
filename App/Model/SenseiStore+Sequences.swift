@@ -177,7 +177,8 @@ extension SenseiStore {
             .filter { record in record.session.map { ids.contains($0.id) } ?? false }
     }
 
-    /// The phases, the equipment and the teams of these sessions, to delete before them too.
+    /// The phases, the equipment, the teams and the notebook pages of these sessions, to
+    /// delete before them too.
     func plans(of sessions: [ClassSession]) throws -> [any PersistentModel] {
         let ids = Set(sessions.map(\.id))
         func isGoing(_ session: ClassSession?) -> Bool { session.map { ids.contains($0.id) } ?? false }
@@ -186,7 +187,8 @@ extension SenseiStore {
         let members = try context.fetch(FetchDescriptor<TeamMember>()).filter { isGoing($0.session) }
         let teams = try context.fetch(FetchDescriptor<SessionTeam>()).filter { isGoing($0.session) }
         let uses = try context.fetch(FetchDescriptor<LibraryUse>()).filter { isGoing($0.session) }
-        return phases + bookings + members + teams + uses
+        let pages = try context.fetch(FetchDescriptor<NotebookPage>()).filter { isGoing($0.session) }
+        return phases + bookings + members + teams + uses + pages
     }
 
     /// The caller saves.
