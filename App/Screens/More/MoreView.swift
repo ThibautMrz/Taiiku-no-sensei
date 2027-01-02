@@ -6,6 +6,7 @@ struct MoreView: View {
     let open: (RosterSheet) -> Void
 
     @Environment(AppLock.self) private var lock
+    @Environment(ReminderScheduler.self) private var reminders
     @AppStorage(LastBackup.key) private var lastBackup: Double?
     @AppStorage(LastBackup.verifiedKey) private var lastVerified: Double?
     @AppStorage(LastBackup.restoredKey) private var lastRestored: Double?
@@ -21,6 +22,10 @@ struct MoreView: View {
                     "Emploi du temps", detail: "Créneaux, vacances, semaines A et B", image: "calendar",
                     colors: Theme.link, id: "more-timetable"
                 ) { open(.timetable) }
+                row(
+                    "Rappels", detail: remindersText, image: "bell",
+                    colors: Theme.forgottenKit, id: "more-reminders"
+                ) { open(.reminders) }
                 row(
                     "Matériel", detail: "Inventaire", image: "shippingbox",
                     colors: Theme.exempt, id: "more-equipment"
@@ -52,6 +57,14 @@ struct MoreView: View {
             }
         }
         .pageBackdrop()
+    }
+
+    private var remindersText: String {
+        switch reminders.kinds.count {
+        case 0: "Désactivés"
+        case 1: reminders.kinds.contains(.preparation) ? "Préparation incomplète" : "Appel non validé"
+        default: "Préparation et appel"
+        }
     }
 
     private var lastBackupText: String {

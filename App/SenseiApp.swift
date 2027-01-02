@@ -1,3 +1,4 @@
+import SenseiCore
 import SwiftData
 import SwiftUI
 
@@ -6,6 +7,7 @@ struct SenseiApp: App {
     /// Nil when the database cannot be opened. It is then left untouched.
     private let container: ModelContainer?
     private let lock: AppLock
+    private let reminders: ReminderScheduler
 
     init() {
         do {
@@ -15,6 +17,7 @@ struct SenseiApp: App {
             container = nil
         }
         lock = Self.makeLock()
+        reminders = Self.makeReminders()
     }
 
     var body: some Scene {
@@ -23,6 +26,7 @@ struct SenseiApp: App {
                 rootView
                     .modelContainer(container)
                     .environment(lock)
+                    .environment(reminders)
                     .covered(by: lock, colorScheme: forcedColorScheme)
                     .preferredColorScheme(forcedColorScheme)
                     .task {
@@ -66,6 +70,26 @@ struct SenseiApp: App {
         if let demo = DemoLock.appLock(for: ProcessInfo.processInfo.arguments) { return demo }
         #endif
         return AppLock(authenticator: DeviceAuthenticator())
+    }
+
+    /// Made at launch: a tap on a reminder can open the app.
+    private static func makeReminders() -> ReminderScheduler {
+        #if DEBUG
+        if DemoData.mode(for: ProcessInfo.processInfo.arguments) != .off {
+            let defaults = UserDefaults(suiteName: "demoReminders") ?? .standard
+            for kind in Reminder.Kind.allCases { defaults.removeObject(forKey: "reminder-\(kind.rawValue)") }
+            return ReminderScheduler(center: DemoReminderCenter(), defaults: defaults)
+        }
+        #endif
+        let opening = ReminderOpening()
+        let scheduler = ReminderScheduler(center: DeviceReminderCenter { opening.scheduler?.opened = $0 })
+        opening.scheduler = scheduler
+        return scheduler
+    }
+
+    /// The notifications are made before the scheduler that they tell.
+    @MainActor private final class ReminderOpening {
+        weak var scheduler: ReminderScheduler?
     }
 
     private static func openDatabase() throws -> ModelContainer {
