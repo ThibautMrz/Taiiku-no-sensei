@@ -60,6 +60,7 @@ struct FieldSession: Identifiable, Hashable {
     var plannedSessionID: UUID?
 
     // Window state: independent from the planning destination and the selected board.
+    var homeLessonID: UUID?
     var activityLessonID: UUID?
     var activityFilter = SequenceListSnapshot.State.current
     var foldedActivityOwners: Set<UUID> = []
@@ -125,6 +126,7 @@ struct FieldSession: Identifiable, Hashable {
         home = HomeChoice()
         planningChoice = nil
         plannedSessionID = nil
+        homeLessonID = nil
         activityLessonID = nil
         activityFilter = .current
         foldedActivityOwners.removeAll()

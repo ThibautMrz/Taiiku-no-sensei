@@ -104,6 +104,20 @@ struct HomeSnapshot: Equatable, Sendable {
         }
     }
 
+    /// First scheduled start left in this week, in local civil time.
+    /// No guessed start for lessons that still need a time.
+    func nextLesson(at now: Date, calendar: Calendar) -> UUID? {
+        let start = calendar.startOfDay(for: now)
+        let minutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        for day in days where day.id >= start {
+            for session in day.sessions where !session.isCancelled {
+                guard let time = session.time else { continue }
+                if day.id > start || time.start >= minutes { return session.id }
+            }
+        }
+        return nil
+    }
+
     /// The day picked in the week, or today.
     func day(picked: Date?) -> Day? {
         days.first { $0.id == picked } ?? days.first { $0.isToday }

@@ -43,9 +43,12 @@ struct HomeView: View {
                 BackupReminderLine(today: today, hasData: home.hasData, isCard: true) { open(.backup) }
                 if home.hasOwner {
                     if home.days.contains(where: { !$0.sessions.isEmpty }) {
-                        HomeSchedule(
-                            days: home.days, breaks: schoolBreaks, palette: palette,
-                            selection: selection, today: today, open: open)
+                        TimelineView(.everyMinute) { _ in
+                            HomeSchedule(
+                                days: home.days, breaks: schoolBreaks, palette: palette,
+                                next: home.nextLesson(at: AppClock.now, calendar: .current),
+                                selection: selection)
+                        }
                     }
                     tiles
                     week(home)
@@ -60,6 +63,9 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .pageBackdrop()
+        .navigationDestination(item: homeDestination) { id in
+            SessionPlanView(sessionID: id, selection: selection, today: today, open: open)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Personnaliser l’accueil", systemImage: "paintpalette") { showsAppearance = true }
@@ -69,6 +75,15 @@ struct HomeView: View {
         .sheet(isPresented: $showsAppearance) {
             HomeAppearance(owners: activeOwners(classes: classes, groups: groups))
         }
+    }
+
+    // Ignore a late pop from the discarded stack after opening the board.
+    private var homeDestination: Binding<UUID?> {
+        Binding(
+            get: { selection.homeLessonID },
+            set: { id in
+                if selection.section == .home { selection.homeLessonID = id }
+            })
     }
 
     // MARK: Tiles

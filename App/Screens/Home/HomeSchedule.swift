@@ -8,9 +8,8 @@ struct HomeSchedule: View {
     let days: [HomeSnapshot.Day]
     let breaks: [SchoolBreak]
     let palette: HomePalette
+    let next: UUID?
     let selection: AppSelection
-    let today: Date
-    let open: (RosterSheet) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var column: CGFloat = 102
@@ -99,7 +98,8 @@ struct HomeSchedule: View {
     }
 
     private var agenda: some View {
-        ForEach(days) { day in
+        let pivot = days.firstIndex { $0.isToday } ?? days.startIndex
+        return ForEach(Array(days[pivot...]) + Array(days[..<pivot])) { day in
             if !day.sessions.isEmpty || pause(day) != nil {
                 Text(day.title).font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
                 if let name = pause(day) { Text(name).font(.subheadline) }
@@ -111,10 +111,17 @@ struct HomeSchedule: View {
     }
 
     private func lesson(_ session: HomeSnapshot.Session, day: HomeSnapshot.Day, compact: Bool) -> some View {
-        NavigationLink {
-            SessionPlanView(sessionID: session.id, selection: selection, today: today, open: open)
+        let upcoming = session.id == next
+        return Button {
+            selection.homeLessonID = session.id
         } label: {
             VStack(alignment: compact ? .leading : .center, spacing: 3) {
+                if upcoming {
+                    Text("Prochain cours").font(.caption.bold())
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .foregroundStyle(Color.primary)
+                        .background(Color(uiColor: .systemBackground), in: Capsule())
+                }
                 if compact {
                     Text(session.time.map { lessonTimeText($0) } ?? "Horaire à fixer")
                         .font(.subheadline.weight(.semibold))
@@ -130,11 +137,14 @@ struct HomeSchedule: View {
             .padding(compact ? 12 : 6)
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity, alignment: compact ? .leading : .center)
             .background(palette.shade(session.colorSlot), in: RoundedRectangle(cornerRadius: 9))
+            .overlay {
+                if upcoming { RoundedRectangle(cornerRadius: 9).strokeBorder(palette.accent.text.color, lineWidth: 2) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(HomePress())
         .accessibilityLabel([
-            day.title, session.time.map { lessonTimeText($0) } ?? "Horaire à fixer",
+            upcoming ? "Prochain cours" : nil, day.title, session.time.map { lessonTimeText($0) } ?? "Horaire à fixer",
             session.ownerName, session.place, session.venue, session.isCancelled ? "annulée" : nil,
             pause(day),
         ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))

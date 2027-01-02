@@ -14,6 +14,24 @@ final class HomeGridTests: UITestCase {
         tap(lesson)
         XCTAssertTrue(app.staticTexts["plan-day"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["planning-period"].exists)
+        let day = app.staticTexts["plan-day"].label
+        let board = app.buttons["open-board"]
+        scroll(to: board, in: app)
+        tap(board)
+        XCTAssertTrue(board.waitForNonExistence(timeout: 10))
+        if isPad {
+            let item = element("section-home", in: app)
+            if !item.exists || !item.isHittable { openSidebar(app) }
+            tap(item)
+        } else {
+            tap(app.tabBars.buttons["Accueil"])
+        }
+        XCTAssertTrue(app.staticTexts["plan-day"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["plan-day"].label, day)
+        XCTAssertTrue(app.staticTexts["plan-time"].label.contains("14 h – 15 h 50"))
+        let back = app.navigationBars.buttons["Accueil"]
+        tap(back.exists ? back : app.navigationBars.buttons.firstMatch)
+        XCTAssertTrue(lesson.waitForExistence(timeout: 10))
     }
 
     func testPaletteAndLogoPickerEntry() {

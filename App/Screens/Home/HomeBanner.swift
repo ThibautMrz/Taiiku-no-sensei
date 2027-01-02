@@ -3,6 +3,7 @@ import SwiftUI
 /// The title of the home screen on the photo of an activity.
 struct HomeBanner: View {
     let activity: String
+    @AppStorage("home.logo") private var logo = ""
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -10,7 +11,7 @@ struct HomeBanner: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            HomeLogo()
+            if !logo.isEmpty { HomeLogo() }
             heading
         }
         .bannerText()
