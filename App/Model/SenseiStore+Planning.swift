@@ -81,15 +81,17 @@ extension SenseiStore {
     }
 
     /// The next lessons of a class or a group from `start`, outside of the holidays.
-    /// Those of its slots are refused when two of these meet. Without any slot that
-    /// comes, there is one each week on the weekday of `start`, its hours still to be given.
+    /// Those of its slots are refused when two of these meet, or when one is too late for
+    /// a new lesson. Only without any slot, there is one each week on the weekday of
+    /// `start`, its hours still to be given. There can be fewer lessons than asked: see
+    /// `lessons(from:count:following:for:)`.
     func plan(
         from start: SchoolDay, count: Int, following schedule: LessonSchedule = .slots, for owner: SequenceOwner
     ) throws -> SequencePlan {
         let breaks = try context.fetch(FetchDescriptor<SchoolBreak>())
         let slots: [WeeklySlot] =
             switch schedule {
-            case .slots: owner.timeSlots.compactMap(\.slot?.forNewLessons)
+            case .slots: try owner.timeSlots.compactMap(\.slot).map { try newLessons(of: $0) }
             case .weekly(let slot): [slot]
             }
         for (index, slot) in slots.enumerated() { try refuseConflict(of: slot, with: slots.dropFirst(index + 1)) }
@@ -98,9 +100,9 @@ extension SenseiStore {
                 SequencePlan.Skipped(day: day, name: breaks.first { $0.days?.contains(day) == true }?.name ?? "")
             }
         }
-        let planned = lessonPlan(
-            from: start, count: count, slots: slots, letters: try weekLetters(), breaks: breaks.compactMap(\.days))
-        if planned.lessons.count == count || schedule != .slots {
+        if !slots.isEmpty {
+            let planned = lessonPlan(
+                from: start, count: count, slots: slots, letters: try weekLetters(), breaks: breaks.compactMap(\.days))
             return SequencePlan(
                 lessons: planned.lessons.map { Lesson(day: $0.day, time: $0.time, place: $0.place.trimmed) },
                 skipped: named(planned.skipped))
@@ -112,6 +114,28 @@ extension SenseiStore {
             if breaks.contains(where: { $0.days?.contains(day) == true }) { skipped.append(day) } else { days.append(day) }
         }
         return SequencePlan(lessons: days.map { Lesson(day: $0) }, skipped: named(skipped))
+    }
+
+    /// Those of the plan, to create them: all of them, or none.
+    func lessons(
+        from start: SchoolDay, count: Int, following schedule: LessonSchedule, for owner: SequenceOwner
+    ) throws -> [Lesson] {
+        guard count > 0 else { throw StoreError.noSessions }
+        let lessons = try plan(from: start, count: count, following: schedule, for: owner).lessons
+        guard lessons.count == count else { throw StoreError.tooFewLessons(found: lessons.count, asked: count) }
+        return lessons
+    }
+
+    private func newLessons(of slot: WeeklySlot) throws -> WeeklySlot {
+        guard let new = slot.forNewLessons else {
+            throw StoreError.lateSlot(weekday: slot.weekday, start: slot.time.start)
+        }
+        return new
+    }
+
+    /// As long as the next lessons. One that is too late for them keeps its own hours.
+    private func hours(of slots: [TimeSlot]) -> [WeeklySlot] {
+        slots.compactMap(\.slot).map { $0.forNewLessons ?? $0 }
     }
 
     /// The hours and the place that most sessions of the sequence have, those of the
@@ -188,8 +212,8 @@ extension SenseiStore {
     /// Refuses one that can come at the same moment as another one of `owner`.
     @discardableResult
     func addSlot(_ values: WeeklySlot, to owner: SequenceOwner) throws -> TimeSlot {
-        let values = values.forNewLessons
-        try refuseConflict(of: values, with: owner.timeSlots.compactMap(\.slot?.forNewLessons))
+        let values = try newLessons(of: values)
+        try refuseConflict(of: values, with: hours(of: owner.timeSlots))
         let slot = TimeSlot(values)
         slot.place = values.place.trimmed
         context.insert(slot)
@@ -206,9 +230,9 @@ extension SenseiStore {
 
     /// The sessions that exist stay as they are. Refuses the same as `addSlot`.
     func update(_ slot: TimeSlot, to values: WeeklySlot) throws {
-        let values = values.forNewLessons
+        let values = try newLessons(of: values)
         let all = slot.schoolClass?.timeSlots ?? slot.group?.timeSlots ?? []
-        try refuseConflict(of: values, with: all.filter { $0.id != slot.id }.compactMap(\.slot?.forNewLessons))
+        try refuseConflict(of: values, with: hours(of: all.filter { $0.id != slot.id }))
         let old = slot.slot
         slot.write(values)
         slot.place = values.place.trimmed
@@ -331,7 +355,7 @@ extension SenseiStore {
         following schedule: LessonSchedule = .slots
     ) throws -> TeachingSequence {
         let models = (source.sessions ?? []).filter { !$0.isCancelled }.inOrder()
-        let lessons = try plan(from: start, count: models.count, following: schedule, for: owner).lessons
+        let lessons = try lessons(from: start, count: models.count, following: schedule, for: owner)
         guard let firstDay = lessons.first?.day else { throw StoreError.noSessions }
         try refuseOverlap(of: lessons.map(\.day), with: owner.sequences)
         let sequence = TeachingSequence(

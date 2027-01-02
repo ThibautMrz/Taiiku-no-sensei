@@ -98,7 +98,7 @@ struct TimetableView: View {
 
     private func slotRow(_ slot: TimeSlot, _ owner: SequenceOwner) -> some View {
         line(
-            (slot.slot?.forNewLessons).map(slotText) ?? "Horaire à préciser", detail: slot.place, deletion: "Supprimer le créneau",
+            slot.slot.map { slotText($0.forNewLessons ?? $0) } ?? "Horaire à préciser", detail: slot.place, deletion: "Supprimer le créneau",
             open: { edited = .slot(slot, owner) },
             delete: { try SenseiStore(context: context).delete(slot) })
     }

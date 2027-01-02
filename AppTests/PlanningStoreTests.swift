@@ -213,13 +213,70 @@ struct PlanningStoreTests {
         #expect(try store.sessions(during: days).isEmpty)
     }
 
-    /// A week B never comes while no week A is given.
-    @Test func withoutASlotThatComesThereIsOneSessionEachWeek() throws {
-        try store.addSlot(WeeklySlot(weekday: 4, cycle: .b, time: morning), to: .schoolClass(other))
+    @Test func withoutAnySlotThereIsOneSessionEachWeek() throws {
         try store.addBreak(named: "Pont", days: try day(9, 14)...day(9, 14))
         let lessons = try store.plan(from: day(9, 7), count: 3, for: .schoolClass(other)).lessons
         #expect(lessons == [Lesson(day: try day(9, 7)), Lesson(day: try day(9, 21)), Lesson(day: try day(9, 28))])
         #expect(try store.plan(from: day(9, 7), count: 0, for: .schoolClass(other)).lessons.isEmpty)
+    }
+
+    private func sequenceCount() throws -> Int { try context.fetchCount(FetchDescriptor<TeachingSequence>()) }
+
+    /// A week A never comes while none is given: no lesson on another day instead.
+    @Test func aSlotThatNeverComesCreatesNothing() throws {
+        let owner = SequenceOwner.schoolClass(other)
+        try store.addSlot(WeeklySlot(weekday: 4, cycle: .a, time: morning), to: owner)
+        #expect(try store.plan(from: day(9, 7), count: 2, for: owner).lessons.isEmpty)
+        #expect(throws: StoreError.tooFewLessons(found: 0, asked: 2)) {
+            try store.copy(badminton, to: owner, from: day(9, 7))
+        }
+        #expect(throws: StoreError.tooFewLessons(found: 0, asked: 6)) {
+            try store.createSequence(
+                title: "", activity: "Danse", objective: "", start: database.day(9, 7), sessionCount: 6, owner: owner)
+        }
+        #expect(try sequenceCount() == 1 && !context.hasChanges)
+
+        try store.startWeeksA(on: try day(9, 7))
+        let copy = try store.copy(badminton, to: owner, from: day(9, 7))
+        #expect((copy.sessions ?? []).inOrder().map(\.day) == [try day(9, 10), try day(9, 24)])
+    }
+
+    /// Two weeks are left before a closure of more than two years.
+    @Test func aCopyIsNeverShortened() throws {
+        try store.addSession(on: database.day(9, 21), to: badminton)
+        let end = store.day(try database.day(12, 31, year: 2028))
+        try store.addBreak(named: "Travaux", days: try day(10, 19)...end)
+        let weekly = LessonSchedule.weekly(WeeklySlot(weekday: 1, time: morning))
+        for schedule in [weekly, .slots] {
+            #expect(throws: StoreError.tooFewLessons(found: 2, asked: 3)) {
+                try store.copy(badminton, to: .schoolClass(other), from: day(10, 5), following: schedule)
+            }
+        }
+        #expect(try sequenceCount() == 1 && !context.hasChanges)
+        let text = refusalText(.tooFewLessons(found: 2, asked: 3), owner: nil)
+        #expect(text.hasPrefix("Seulement 2 dates trouvées sur 3"))
+    }
+
+    /// Both are older than the rule of 110 minutes. They stay as they are.
+    @Test func anOldSlotTooLateGivesNoNewLesson() throws {
+        let owner = SequenceOwner.schoolClass(other)
+        let slot = TimeSlot(WeeklySlot(weekday: 1, time: try #require(LessonTime(start: 1330, duration: 55))))
+        context.insert(slot)
+        slot.schoolClass = other
+        #expect(try store.plan(from: day(9, 7), count: 1, for: owner).lessons.first?.time?.end == 1440)
+
+        slot.startMinute = 1350
+        try context.save()
+        #expect(throws: StoreError.lateSlot(weekday: 1, start: 1350)) {
+            try store.copy(badminton, to: owner, from: day(9, 7))
+        }
+        #expect(slot.durationMinutes == 55)
+        #expect(try sequenceCount() == 1 && !context.hasChanges)
+        #expect(refusalText(.lateSlot(weekday: 1, start: 1350), owner: nil).contains("lundi à 22 h 30"))
+        // Another slot can still be added, and this one corrected.
+        try store.addSlot(WeeklySlot(weekday: 2, time: morning), to: owner)
+        try store.update(slot, to: WeeklySlot(weekday: 1, time: morning))
+        #expect(slot.durationMinutes == 110)
     }
 
     @Test func theSlotsOfOneClassNeverMeet() throws {
