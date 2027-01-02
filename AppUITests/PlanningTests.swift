@@ -95,7 +95,12 @@ final class PlanningTests: UITestCase {
         if tab.waitForExistence(timeout: 5) { tab.tap() } else { tap(element("section-activities", in: app)) }
         tap(app.buttons["add-sequence"])
         tap(app.buttons["2de 4"])
-        XCTAssertTrue(app.switches["follow-slots"].waitForExistence(timeout: 10))
+        // The keyboard would hide the rest of the form on a phone.
+        let activity = app.textFields["sequence-activity-field"]
+        tap(activity)
+        activity.typeText("Danse")
+        closeKeyboardTip(app)
+        activity.typeText("\n")
         scroll(to: app.switches["follow-slots"], in: app)
         flipSwitch(app.switches["follow-slots"])
         XCTAssertTrue(element("lesson-end", in: app).waitForExistence(timeout: 10))
