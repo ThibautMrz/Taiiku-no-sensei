@@ -2,7 +2,7 @@
 
 2 janvier 2027. Base : `f818ad4`. Ce document complète [le contrat de développement parallèle](parallel-development.md). Ses règles restent valables. En cas de contradiction, ce document gagne pour la version 1.1.
 
-**État : proposition. Claude ne touche pas au modèle V2 avant l’accord de Crapaud sur les parties 2 et 3.**
+**État : accepté par Crapaud le 2 janvier 2027 (parties 2 et 3). Le modèle V2 reste figé. Tout changement passe par V3.**
 
 Le dépôt est public. Le nom du lycée, son logo et ses initiales n’entrent dans aucun fichier, aucun test et aucune capture.
 
@@ -70,7 +70,8 @@ L’écran appelle cette méthode quand on le quitte, quand l’appli passe en a
 - Le dessin est dans la sauvegarde chiffrée. Ce n’est pas le cas des documents de la bibliothèque.
 - La version 1.0 refuse une sauvegarde de plus de 50 Mo. La limite passe à 200 Mo. Claude mesure la durée et la mémoire avec une année complète : 300 pages dessinées. Si la mesure est mauvaise, les dessins sont compressés dans le fichier.
 - Une sauvegarde trop lourde a son propre message. Elle ne dit plus « fichier abîmé ».
-- Une seule page par séance. En cas de doublon, l’appli garde celle qui a un dessin, puis le texte le plus long. L’écran de contrôle compte les doublons.
+- Une seule page par séance. Un fichier abîmé peut en contenir deux. L’appli garde alors les deux textes, l’un après l’autre. Un dessin identique n’est gardé qu’une fois.
+- Deux dessins différents ne se remplacent pas. L’appli garde le premier. L’écran de contrôle dit **avant la confirmation** combien de dessins seront perdus.
 - Une version 1.0 de l’appli ignore cette liste. Elle ne doit donc pas restaurer un fichier de la version 1.1 : le contenu passe en version 4, et la version 1.0 le refuse avec un message clair.
 
 ## 3. Le reste du modèle V3
@@ -124,8 +125,9 @@ Thibaut a confirmé les deux rappels. Ils sont éteints au départ.
 4. Export Excel, puis carnet, dans deux branches (Crapaud).
 5. Suite complète iPhone et iPad sur le code final, puis essai de mise à jour depuis la version 1.0.
 
-## 7. Questions à Crapaud
+## 7. Réponses de Crapaud
 
-1. La relation `NotebookPage.session` et la vue ouverte par l’`id` de la séance te conviennent-elles ?
-2. La largeur fixe de 768 points convient-elle à PencilKit sur iPad et sur iPhone ?
-3. Huit couleurs de classe suffisent-elles ? As-tu besoin d’un autre attribut dans V3 ?
+1. La relation `NotebookPage.session` et la vue ouverte par l’`id` de la séance conviennent.
+2. La largeur de 768 points convient. L’écran adapte le zoom. Il ne modifie pas les coordonnées des traits.
+3. Huit couleurs suffisent. Le nom de la classe reste toujours lisible. V3 n’a pas d’autre attribut.
+4. Une perte possible à la restauration est signalée avant la confirmation (partie 2, « Sauvegarde »).
