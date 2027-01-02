@@ -167,6 +167,22 @@ final class PlanningTests: UITestCase {
         XCTAssertTrue(element("no-sequence", in: app).waitForExistence(timeout: 10))
     }
 
+    func testTheReminders() {
+        let app = launch("-demo-planning", atHome: true)
+        let tab = app.tabBars.buttons["Plus"]
+        if tab.waitForExistence(timeout: 5) { tab.tap() } else { tap(element("section-more", in: app)) }
+        tap(app.buttons["more-reminders"])
+        let preparation = app.switches["reminder-preparation"]
+        XCTAssertTrue(preparation.waitForExistence(timeout: 10))
+        XCTAssertEqual(preparation.value as? String, "0")
+        flipSwitch(preparation)
+        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: preparation)
+        waitForExpectations(timeout: 10)
+        capture("rappels")
+        tap(app.buttons["close-reminders"])
+        XCTAssertTrue(app.buttons["more-reminders"].label.contains("Préparation incomplète"))
+    }
+
     func testWithVeryLargeText() {
         let app = launch(
             "-demo-planning", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",

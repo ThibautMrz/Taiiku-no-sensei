@@ -183,6 +183,13 @@ struct SessionPlanView: View {
             }
         }
         Section {
+            if !session.isCancelled, session.day >= SchoolDay(today, calendar: .current),
+                let missing = preparationGapText(session.preparationGaps)
+            {
+                Label(missing, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.forgottenKit.text.color)
+                    .accessibilityIdentifier("plan-missing")
+            }
             text(session.objective, orElse: "Aucun objectif noté.").accessibilityIdentifier("plan-objective")
         } header: {
             title("Objectif")
