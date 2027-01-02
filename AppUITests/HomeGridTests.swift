@@ -26,6 +26,9 @@ final class HomeGridTests: UITestCase {
         } else {
             tap(app.tabBars.buttons["Accueil"])
         }
+        // iPhone keeps the list at “Ouvrir le suivi”. Its header can be
+        // unloaded, even though the same preparation has reopened.
+        for _ in 0..<4 where !app.staticTexts["plan-day"].exists { app.swipeDown() }
         XCTAssertTrue(app.staticTexts["plan-day"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["plan-day"].label, day)
         XCTAssertTrue(app.staticTexts["plan-time"].label.contains("14 h – 15 h 50"))

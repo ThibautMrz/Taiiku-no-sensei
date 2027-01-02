@@ -88,7 +88,13 @@ private struct NotebookFields: View {
                 .focused($editing)
                 .frame(minHeight: 128)
                 .padding(6)
-                .background(.background, in: RoundedRectangle(cornerRadius: 12))
+                .scrollContentBackground(.hidden)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Color(uiColor: .separator), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
                 .accessibilityLabel("Notes de la séance")
                 .accessibilityIdentifier("notebook-text")
             if let error = draft.failure {
@@ -99,6 +105,8 @@ private struct NotebookFields: View {
             } else if !draft.text.isEmpty || draft.hasInk {
                 Label("Enregistré", systemImage: "checkmark.circle")
                     .accessibilityIdentifier("notebook-saved")
+            } else {
+                Text("Page vide").accessibilityIdentifier("notebook-empty")
             }
             Text("Schéma").font(.headline)
             controls
@@ -106,9 +114,16 @@ private struct NotebookFields: View {
                 .aspectRatio(4.0 / 3.0, contentMode: .fit)
                 .frame(maxWidth: CGFloat(notebookPageWidth))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-            Text("Dessine avec l’Apple Pencil ou le doigt. Pour supprimer la page, efface le texte et tous les traits.")
+            Text(drawingHelp + " Pour supprimer la page, efface le texte et tous les traits.")
                 .font(.footnote)
         }
+    }
+
+    private var drawingHelp: String {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return "Dessine au doigt." }
+        return drawWithFinger
+            ? "Dessine avec l’Apple Pencil ou le doigt."
+            : "Dessine avec l’Apple Pencil. Pour utiliser le doigt, active « Dessiner au doigt »."
     }
 
     private var controls: some View {
@@ -136,10 +151,12 @@ private struct NotebookFields: View {
                     Label("Annuler le trait", systemImage: "arrow.uturn.backward")
                         .frame(minWidth: 44, minHeight: 44)
                 }
+                .accessibilityIdentifier("notebook-undo")
                 Button { draft.canvas.undoManager?.redo() } label: {
                     Label("Rétablir le trait", systemImage: "arrow.uturn.forward")
                         .frame(minWidth: 44, minHeight: 44)
                 }
+                .accessibilityIdentifier("notebook-redo")
                 if editing {
                     Button { editing = false } label: {
                         Label("Fermer le clavier", systemImage: "keyboard.chevron.compact.down")

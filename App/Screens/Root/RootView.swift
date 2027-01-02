@@ -13,7 +13,7 @@ struct RootView: View {
     @State private var columns: NavigationSplitViewVisibility
     /// Of a wide window, once it is known.
     @State private var windowSize = CGSize.zero
-    @State private var notebook: NotebookRoute?
+    @State private var showsNotebook = false
     @State private var sheet: RosterSheet?
     /// What a second tap on "Absent" gives back. Kept above the boards: they are
     /// made again each time another class, sequence or section is shown.
@@ -43,22 +43,7 @@ struct RootView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             FieldBar { selection.fieldSession = FieldSession(id: $0) }.id(restoreCount)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let id = notebookSession {
-                Button { notebook = .page(id) } label: {
-                    Label("Carnet de la séance", systemImage: "pencil.and.list.clipboard")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .background(.bar)
-                .accessibilityIdentifier("session-notebook")
-            }
-        }
-        .fullScreenCover(item: $notebook) { route in
-            switch route {
-            case .index: NotebookIndexView()
-            case .page(let id): NotebookPageView(sessionID: id)
-            }
-        }
+        .fullScreenCover(isPresented: $showsNotebook) { NotebookIndexView() }
         .sheet(item: $sheet) { sheetContent($0) }
         .followsReminders(selection: selection, today: today)
         .fullScreenCover(item: $selection.fieldSession) { field in
@@ -72,15 +57,6 @@ struct RootView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in
             today = AppClock.now
-        }
-    }
-
-    // The destination is owned by the originating tab, not by the board.
-    private var notebookSession: UUID? {
-        switch selection.section {
-        case .planning: selection.plannedSessionID
-        case .activities: selection.activityLessonID
-        default: nil
         }
     }
 
@@ -104,7 +80,7 @@ struct RootView: View {
     private var wide: some View {
         NavigationSplitView(columnVisibility: $columns) {
             SidebarView(
-                selection: selection, today: today, showNotebook: { notebook = .index },
+                selection: selection, today: today, showNotebook: { showsNotebook = true },
                 onChoose: { closeCoveringSidebar() }
             )
                 .id(restoreCount)
@@ -198,7 +174,7 @@ struct RootView: View {
                 .toolbar {
                     if sizeClass != .regular {
                         ToolbarItem(placement: .primaryAction) {
-                            Button("Carnet") { notebook = .index }
+                            Button("Carnet") { showsNotebook = true }
                                 .accessibilityIdentifier("section-notebook")
                         }
                     }

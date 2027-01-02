@@ -5,15 +5,27 @@ import UniformTypeIdentifiers
 import UIKit
 
 private enum AssessmentExportFormat: String, CaseIterable {
+    case excel = "Excel (.xlsx)"
     case csv = "CSV"
     case pdf = "PDF"
 
-    var contentType: UTType { self == .csv ? .commaSeparatedText : .pdf }
+    var contentType: UTType {
+        switch self {
+        case .excel: .senseiWorkbook
+        case .csv: .commaSeparatedText
+        case .pdf: .pdf
+        }
+    }
 }
 
-private struct AssessmentExportDocument: FileDocument {
-    static let readableContentTypes: [UTType] = [.commaSeparatedText, .pdf]
-    static let writableContentTypes: [UTType] = [.commaSeparatedText, .pdf]
+extension UTType {
+    static let senseiWorkbook = UTType(filenameExtension: "xlsx")
+        ?? UTType(importedAs: "org.openxmlformats.spreadsheetml.sheet", conformingTo: .spreadsheet)
+}
+
+struct AssessmentExportDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.commaSeparatedText, .pdf, .senseiWorkbook]
+    static let writableContentTypes: [UTType] = [.commaSeparatedText, .pdf, .senseiWorkbook]
     let data: Data
 
     init(data: Data) { self.data = data }
@@ -35,6 +47,7 @@ private struct AssessmentExportRow: Identifiable {
     let computedGrade: Double?
     let correctionGrade: Double?
     let details: [String]
+    let absences: Int
 
     var computed: String { assessmentGradeText(computedGrade, missing: "Note incomplète") }
     var correction: String { assessmentGradeText(correctionGrade, missing: "—") }
@@ -47,7 +60,7 @@ struct AssessmentExportView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var selection = Set<UUID>()
-    @State private var format = AssessmentExportFormat.csv
+    @State private var format = AssessmentExportFormat.excel
     @State private var preview = false
     @State private var document: AssessmentExportDocument?
     @State private var exporting = false
@@ -66,10 +79,16 @@ struct AssessmentExportView: View {
                     + "\(component.earned?.formatted() ?? "—")/\(component.maximum?.formatted() ?? "—") points"
                     + (component.included ? "" : " · Facultatif, exclu")
             }
+            let missed = Set((student.attendances ?? []).compactMap { attendance -> UUID? in
+                guard !attendance.isGone, attendance.mark.status == .absent,
+                      let session = attendance.session, !session.isGone, !session.isCancelled,
+                      session.isValidated, session.sequence?.id == sequence.id else { return nil }
+                return session.id
+            })
             return AssessmentExportRow(
                 id: student.id, student: student.fullName,
                 computedGrade: proposal.value,
-                correctionGrade: store.correction(for: student, in: sequence)?.value, details: details)
+                correctionGrade: store.correction(for: student, in: sequence)?.value, details: details, absences: missed.count)
         }
     }
 
@@ -80,23 +99,27 @@ struct AssessmentExportView: View {
             NavigationStack {
                 List {
                     if preview {
+                        let rows = selectedRows
                         Section {
-                            Text("\(selectedRows.count) élève(s) · \(format.rawValue)")
+                            Text("\(rows.count) élève(s) · \(format.rawValue)")
                             Text("Le fichier contient des noms et des résultats. Choisis un emplacement autorisé. Aucun envoi automatique.")
                                 .foregroundStyle(.secondary)
                         }
-                        ForEach(selectedRows) { row in
+                        Section {
+                            Button("Confirmer et enregistrer \(format.rawValue)", action: createFile)
+                                .disabled(rows.isEmpty)
+                                .frame(minHeight: 44)
+                                .accessibilityIdentifier("assessment-confirm-export")
+                            if exported { Label("Fichier enregistré", systemImage: "checkmark.circle") }
+                        }
+                        ForEach(rows) { row in
                             Section(row.student) {
                                 Text("Calculée : \(row.computedOutOf20) · Correction : \(row.correctionOutOf20)")
+                                if format == .excel { Text("Absences (appels validés) : \(row.absences)") }
                                 ForEach(Array(row.details.enumerated()), id: \.offset) { _, detail in Text(detail) }
                             }
                         }
-                        Section {
-                            Button("Confirmer et enregistrer \(format.rawValue)", action: createFile)
-                                .disabled(selectedRows.isEmpty)
-                                .frame(minHeight: 44)
-                            if exported { Label("Fichier enregistré", systemImage: "checkmark.circle") }
-                        }
+
                     } else {
                         Section("Format") {
                             Picker("Format", selection: $format) {
@@ -104,6 +127,9 @@ struct AssessmentExportView: View {
                             }
                         }
                         Section {
+                            Button("Aperçu de la sélection") { preview = true }
+                                .disabled(selection.isEmpty)
+                                .frame(minHeight: 44)
                             Button("Tout sélectionner") { selection = Set(store.assessmentRows(for: sequence).map(\.id)) }
                                 .frame(minHeight: 44)
                             Button("Tout désélectionner") { selection.removeAll() }.frame(minHeight: 44)
@@ -120,11 +146,7 @@ struct AssessmentExportView: View {
                         } header: {
                             Text("Élèves à inclure")
                         }
-                        Section {
-                            Button("Aperçu de la sélection") { preview = true }
-                                .disabled(selection.isEmpty)
-                                .frame(minHeight: 44)
-                        }
+
                     }
                 }
                 .navigationTitle(preview ? "Aperçu de l'export" : "Exporter les notes")
@@ -154,7 +176,22 @@ struct AssessmentExportView: View {
         let rows = selectedRows
         guard !sequence.isGone, !rows.isEmpty else { return }
         let title = sequence.title.isEmpty ? sequence.activity : sequence.title
-        let data = format == .csv ? csv(title: title, rows: rows) : pdf(title: title, rows: rows)
+        exported = false
+        let data: Data
+        switch format {
+        case .csv: data = csv(title: title, rows: rows)
+        case .pdf: data = pdf(title: title, rows: rows)
+        case .excel:
+            do {
+                data = try ExcelExport.results(sequence: title, records: rows.map {
+                    .init(student: $0.student, calculated: $0.computedGrade, correction: $0.correctionGrade,
+                          absences: $0.absences, details: $0.details.joined(separator: "\n"))
+                })
+            } catch {
+                failure = "Impossible de créer le classeur. Vérifie les notes et la taille des textes."
+                return
+            }
+        }
         document = AssessmentExportDocument(data: data)
         exporting = true
     }
