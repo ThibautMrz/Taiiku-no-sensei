@@ -53,8 +53,7 @@ private struct ClassExcelPreview: View {
             (student.grades ?? []).filter { !$0.isGone && !$0.isCorrection }
                 .sorted { $0.day < $1.day }
                 .map { grade in
-                    let day = grade.day.start(in: .current).formatted(date: .numeric, time: .omitted)
-                    return ExcelExport.SimpleGrade(student: student.fullName, day: day,
+                    return ExcelExport.SimpleGrade(student: student.fullName, day: grade.day,
                                                     title: grade.title, value: grade.value)
                 }
         }
@@ -86,7 +85,7 @@ private struct ClassExcelPreview: View {
                     ForEach(Array(records.enumerated()), id: \.offset) { _, grade in
                         VStack(alignment: .leading) {
                             Text(grade.student).font(.headline)
-                            Text("\(grade.day) · \(grade.title) · \(grade.value.formatted()) / 20")
+                            Text("\(grade.day.start(in: .current).formatted(date: .numeric, time: .omitted)) · \(grade.title) · \(grade.value.formatted()) / 20")
                         }
                     }
                 }

@@ -30,11 +30,11 @@ public enum ExcelExport {
 
     public struct SimpleGrade: Sendable {
         public let student: String
-        public let day: String
+        public let day: SchoolDay
         public let title: String
         public let value: Double
 
-        public init(student: String, day: String, title: String, value: Double) {
+        public init(student: String, day: SchoolDay, title: String, value: Double) {
             self.student = student
             self.day = day
             self.title = title
@@ -45,7 +45,7 @@ public enum ExcelExport {
     public static func grades(className: String, records: [SimpleGrade]) throws -> Data {
         try workbook(title: "Notes simples", headings: ["Classe", "Élève", "Date", "Évaluation", "Note (/20)"],
                      widths: [24, 40, 22, 38, 18], rows: records.map { record in
-            [.text(className), .text(record.student), .text(record.day), .text(record.title), .number(record.value)]
+            [.text(className), .text(record.student), .day(record.day), .text(record.title), .number(record.value)]
         })
     }
 
@@ -62,9 +62,18 @@ public enum ExcelExport {
     private enum Cell {
         case number(Double)
         case text(String)
+        case day(SchoolDay)
 
-        func xml(at address: String) throws -> String {
+        func xml(at address: String, heading: Bool) throws -> String {
             switch self {
+            case .day(let day):
+                // Excel's 1900 system counts a fictitious 29 February. SchoolDay
+                // computes the interval in UTC, independent of DST or locale.
+                guard let base = SchoolDay(number: 19000101), day >= base else {
+                    return try Cell.text(day == .unknown ? "—" : day.text).xml(at: address, heading: false)
+                }
+                let serial = base.days(to: day) + (day.number >= 19000301 ? 2 : 1)
+                return "<c r=\"\(address)\" t=\"n\" s=\"3\"><v>\(serial)</v></c>"
             case .number(let value):
                 guard value.isFinite else { throw Failure.invalidNumber }
                 return "<c r=\"\(address)\" t=\"n\"><v>\(value)</v></c>"
@@ -81,7 +90,8 @@ public enum ExcelExport {
                     .replacingOccurrences(of: "<", with: "&lt;")
                     .replacingOccurrences(of: ">", with: "&gt;")
                     .replacingOccurrences(of: "\r", with: "&#13;")
-                return "<c r=\"\(address)\" t=\"inlineStr\"><is><t xml:space=\"preserve\">\(safe)</t></is></c>"
+                let style = heading ? " s=\"1\"" : (value.contains("\n") ? " s=\"2\"" : "")
+                return "<c r=\"\(address)\" t=\"inlineStr\"\(style)><is><t xml:space=\"preserve\">\(safe)</t></is></c>"
             }
         }
     }
@@ -108,7 +118,7 @@ public enum ExcelExport {
         for (index, row) in ([headings.map(Cell.text)] + rows).enumerated() {
             var line = "<row r=\"\(index+1)\">"
             for (i, cell) in row.enumerated() {
-                line += try cell.xml(at: "\(columns[i])\(index+1)")
+                line += try cell.xml(at: "\(columns[i])\(index+1)", heading: index == 0)
             }
             byteCount += line.utf8.count + 6
             guard byteCount <= 16_000_000 else { throw Failure.tooLarge }
@@ -122,6 +132,7 @@ public enum ExcelExport {
             <Default Extension="xml" ContentType="application/xml"/>
             <Override PartName="/xl/workbook.xml" ContentType="\(type).sheet.main+xml"/>
             <Override PartName="/xl/worksheets/sheet1.xml" ContentType="\(type).worksheet+xml"/>
+            <Override PartName="/xl/styles.xml" ContentType="\(type).styles+xml"/>
             </Types>
             """),
             ("_rels/.rels", """
@@ -138,14 +149,39 @@ public enum ExcelExport {
             ("xl/_rels/workbook.xml.rels", """
             <Relationships xmlns="\(package)/relationships">
             <Relationship Id="rId1" Type="\(relations)/worksheet" Target="worksheets/sheet1.xml"/>
+            <Relationship Id="rId2" Type="\(relations)/styles" Target="styles.xml"/>
             </Relationships>
+            """),
+            ("xl/styles.xml", """
+            <styleSheet xmlns="\(main)">
+            <numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>
+            <fonts count="2">
+            <font><sz val="11"/><name val="Calibri"/></font>
+            <font><b/><sz val="11"/><name val="Calibri"/></font>
+            </fonts>
+            <fills count="2">
+            <fill><patternFill patternType="none"/></fill>
+            <fill><patternFill patternType="gray125"/></fill>
+            </fills>
+            <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+            <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+            <cellXfs count="4">
+            <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+            <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+            <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">
+            <alignment wrapText="1" vertical="top"/>
+            </xf>
+            <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+            </cellXfs>
+            <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+            </styleSheet>
             """),
             ("xl/worksheets/sheet1.xml", sheet)
         ])
     }
 
     /// ZIP32 stored entries, no extra fields, deterministic DOS date 1980-01-01.
-    /// Always exactly five small parts with ASCII paths, bounded above.
+    /// Always exactly six small parts with ASCII paths, bounded above.
     private static func zip(_ parts: [(String, String)]) -> Data {
         var file = Data()
         var directory = Data()
