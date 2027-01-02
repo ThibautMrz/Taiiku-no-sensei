@@ -9,16 +9,32 @@ import Testing
 @MainActor
 struct ReminderTests {
     private final class Center: ReminderCenter {
+        struct Refusal: Error {}
+
         var accepts = true
+        /// Those that wait, by their moment.
         var reminders: [Reminder] = []
-        var valid: Set<String> = []
+        var onScreen: [HeldReminder] = []
+        /// Each call of `add`, with its number from 1. The refused ones too.
+        var added: [String] = []
+        var refused: Set<Int> = []
 
         func authorize() async -> Bool { accepts }
         func isAuthorized() async -> Bool { accepts }
-        func replace(with reminders: [Reminder], valid: Set<String>) async {
-            self.reminders = reminders
-            self.valid = valid
+        func waiting() async -> [HeldReminder] { reminders.map(HeldReminder.init) }
+        func shown() async -> [HeldReminder] { onScreen }
+        func add(_ reminder: Reminder, isShown: Bool) async throws {
+            added.append(reminder.id)
+            if refused.contains(added.count) { throw Refusal() }
+            if isShown {
+                onScreen = onScreen.map { $0.id == reminder.id ? HeldReminder(reminder) : $0 }
+            } else {
+                remove(waiting: [reminder.id])
+                reminders = (reminders + [reminder]).sorted { ($0.day, $0.minute) < ($1.day, $1.minute) }
+            }
         }
+        func remove(waiting ids: [String]) { reminders.removeAll { ids.contains($0.id) } }
+        func remove(shown ids: [String]) { onScreen.removeAll { ids.contains($0.id) } }
     }
 
     private let database: TestDatabase
@@ -73,7 +89,7 @@ struct ReminderTests {
         #expect(await moments() == ["preparation 2026-09-14 18 h", "attendance 2026-09-15 11 h 05"])
 
         try store.setCancelled(true, for: sessions[1])
-        #expect(await moments().isEmpty && center.valid.isEmpty)
+        #expect(await moments().isEmpty)
         try store.setCancelled(false, for: sessions[1])
         let day = sessions[1].day
         try store.addBreak(named: "Pont", days: day...day)
@@ -83,12 +99,72 @@ struct ReminderTests {
     /// What was shown stays while it is true, and is not planned again.
     @Test func aReminderAlreadyShownStaysWhileItIsTrue() async throws {
         await scheduler.set(.attendance, isOn: true, context: database.context)
-        await scheduler.update(from: database.context, now: try database.day(9, 8))
+        _ = await moments()
+        let first = try #require(center.reminders.first)
+        let later = try database.day(9, 8)
+        center.reminders.removeFirst()
+        center.onScreen = [HeldReminder(first)]
+        center.added = []
+        await scheduler.update(from: database.context, now: later)
         #expect(center.reminders.map(\.sessionID) == [sessions[1].id])
-        #expect(center.valid.count == 2)
+        #expect(center.onScreen == [HeldReminder(first)] && center.added.isEmpty)
+
         try store.validate(sessions[0])
-        await scheduler.update(from: database.context, now: try database.day(9, 8))
-        #expect(center.valid == Set(center.reminders.map(\.id)))
+        await scheduler.update(from: database.context, now: later)
+        #expect(center.onScreen.isEmpty && center.reminders.count == 1)
+    }
+
+    /// The same reminder, with one thing less to do.
+    @Test func aReminderAlreadyShownGetsItsNewWords() async throws {
+        await scheduler.set(.preparation, isOn: true, context: database.context)
+        _ = await moments()
+        let first = try #require(center.reminders.first)
+        center.reminders.removeFirst()
+        center.onScreen = [HeldReminder(first)]
+        try store.prepare(sessions[0], objective: "Servir", notes: "", phases: [])
+        let evening = try database.day(9, 6, hour: 19)
+        await scheduler.update(from: database.context, now: evening)
+        #expect(center.onScreen.map(\.body) == ["2de 4 · Badminton. Il manque : déroulement."])
+        #expect(center.reminders.count == 1)
+
+        // Refused, the old words go: they would be wrong.
+        try store.prepare(sessions[0], objective: "", notes: "", phases: [PhaseDraft(title: "Matchs")])
+        center.refused = [center.added.count + 1]
+        await scheduler.update(from: database.context, now: evening)
+        #expect(center.onScreen.isEmpty)
+    }
+
+    /// Nothing is planned twice, and a change touches only its own reminder.
+    @Test func onlyWhatChangesIsPlannedAgain() async throws {
+        await scheduler.set(.preparation, isOn: true, context: database.context)
+        await scheduler.set(.attendance, isOn: true, context: database.context)
+        _ = await moments()
+        #expect(center.reminders.count == 4)
+        center.added = []
+        _ = await moments()
+        #expect(center.added.isEmpty)
+
+        try store.prepare(sessions[1], objective: "Servir", notes: "", phases: [])
+        _ = await moments()
+        #expect(center.added.count == 1 && center.reminders.count == 4)
+        #expect(center.reminders[2].body == "2de 4 · Badminton. Il manque : déroulement.")
+    }
+
+    /// The second of three is refused by the device. It is tried again the next time.
+    @Test func aRefusedReminderLeavesTheOthers() async throws {
+        let sequence = try #require(sessions[0].sequence)
+        try store.addSession(on: database.day(9, 21), time: .newLesson(at: 480), place: "Gymnase A", to: sequence)
+        center.refused = [2]
+        defaults.set(true, forKey: "reminder-attendance")
+        let scheduler = ReminderScheduler(center: center, defaults: defaults, calendar: database.calendar)
+
+        await scheduler.update(from: database.context, now: now)
+        #expect(center.added.count == 3)
+        #expect(center.reminders.map(\.day.text) == ["2026-09-07", "2026-09-21"])
+
+        await scheduler.update(from: database.context, now: now)
+        #expect(center.added.count == 4)
+        #expect(center.reminders.map(\.day.text) == ["2026-09-07", "2026-09-14", "2026-09-21"])
     }
 
     @Test func aRefusalLeavesTheReminderOff() async {
@@ -111,4 +187,8 @@ struct ReminderTests {
         #expect(Reminder.Target(identifier: "other") == nil)
         #expect(reminder.dateComponents == DateComponents(year: 2026, month: 9, day: 7, hour: 9, minute: 50))
     }
+}
+
+extension HeldReminder {
+    fileprivate init(_ reminder: Reminder) { self.init(id: reminder.id, title: reminder.title, body: reminder.body) }
 }

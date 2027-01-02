@@ -4,13 +4,61 @@ import SenseiCore
 import SwiftData
 import UserNotifications
 
+/// A reminder as the device holds it.
+struct HeldReminder: Equatable, Sendable {
+    let id: String
+    let title: String
+    let body: String
+
+    func isSame(as reminder: Reminder) -> Bool {
+        id == reminder.id && title == reminder.title && body == reminder.body
+    }
+}
+
 /// What the app asks of the notifications of the device. Tests give another one.
 @MainActor protocol ReminderCenter {
     /// Asks once, then gives the answer kept by the device.
     func authorize() async -> Bool
     func isAuthorized() async -> Bool
-    /// The reminders that wait become these. Those already shown stay only when they are in `valid`.
-    func replace(with reminders: [Reminder], valid: Set<String>) async
+    func waiting() async -> [HeldReminder]
+    /// Those on the screen of the device.
+    func shown() async -> [HeldReminder]
+    /// Takes the place of the one with the same id. `isShown` corrects one that is already
+    /// on the screen, without any sound, instead of waiting for its moment.
+    func add(_ reminder: Reminder, isShown: Bool) async throws
+    func remove(waiting ids: [String])
+    func remove(shown ids: [String])
+}
+
+extension ReminderCenter {
+    /// Changes only what has to. What is no longer true goes, and one that the device
+    /// refuses prevents none of the others: it is tried again at the next update.
+    func reconcile(coming: [Reminder], valid: [Reminder]) async {
+        func add(_ reminder: Reminder, isShown: Bool) async -> Bool {
+            do {
+                try await self.add(reminder, isShown: isShown)
+                return true
+            } catch {
+                logFailure("Reminder", error)
+                return false
+            }
+        }
+        let waiting = await waiting()
+        let ids = Set(coming.map(\.id))
+        remove(waiting: waiting.map(\.id).filter { !ids.contains($0) })
+        for reminder in coming where !waiting.contains(where: { $0.isSame(as: reminder) }) {
+            // The old words would be wrong.
+            if await !add(reminder, isShown: false) { remove(waiting: [reminder.id]) }
+        }
+        for held in await shown() {
+            guard let reminder = valid.first(where: { $0.id == held.id }) else {
+                remove(shown: [held.id])
+                continue
+            }
+            if held.isSame(as: reminder) { continue }
+            if await !add(reminder, isShown: true) { remove(shown: [held.id]) }
+        }
+    }
 }
 
 /// Keeps the reminders of the device in step with the data. They belong to the device:
@@ -61,7 +109,7 @@ import UserNotifications
         isRefused = await !center.isAuthorized()
     }
 
-    /// Reads the sessions, then replaces every reminder. One update at a time, in order.
+    /// Reads the sessions, then corrects the reminders. One update at a time, in order.
     func update(from context: ModelContext, now: Date = AppClock.now) async {
         let found = Result { try self.reminders(in: context, now: now) }
         guard case .success(let (coming, valid)) = found else {
@@ -71,14 +119,14 @@ import UserNotifications
         let (previous, center) = (lastUpdate, center)
         let update = Task {
             await previous?.value
-            await center.replace(with: coming, valid: valid)
+            await center.reconcile(coming: coming, valid: valid)
         }
         lastUpdate = update
         await update.value
     }
 
-    /// Those to come, and the ids of all that are still true, as one can be on the screen already.
-    func reminders(in context: ModelContext, now: Date) throws -> (coming: [Reminder], valid: Set<String>) {
+    /// Those to come, and all that are still true, as one can be on the screen already.
+    func reminders(in context: ModelContext, now: Date) throws -> (coming: [Reminder], valid: [Reminder]) {
         guard !kinds.isEmpty else { return ([], []) }
         let store = SenseiStore(context: context, calendar: calendar)
         let today = store.day(now)
@@ -100,7 +148,7 @@ import UserNotifications
         let all = SenseiCore.reminders(for: lessons, kinds: kinds, breaks: breaks)
         let parts = calendar.dateComponents([.hour, .minute], from: now)
         let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        return (Array(all.filter { $0.isAfter(today, minute: minute) }.prefix(Self.limit)), Set(all.map(\.id)))
+        return (Array(all.filter { $0.isAfter(today, minute: minute) }.prefix(Self.limit)), all)
     }
 }
 
@@ -138,28 +186,46 @@ extension ClassSession {
         [.authorized, .provisional, .ephemeral].contains(await center.notificationSettings().authorizationStatus)
     }
 
-    func replace(with reminders: [Reminder], valid: Set<String>) async {
-        // The app has no other notification.
-        center.removeAllPendingNotificationRequests()
-        let old = await center.deliveredNotifications().map(\.request.identifier).filter { !valid.contains($0) }
-        center.removeDeliveredNotifications(withIdentifiers: old)
-        for reminder in reminders {
-            do { try await center.add(reminder.request) } catch {
-                logFailure("Reminder", error)
-                return
-            }
-        }
+    // The app has no other notification than its reminders.
+
+    func waiting() async -> [HeldReminder] {
+        await center.pendingNotificationRequests().map(HeldReminder.init)
+    }
+
+    func shown() async -> [HeldReminder] {
+        await center.deliveredNotifications().map { HeldReminder($0.request) }
+    }
+
+    func add(_ reminder: Reminder, isShown: Bool) async throws {
+        try await center.add(reminder.request(isShown: isShown))
+    }
+
+    func remove(waiting ids: [String]) {
+        if !ids.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ids) }
+    }
+
+    func remove(shown ids: [String]) {
+        if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
     }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions { [.banner, .list] }
+    ) async -> UNNotificationPresentationOptions {
+        // A correction of one already seen only changes its words.
+        notification.request.content.interruptionLevel == .passive ? .list : [.banner, .list]
+    }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         guard let target = Reminder.Target(identifier: response.notification.request.identifier) else { return }
         await onOpen(target)
+    }
+}
+
+extension HeldReminder {
+    fileprivate init(_ request: UNNotificationRequest) {
+        self.init(id: request.identifier, title: request.content.title, body: request.content.body)
     }
 }
 
@@ -182,14 +248,14 @@ extension Reminder {
             minute: minute % 60)
     }
 
-    fileprivate var request: UNNotificationRequest {
+    fileprivate func request(isShown: Bool) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        if isShown { content.interruptionLevel = .passive } else { content.sound = .default }
         return UNNotificationRequest(
             identifier: id, content: content,
-            trigger: UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: false))
+            trigger: isShown ? nil : UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: false))
     }
 }
 
@@ -200,6 +266,10 @@ struct DemoReminderCenter: ReminderCenter {
 
     func authorize() async -> Bool { accepts }
     func isAuthorized() async -> Bool { accepts }
-    func replace(with reminders: [Reminder], valid: Set<String>) async {}
+    func waiting() async -> [HeldReminder] { [] }
+    func shown() async -> [HeldReminder] { [] }
+    func add(_ reminder: Reminder, isShown: Bool) async throws {}
+    func remove(waiting ids: [String]) {}
+    func remove(shown ids: [String]) {}
 }
 #endif
