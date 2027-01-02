@@ -2,11 +2,6 @@ import SenseiCore
 import SwiftData
 import SwiftUI
 
-enum NotebookRoute: Hashable, Identifiable {
-    case index, page(UUID)
-    var id: Self { self }
-}
-
 struct NotebookIndexView: View {
     @Environment(\.dismiss) private var dismiss
     @Query private var pages: [NotebookPage]

@@ -5,6 +5,7 @@ import SwiftUI
 struct MoreView: View {
     let open: (RosterSheet) -> Void
 
+    @State private var excel = false
     @Environment(AppLock.self) private var lock
     @Environment(ReminderScheduler.self) private var reminders
     @AppStorage(LastBackup.key) private var lastBackup: Double?
@@ -38,6 +39,11 @@ struct MoreView: View {
                     "Référentiels", detail: "Critères et barèmes", image: "list.bullet.clipboard",
                     colors: Theme.present, id: "more-frameworks"
                 ) { open(.frameworks) }
+                row(
+                    "Exporter en Excel", detail: "Liste des élèves et notes simples", image: "tablecells",
+                    colors: Theme.present, id: "more-excel"
+                ) { excel = true }
+                .sheet(isPresented: $excel) { ClassExcelView() }
                 row(
                     "Archives", detail: "Classes, groupes et élèves", image: "tray.full",
                     colors: Theme.forgottenKit, id: "more-archives"

@@ -12,8 +12,22 @@ final class NotebookAccessTests: UITestCase {
         let book = app.buttons["session-notebook"]
         let close = app.buttons["notebook-close"]
         let text = app.textViews["notebook-text"]
+        let launchButton = app.buttons["launch-session"]
+        XCTAssertTrue(launchButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(launchButton.isHittable)
+        scroll(to: book, in: app)
         XCTAssertTrue(book.waitForExistence(timeout: 10))
         XCTAssertTrue(book.isHittable)
+        XCTAssertTrue(launchButton.isHittable)
+        XCTAssertFalse(book.frame.intersects(launchButton.frame))
+        if !isPad {
+            for name in ["Accueil", "Planning", "Classes", "Activités", "Plus"] {
+                let button = app.tabBars.buttons[name]
+                XCTAssertTrue(button.exists, name)
+                XCTAssertTrue(button.isHittable, button.label)
+                XCTAssertFalse(book.frame.intersects(button.frame), button.label)
+            }
+        }
         capture("accueil-acces-carnet")
         tap(book)
         tap(text)
@@ -22,8 +36,9 @@ final class NotebookAccessTests: UITestCase {
         tap(close)
         XCTAssertTrue(book.waitForExistence(timeout: 10))
 
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
         let tab = app.tabBars.buttons["Classes"]
-        if tab.exists {
+        if !isPad {
             tap(tab)
             tap(app.buttons["tab-2de 2"])
         } else {
