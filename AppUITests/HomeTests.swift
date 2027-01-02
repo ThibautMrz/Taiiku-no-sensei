@@ -151,14 +151,17 @@ final class HomeTests: UITestCase {
         let backup = app.buttons["more-backup"]
         XCTAssertTrue(backup.waitForExistence(timeout: 10))
         XCTAssertTrue(backup.label.contains("Copie du "))
-        XCTAssertTrue(app.buttons["more-lock"].label.contains("Désactivé"))
-        XCTAssertGreaterThanOrEqual(app.buttons["more-lock"].frame.height, minimumTarget)
         capture("plus")
 
         tap(app.buttons["more-archives"])
         tap(app.buttons["close-archives"])
         XCTAssertTrue(app.buttons["close-archives"].waitForNonExistence(timeout: 10))
-        tap(app.buttons["more-lock"])
+        // The last row is under the edge of an iPhone.
+        let lock = app.buttons["more-lock"]
+        scroll(to: lock, in: app)
+        XCTAssertTrue(lock.label.contains("Désactivé"))
+        XCTAssertGreaterThanOrEqual(lock.frame.height, minimumTarget)
+        tap(lock)
         XCTAssertTrue(app.switches["lock-setting"].waitForExistence(timeout: 10))
         tap(app.buttons["close-lock"])
         XCTAssertTrue(app.buttons["close-lock"].waitForNonExistence(timeout: 10))
