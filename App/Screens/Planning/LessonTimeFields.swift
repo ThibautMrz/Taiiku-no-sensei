@@ -1,20 +1,23 @@
 import SenseiCore
 import SwiftUI
 
-/// The hours of a lesson, while they are picked.
+/// The start of a lesson, while it is picked, and its end.
 struct LessonTimeFields: View {
     @Binding var start: Int
-    @Binding var duration: Int
+    /// A new lesson always lasts as long. One that exists keeps its own duration.
+    var duration = newLessonMinutes
 
     var body: some View {
         DatePicker("Début", selection: date, displayedComponents: .hourAndMinute)
             .frenchDates()
             .frame(minHeight: 44)
             .accessibilityIdentifier("lesson-start")
-        Stepper("Durée : \(durationText(duration))", value: $duration, in: 5...480, step: 5)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("lesson-duration")
-        if LessonTime(start: start, duration: duration) == nil {
+        if let time = LessonTime(start: start, duration: duration) {
+            LabeledContent("Fin", value: "\(hourText(time.end)) · \(durationText(duration))")
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("lesson-end")
+        } else {
             Text("La séance dépasse minuit.").foregroundStyle(Theme.absent.text.color)
         }
     }

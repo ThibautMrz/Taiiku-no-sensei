@@ -14,6 +14,8 @@ struct TimetableView: View {
     @Query private var allSlots: [TimeSlot]
     @Query private var breaks: [SchoolBreak]
     @Query private var weekStarts: [WeekLetterStart]
+    // Only counted, so that the lessons during a break follow what changes elsewhere.
+    @Query private var allSessions: [ClassSession]
     @State private var edited: Edited?
     @State private var saveFailed = false
 
@@ -34,7 +36,7 @@ struct TimetableView: View {
     init(today: Date) { self.today = today }
 
     var body: some View {
-        let _ = allSlots.count
+        let _ = (allSlots.count, allSessions.count)
         NavigationStack {
             List {
                 let owners = activeOwners(classes: classes, groups: groups)
@@ -96,7 +98,7 @@ struct TimetableView: View {
 
     private func slotRow(_ slot: TimeSlot, _ owner: SequenceOwner) -> some View {
         line(
-            slot.slot.map(slotText) ?? "Horaire à préciser", detail: slot.place, deletion: "Supprimer le créneau",
+            slot.slot.map { slotText($0.forNewLessons ?? $0) } ?? "Horaire à préciser", detail: slot.place, deletion: "Supprimer le créneau",
             open: { edited = .slot(slot, owner) },
             delete: { try SenseiStore(context: context).delete(slot) })
     }
@@ -107,8 +109,10 @@ struct TimetableView: View {
             isOneDay
             ? fullDayText(item.startDay.start(in: .current), calendar: .current)
             : periodTitle(from: item.startDay, to: item.endDay)
+        let count = item.days.flatMap { try? SenseiStore(context: context).sessions(during: $0).count } ?? 0
         return line(
-            item.name.isEmpty ? "Sans cours" : item.name, detail: days, deletion: "Supprimer \(item.name)",
+            item.name.isEmpty ? "Sans cours" : item.name,
+            detail: count > 0 ? "\(days)\n\(sessionCountText(count)) à revoir" : days, deletion: "Supprimer \(item.name)",
             open: { edited = .pause(item) },
             delete: { try SenseiStore(context: context).delete(item) })
     }
@@ -171,7 +175,6 @@ private struct SlotEditorView: View {
     @State private var weekday: Int
     @State private var cycle: WeekCycle
     @State private var start: Int
-    @State private var duration: Int
     @State private var place: String
     @State private var refusal: String?
     @State private var saveFailed = false
@@ -183,7 +186,6 @@ private struct SlotEditorView: View {
         _weekday = State(initialValue: values?.weekday ?? 1)
         _cycle = State(initialValue: values?.cycle ?? .every)
         _start = State(initialValue: values?.time.start ?? 480)
-        _duration = State(initialValue: values?.time.duration ?? 55)
         _place = State(initialValue: values?.place ?? "")
     }
 
@@ -194,7 +196,7 @@ private struct SlotEditorView: View {
                     ForEach(1...7, id: \.self) { Text(weekdayName($0)).tag($0) }
                 }
                 .accessibilityIdentifier("slot-weekday")
-                LessonTimeFields(start: $start, duration: $duration)
+                LessonTimeFields(start: $start)
                 Picker("Semaines", selection: $cycle) {
                     Text("Toutes").tag(WeekCycle.every)
                     Text("Semaine A").tag(WeekCycle.a)
@@ -209,7 +211,7 @@ private struct SlotEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetButtons(
-                    save: "Enregistrer", isDisabled: LessonTime(start: start, duration: duration) == nil,
+                    save: "Enregistrer", isDisabled: LessonTime.newLesson(at: start) == nil,
                     id: "save-slot", cancel: { dismiss() }, action: save)
             }
             .refusalAlert($refusal)
@@ -218,7 +220,7 @@ private struct SlotEditorView: View {
     }
 
     private func save() {
-        guard let time = LessonTime(start: start, duration: duration) else { return }
+        guard let time = LessonTime.newLesson(at: start) else { return }
         let values = WeeklySlot(weekday: weekday, cycle: cycle, time: time, place: place)
         let store = SenseiStore(context: context)
         let saved = attemptSequenceChange(owner: owner, refusal: $refusal, failed: $saveFailed) {
@@ -261,6 +263,23 @@ private struct BreakEditorView: View {
                 DatePicker("Dernier jour", selection: $end, in: start..., displayedComponents: .date)
                     .frenchDates()
                     .accessibilityIdentifier("break-end")
+                let concerned = concernedLines
+                if !concerned.isEmpty {
+                    Section {
+                        ForEach(concerned, id: \.id) { line in
+                            Label(line.text, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(Theme.forgottenKit.text.color)
+                        }
+                    } header: {
+                        SectionTitle("\(sessionCountText(concerned.count)) pendant ces dates")
+                    } footer: {
+                        Text(
+                            "Rien ne change tout seul. L’appel, les notes et la préparation restent. Déplace ou annule chaque séance depuis le planning."
+                        )
+                        .foregroundStyle(Theme.quietText.color)
+                        .accessibilityIdentifier("break-sessions")
+                    }
+                }
             }
             .onChange(of: start) { if end < start { end = start } }
             .navigationTitle("Sans cours")
@@ -273,10 +292,24 @@ private struct BreakEditorView: View {
         .storeErrorAlert(isPresented: $saveFailed)
     }
 
+    private var days: ClosedRange<SchoolDay> {
+        let first = SchoolDay(start, calendar: .current)
+        return first...max(first, SchoolDay(end, calendar: .current))
+    }
+
+    /// "lun. 21 déc. · 2de 4 · Athlétisme", for each session that the break would cover.
+    private var concernedLines: [(id: UUID, text: String)] {
+        let sessions = (try? SenseiStore(context: context).sessions(during: days)) ?? []
+        return sessions.map { session in
+            let parts = [
+                dayText(session.day.start(in: .current)), session.sequence?.owner?.name, session.sequence?.activity,
+            ]
+            return (session.id, parts.compactMap { $0 }.joined(separator: " · "))
+        }
+    }
+
     private func save() {
         let store = SenseiStore(context: context)
-        let first = store.day(start)
-        let days = first...max(first, store.day(end))
         let saved = attempt($saveFailed) {
             if let item {
                 try store.update(item, name: name, days: days)

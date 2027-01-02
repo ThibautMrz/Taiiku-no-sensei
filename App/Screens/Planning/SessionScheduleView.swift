@@ -16,7 +16,8 @@ struct SessionScheduleView: View {
     @State private var date: Date
     @State private var hasTime: Bool
     @State private var start: Int
-    @State private var duration: Int
+    /// That of the session, as it is never written again.
+    private let duration: Int
     @State private var place: String
     @State private var movesNext = false
     @State private var refusal: String?
@@ -29,7 +30,7 @@ struct SessionScheduleView: View {
         _date = State(initialValue: session?.day.start(in: .current) ?? today)
         _hasTime = State(initialValue: session == nil || time != nil)
         _start = State(initialValue: time?.start ?? 480)
-        _duration = State(initialValue: time?.duration ?? 55)
+        duration = time?.duration ?? newLessonMinutes
         _place = State(initialValue: session?.place ?? "")
     }
 
@@ -62,6 +63,7 @@ struct SessionScheduleView: View {
                                     Text(choice.title).tag(UUID?.some(choice.sequence.id))
                                 }
                             }
+                            .onChange(of: sequenceID) { proposeUsualLesson() }
                             .accessibilityIdentifier("session-sequence")
                         }
                     }
@@ -72,7 +74,7 @@ struct SessionScheduleView: View {
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("session-day")
                     Toggle("Horaire connu", isOn: $hasTime).accessibilityIdentifier("session-has-time")
-                    if hasTime { LessonTimeFields(start: $start, duration: $duration) }
+                    if hasTime { LessonTimeFields(start: $start, duration: duration) }
                     TextField("Lieu (facultatif)", text: $place)
                         .submitLabel(.done)
                         .accessibilityIdentifier("session-place")
@@ -83,7 +85,7 @@ struct SessionScheduleView: View {
                             .accessibilityIdentifier("move-next")
                     } footer: {
                         Text(
-                            "\(sessionCountText(nextCount)) du même jour et du même horaire. Les séances validées ou annulées ne changent pas."
+                            "Sans ce choix, seule cette séance change. Avec lui, \(sessionCountText(nextCount)) du même jour et du même horaire changent aussi. Les séances validées ou annulées ne changent pas."
                         )
                         .foregroundStyle(Theme.quietText.color)
                     }
@@ -101,7 +103,7 @@ struct SessionScheduleView: View {
                     .accessibilityIdentifier("session-warnings")
                 }
             }
-            .navigationTitle(session == nil ? "Nouvelle séance" : "Horaire et lieu")
+            .navigationTitle(session == nil ? "Nouvelle séance" : "Modifier l’heure")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetButtons(
@@ -118,32 +120,29 @@ struct SessionScheduleView: View {
         session.map { $0.isGone ? 0 : SenseiStore(context: context).next(after: $0).count } ?? 0
     }
 
-    /// The breaks and the other lessons of the time picked.
+    /// The breaks and the other lessons at the time picked, for each session that changes.
     private var warnings: [String] {
+        guard let owner = sequence?.owner, !(session?.isGone ?? false) else { return [] }
         let store = SenseiStore(context: context)
         let day = store.day(date)
-        var texts: [String] = []
-        let breaks = (try? context.fetch(FetchDescriptor<SchoolBreak>())) ?? []
-        if let item = breaks.first(where: { $0.days?.contains(day) == true }) {
-            texts.append("Ce jour est sans cours : \(item.name.isEmpty ? "vacances" : item.name).")
+        let following = movesNext ? session.map { store.next(after: $0) } ?? [] : []
+        let shift = session.map { $0.day.days(to: day) } ?? 0
+        let lessons =
+            [Lesson(day: day, time: time, place: place)]
+            + following.map { Lesson(day: $0.day.adding(days: shift), time: time, place: place) }
+        let moved = (session.map { [$0] } ?? []) + following
+        let texts = (try? store.warnings(for: lessons, of: owner, replacing: moved)) ?? []
+        return zip(lessons, texts).flatMap { lesson, texts in
+            texts.map { lessons.count > 1 ? "\(dayText(lesson.day.start(in: .current))) : \($0)" : $0 }
         }
-        guard let owner = sequence?.owner, let time else { return texts }
-        func entry(_ id: UUID, _ owner: SequenceOwner, _ time: LessonTime?, _ place: String, _ off: Bool) -> TimetableEntry {
-            TimetableEntry(
-                id: id, day: day, time: time, place: place, ownerID: owner.id,
-                studentIDs: Set(owner.students.filter { !$0.isArchived }.map(\.id)), isCancelled: off)
-        }
-        let number = day.number
-        let sameDay =
-            (try? context.fetch(FetchDescriptor(predicate: #Predicate<ClassSession> { $0.dayNumber == number }))) ?? []
-        var names: [UUID: String] = [:]
-        let others = sameDay.compactMap { other -> TimetableEntry? in
-            guard other.id != session?.id, let otherOwner = other.sequence?.owner else { return nil }
-            names[other.id] = otherOwner.name
-            return entry(other.id, otherOwner, other.time, other.place, other.isCancelled)
-        }
-        let new = entry(session?.id ?? UUID(), owner, time, place.trimmed, false)
-        return texts + conflicts(of: new, with: others).map { conflictText($0, names: names) }
+    }
+
+    /// The usual hours and place of the sequence picked, for one more session.
+    private func proposeUsualLesson() {
+        guard session == nil, let sequence, let usual = SenseiStore(context: context).usualLesson(of: sequence)
+        else { return }
+        start = usual.start
+        place = usual.place
     }
 
     private func save() {

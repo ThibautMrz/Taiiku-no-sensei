@@ -22,6 +22,7 @@ struct SequenceEditorView: View {
     @State private var objective: String
     @State private var start = AppClock.now
     @State private var sessionCount = 6
+    @State private var schedule = SequenceScheduleDraft()
     @State private var refusal: String?
     @State private var saveFailed = false
 
@@ -69,7 +70,7 @@ struct SequenceEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isNew ? "Créer" : "Enregistrer", action: save)
-                        .disabled(activity.trimmed.isEmpty)
+                        .disabled(activity.trimmed.isEmpty || chosenSchedule == nil)
                         .accessibilityIdentifier("save-sequence")
                 }
             }
@@ -100,31 +101,17 @@ struct SequenceEditorView: View {
             Stepper("Nombre de séances : \(sessionCount)", value: $sessionCount, in: 1...30)
                 .accessibilityIdentifier("session-count")
         }
-        let lessons = plannedLessons
-        let hasHours = lessons.contains { $0.time != nil }
-        Section {
-            ForEach(lessons.indices, id: \.self) { index in
-                HStack {
-                    Text("Séance \(index + 1)")
-                    Spacer()
-                    VStack(alignment: .trailing) {
-                        Text(dayText(lessons[index].day.start(in: .current)))
-                            .accessibilityIdentifier("preview-date-\(index + 1)")
-                        if let time = lessons[index].time { Text(lessonTimeText(time)).font(.footnote) }
-                    }
-                    .foregroundStyle(Theme.quietText.color)
-                }
-            }
-        } header: {
-            Text(hasHours ? "Selon l’emploi du temps" : "Une séance par semaine").textCase(nil).foregroundStyle(Theme.quietText.color)
+        if case .create(let owner) = mode {
+            SequenceScheduleSections(owner: owner, start: startDay, count: sessionCount, draft: $schedule)
         }
     }
 
-    /// Those that `save` creates.
-    private var plannedLessons: [Lesson] {
-        guard case .create(let owner) = mode else { return [] }
-        let store = SenseiStore(context: context)
-        return (try? store.lessons(from: store.day(start), count: sessionCount, for: owner)) ?? []
+    private var startDay: SchoolDay { SchoolDay(start, calendar: .current) }
+
+    /// Nil only when the lessons would go past midnight.
+    private var chosenSchedule: LessonSchedule? {
+        guard case .create(let owner) = mode else { return .slots }
+        return schedule.schedule(from: startDay, for: owner)
     }
 
     private func datesLink(_ sequence: TeachingSequence) -> some View {
@@ -145,6 +132,7 @@ struct SequenceEditorView: View {
     }
 
     private func save() {
+        guard let chosenSchedule else { return }
         let store = SenseiStore(context: context)
         let owner: SequenceOwner? =
             switch mode {
@@ -156,7 +144,7 @@ struct SequenceEditorView: View {
             case .create(let owner):
                 let created = try store.createSequence(
                     title: title, activity: activity, objective: objective, start: start,
-                    sessionCount: sessionCount, owner: owner)
+                    sessionCount: sessionCount, following: chosenSchedule, owner: owner)
                 onCreate(created.id)
             case .edit(let sequence):
                 try store.updateTexts(of: sequence, title: title, activity: activity, objective: objective)

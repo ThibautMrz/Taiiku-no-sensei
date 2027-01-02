@@ -12,6 +12,7 @@ struct SequenceCopyView: View {
     @Query private var groups: [StudentGroup]
     @State private var ownerID: UUID?
     @State private var start: Date
+    @State private var schedule = SequenceScheduleDraft()
     @State private var refusal: String?
     @State private var saveFailed = false
 
@@ -42,45 +43,31 @@ struct SequenceCopyView: View {
                     .foregroundStyle(Theme.quietText.color)
                 }
                 if let owner {
-                    Section {
-                        ForEach(Array(lessons(for: owner).enumerated()), id: \.offset) { index, lesson in
-                            HStack {
-                                Text("Séance \(index + 1)")
-                                Spacer()
-                                VStack(alignment: .trailing) {
-                                    Text(dayText(lesson.day.start(in: .current)))
-                                    Text(lessonTimeText(lesson.time)).font(.footnote)
-                                }
-                                .foregroundStyle(Theme.quietText.color)
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
+                    SequenceScheduleSections(owner: owner, start: startDay, count: sessionCount, draft: $schedule)
                 }
             }
             .navigationTitle("Copier la séquence")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SheetButtons(
-                    save: "Copier", isDisabled: owner == nil, id: "save-copy", cancel: { dismiss() }, action: save)
+                    save: "Copier", isDisabled: chosenSchedule == nil, id: "save-copy", cancel: { dismiss() }, action: save)
             }
         }
         .refusalAlert($refusal)
         .storeErrorAlert(isPresented: $saveFailed)
     }
 
-    private func lessons(for owner: SequenceOwner) -> [Lesson] {
-        guard !sequence.isGone else { return [] }
-        let store = SenseiStore(context: context)
-        let count = (sequence.sessions ?? []).count { !$0.isCancelled }
-        return (try? store.lessons(from: store.day(start), count: count, for: owner)) ?? []
+    private var startDay: SchoolDay { SchoolDay(start, calendar: .current) }
+    private var sessionCount: Int {
+        sequence.isGone ? 0 : (sequence.sessions ?? []).count { !$0.isCancelled }
     }
+    private var chosenSchedule: LessonSchedule? { owner.flatMap { schedule.schedule(from: startDay, for: $0) } }
 
     private func save() {
-        guard let owner else { return }
+        guard let owner, let chosenSchedule else { return }
         let store = SenseiStore(context: context)
         let saved = attemptSequenceChange(owner: owner, refusal: $refusal, failed: $saveFailed) {
-            try store.copy(sequence, to: owner, from: store.day(start))
+            try store.copy(sequence, to: owner, from: startDay, following: chosenSchedule)
         }
         if saved { dismiss() }
     }

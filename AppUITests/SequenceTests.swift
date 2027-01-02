@@ -20,6 +20,7 @@ final class SequenceTests: UITestCase {
         tap(fewer)
         for index in 0..<4 {
             let preview = app.staticTexts["preview-date-\(index + 1)"]
+            scroll(to: preview, in: app)
             XCTAssertTrue(preview.waitForExistence(timeout: 10))
             XCTAssertEqual(preview.label, shortDay(7 * index))
         }
