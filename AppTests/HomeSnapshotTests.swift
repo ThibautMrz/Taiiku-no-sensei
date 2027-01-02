@@ -34,6 +34,30 @@ struct HomeSnapshotTests {
         try #require(home.days.first { $0.isToday })
     }
 
+    @Test func nextLessonIgnoresEarlierCancelledAndUnscheduledSessions() throws {
+        let schoolClass = database.schoolClass("2de 4")
+        let day = try database.day(9, 21, hour: 11)
+        func add(_ minute: Int?) throws -> ClassSession {
+            let sequence = try database.sequence("", owner: .schoolClass(schoolClass), dates: [day])
+            let session = try #require(sequence.sessionsByDate.first)
+            session.time = minute.flatMap { LessonTime.newLesson(at: $0) }
+            return session
+        }
+        _ = try add(480)
+        _ = try add(nil)
+        let cancelled = try add(720)
+        cancelled.isCancelled = true
+        let afternoon = try add(840)
+        let home = try snapshot()
+        #expect(home.nextLesson(at: day, calendar: store.calendar) == afternoon.id)
+        let evening = try database.day(9, 21, hour: 18)
+        #expect(home.nextLesson(at: evening, calendar: store.calendar) == nil)
+        let selection = AppSelection(section: .home)
+        selection.homeLessonID = afternoon.id
+        selection.forgetChoices()
+        #expect(selection.homeLessonID == nil)
+    }
+
     @Test func anEmptyAppHasNothingToShow() throws {
         let home = try snapshot()
 
