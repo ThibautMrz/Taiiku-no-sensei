@@ -23,6 +23,8 @@ func refusalText(_ error: StoreError, owner: SequenceOwner?) -> String {
         return "Deux créneaux se chevauchent le \(weekdayName(weekday).lowercased()). Change le jour, l’heure ou la semaine de l’un d’eux."
     case .phaseUnderWay:
         return "Le chronomètre est sur la phase que tu supprimes. Termine la séance ou change de phase d’abord."
+    case .drawingTooLarge:
+        return "Ce dessin est trop lourd. Efface une partie, puis réessaie."
     case .noSessions:
         return "Une séquence garde au moins une séance."
     }

@@ -18,14 +18,20 @@ public struct BackupContent: Codable, Equatable, Sendable {
         public var track: SchoolTrack
         public var schoolYear: String
         public var isArchived: Bool
+        /// Missing before version 4. Nil when the teacher chose none.
+        public var colorIndex: Int?
 
-        public init(id: UUID, name: String, level: SchoolLevel, track: SchoolTrack, schoolYear: String, isArchived: Bool) {
+        public init(
+            id: UUID, name: String, level: SchoolLevel, track: SchoolTrack, schoolYear: String, isArchived: Bool,
+            colorIndex: Int? = nil
+        ) {
             self.id = id
             self.name = name
             self.level = level
             self.track = track
             self.schoolYear = schoolYear
             self.isArchived = isArchived
+            self.colorIndex = colorIndex
         }
     }
 
@@ -35,13 +41,18 @@ public struct BackupContent: Codable, Equatable, Sendable {
         public var schoolYear: String
         public var isArchived: Bool
         public var studentIDs: [UUID]
+        /// As that of a class.
+        public var colorIndex: Int?
 
-        public init(id: UUID, name: String, schoolYear: String, isArchived: Bool, studentIDs: [UUID]) {
+        public init(
+            id: UUID, name: String, schoolYear: String, isArchived: Bool, studentIDs: [UUID], colorIndex: Int? = nil
+        ) {
             self.id = id
             self.name = name
             self.schoolYear = schoolYear
             self.isArchived = isArchived
             self.studentIDs = studentIDs
+            self.colorIndex = colorIndex
         }
     }
 
@@ -345,6 +356,7 @@ public struct BackupContent: Codable, Equatable, Sendable {
     public var members: [TeamMember]
     public var library: [LibraryItem]
     public var libraryUses: [LibraryUse]
+    public var notebookPages: [NotebookPage]
 
     public init(
         schoolClasses: [SchoolClass] = [], groups: [StudentGroup] = [], students: [Student] = [],
@@ -353,7 +365,8 @@ public struct BackupContent: Codable, Equatable, Sendable {
         results: [CriterionResult] = [], grades: [Grade] = [], timeSlots: [TimeSlot] = [],
         breaks: [SchoolBreak] = [], weekStarts: [WeekLetterStart] = [], phases: [SessionPhase] = [],
         equipment: [EquipmentItem] = [], bookings: [EquipmentBooking] = [], teams: [SessionTeam] = [],
-        members: [TeamMember] = [], library: [LibraryItem] = [], libraryUses: [LibraryUse] = []
+        members: [TeamMember] = [], library: [LibraryItem] = [], libraryUses: [LibraryUse] = [],
+        notebookPages: [NotebookPage] = []
     ) {
         self.schoolClasses = schoolClasses
         self.groups = groups
@@ -376,6 +389,7 @@ public struct BackupContent: Codable, Equatable, Sendable {
         self.members = members
         self.library = library
         self.libraryUses = libraryUses
+        self.notebookPages = notebookPages
     }
 
     /// A list that the first files do not have is empty.
@@ -402,20 +416,24 @@ public struct BackupContent: Codable, Equatable, Sendable {
             teams: try container.decodeIfPresent([SessionTeam].self, forKey: .teams) ?? [],
             members: try container.decodeIfPresent([TeamMember].self, forKey: .members) ?? [],
             library: try container.decodeIfPresent([LibraryItem].self, forKey: .library) ?? [],
-            libraryUses: try container.decodeIfPresent([LibraryUse].self, forKey: .libraryUses) ?? [])
+            libraryUses: try container.decodeIfPresent([LibraryUse].self, forKey: .libraryUses) ?? [],
+            notebookPages: try container.decodeIfPresent([NotebookPage].self, forKey: .notebookPages) ?? [])
     }
 }
 
 public enum BackupError: Error, Equatable {
     case corrupt
+    /// Its drawings make the file larger than the app accepts.
+    case tooLarge
     case newerVersion(Int)
 }
 
 /// Of the content, written in clear in the first files and sealed in the envelope
 /// of those made since. Version 1 held instants instead of days. There is no
-/// version 2 of the content: it is the one of the envelope.
-let contentFormatVersion = 3
-let contentFormatVersions: Set = [1, contentFormatVersion]
+/// version 2 of the content: it is the one of the envelope. Version 4 added the notebook:
+/// version 1.0 of the app would lose it in silence, and refuses the file instead.
+let contentFormatVersion = 4
+let contentFormatVersions: Set = [1, 3, contentFormatVersion]
 
 /// A backup read and checked: all that a restore needs.
 public struct BackupFileContent: Equatable, Sendable {
@@ -424,11 +442,14 @@ public struct BackupFileContent: Equatable, Sendable {
     public let content: BackupContent
     /// How many records were left out, as another one was about the same thing.
     public let duplicateCount: Int
+    /// How many drawings a restore would lose: see `onePagePerSession`.
+    public let lostDrawingCount: Int
 
     public init(createdAt: Date, content: BackupContent) {
         self.createdAt = createdAt
         self.content = content.withoutDuplicates()
         duplicateCount = content.recordCount - self.content.recordCount
+        lostDrawingCount = content.onePagePerSession().lostDrawings
     }
 }
 
@@ -468,7 +489,8 @@ public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws
     decoder.dateDecodingStrategy = .iso8601
     decoder.userInfo[SchoolDay.calendarKey] = calendar
     guard let file = try? decoder.decode(BackupFile.self, from: data), file.content.isConsistent,
-        file.content.hasValidAssessments, file.content.hasValidPlanning, file.content.hasValidTeams, file.content.hasValidLibrary
+        file.content.hasValidAssessments, file.content.hasValidPlanning, file.content.hasValidTeams, file.content.hasValidLibrary,
+        file.content.hasValidNotebook
     else { throw BackupError.corrupt }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
@@ -558,7 +580,7 @@ extension BackupContent {
             phases: sortedByIdentifier(phases), equipment: sortedByIdentifier(equipment),
             bookings: sortedByIdentifier(bookings), teams: sortedByIdentifier(teams),
             members: sortedByIdentifier(members), library: sortedByIdentifier(library),
-            libraryUses: sortedByIdentifier(libraryUses))
+            libraryUses: sortedByIdentifier(libraryUses), notebookPages: sortedByIdentifier(notebookPages))
     }
 
     private var sortedFrameworks: [AssessmentFramework] {

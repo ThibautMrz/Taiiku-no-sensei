@@ -79,6 +79,10 @@ struct BackupServiceTests {
         context.insert(old)
         try addAssessment()
         try addPlanning()
+        try store.writePage(text: "Bon début", drawing: Data([0, 1, 2, 255]), of: session1)
+        try store.writePage(text: "Seulement du texte", drawing: nil, of: groupSession)
+        try store.setColor(3, of: .schoolClass(classe))
+        try store.setColor(0, of: .group(group))
         try context.save()
     }
 
@@ -163,9 +167,9 @@ struct BackupServiceTests {
 
     @Test func newerFileKeepsCurrentData() throws {
         let before = try service.export(now: now)
-        let newer = Data(#"{"formatVersion":4,"content":{"videos":[]}}"#.utf8)
+        let newer = Data(#"{"formatVersion":5,"content":{"videos":[]}}"#.utf8)
 
-        #expect(throws: BackupError.newerVersion(4)) { try service.restore(newer) }
+        #expect(throws: BackupError.newerVersion(5)) { try service.restore(newer) }
         #expect(try service.export(now: now) == before)
         #expect(!context.hasChanges)
     }
@@ -487,8 +491,8 @@ struct BackupServiceTests {
                 await #expect(throws: BackupError.corrupt) { _ = try await readBackup(at: url) }
             }
         }
-        try await withFile(Data(#"{"formatVersion":4,"sealed":1}"#.utf8)) { url in
-            await #expect(throws: BackupError.newerVersion(4)) { _ = try await readBackup(at: url) }
+        try await withFile(Data(#"{"formatVersion":5,"sealed":1}"#.utf8)) { url in
+            await #expect(throws: BackupError.newerVersion(5)) { _ = try await readBackup(at: url) }
         }
         #expect(try service.export(now: now) == before)
         #expect(!context.hasChanges)
@@ -516,11 +520,15 @@ struct BackupServiceTests {
         let backup = try await prepareBackup(service.content(), createdAt: now, key: key)
         try await withFile(backup.file) { url in
             _ = try await readBackup(at: url, maximumSize: backup.file.count)
-            await #expect(throws: BackupError.corrupt) {
+            await #expect(throws: BackupError.tooLarge) {
                 _ = try await readBackup(at: url, maximumSize: backup.file.count - 1)
             }
         }
-        #expect(maximumBackupSize == 50_000_000)
+        let (content, sameKey, size) = (try service.content(), key, backup.file.count)
+        await #expect(throws: BackupError.tooLarge) {
+            _ = try await prepareBackup(content, createdAt: now, key: sameKey, maximumSize: size - 1)
+        }
+        #expect(maximumBackupSize == 200_000_000)
     }
 
     /// The key of the device, then the reason to ask for that of the file.
@@ -638,6 +646,9 @@ struct BackupServiceTests {
     @Test func everyProblemTellsThatTheDataIsKept() {
         #expect(BackupProblem(reading: BackupError.corrupt) == .damaged)
         #expect(BackupProblem(reading: BackupError.newerVersion(2)) == .newerVersion)
+        #expect(BackupProblem(reading: BackupError.tooLarge) == .fileTooLarge)
+        #expect(BackupProblem(writing: BackupError.tooLarge) == .backupTooLarge)
+        #expect(BackupProblem.backupTooLarge.message.contains("dessins du carnet"))
         #expect(BackupProblem(reading: CocoaError(.fileReadNoPermission)) == .unreadable)
         #expect(BackupProblem(reading: BackupCipherError.damaged) == .damaged)
         for problem in BackupProblem.allCases {

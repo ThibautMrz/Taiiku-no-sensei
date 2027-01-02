@@ -5,9 +5,13 @@ import SenseiCore
 enum BackupProblem: CaseIterable {
     case damaged
     case newerVersion
+    /// The file to restore.
+    case fileTooLarge
     case unreadable
     case notWritten
     case noSpace
+    /// The backup to write.
+    case backupTooLarge
     case notRestored
     case keyUnavailable
 
@@ -15,6 +19,7 @@ enum BackupProblem: CaseIterable {
     init(reading error: any Error) {
         switch error {
         case BackupError.newerVersion: self = .newerVersion
+        case BackupError.tooLarge: self = .fileTooLarge
         case is BackupError, is BackupCipherError: self = .damaged
         default: self = .unreadable
         }
@@ -22,7 +27,11 @@ enum BackupProblem: CaseIterable {
 
     /// For a file that could not be written.
     init(writing error: any Error) {
-        self = Self.isOutOfSpace(error as NSError) ? .noSpace : .notWritten
+        if case BackupError.tooLarge = error {
+            self = .backupTooLarge
+        } else {
+            self = Self.isOutOfSpace(error as NSError) ? .noSpace : .notWritten
+        }
     }
 
     /// The cause may be inside another error.
@@ -33,11 +42,13 @@ enum BackupProblem: CaseIterable {
         }
     }
 
+    private static var limit: String { "\(maximumBackupSize / 1_000_000) Mo" }
+
     var title: String {
         switch self {
-        case .notWritten, .noSpace: "Sauvegarde impossible"
+        case .notWritten, .noSpace, .backupTooLarge: "Sauvegarde impossible"
         case .keyUnavailable: "Clé de récupération indisponible"
-        case .damaged, .newerVersion, .unreadable, .notRestored: "Restauration impossible"
+        case .damaged, .newerVersion, .fileTooLarge, .unreadable, .notRestored: "Restauration impossible"
         }
     }
 
@@ -47,6 +58,10 @@ enum BackupProblem: CaseIterable {
             case .damaged: "Ce fichier est abîmé ou n'est pas une sauvegarde de l'appli."
             case .newerVersion:
                 "Ce fichier vient d'une version plus récente de l'appli. Mets l'appli à jour, puis réessaie."
+            case .fileTooLarge: "Ce fichier dépasse \(Self.limit). L'appli ne peut pas l'ouvrir."
+            case .backupTooLarge:
+                "La sauvegarde dépasse \(Self.limit) à cause des dessins du carnet. Supprime d'anciens dessins, "
+                    + "puis réessaie."
             case .unreadable: "Le fichier n'a pas pu être lu. Réessaie."
             case .notWritten: "Le fichier n'a pas pu être enregistré. Réessaie."
             case .noSpace:

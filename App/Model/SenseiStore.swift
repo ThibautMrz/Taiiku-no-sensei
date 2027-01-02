@@ -48,6 +48,8 @@ enum StoreError: Error, Equatable {
     case slotConflict(weekday: Int)
     /// The timer is on this phase: it cannot be deleted.
     case phaseUnderWay
+    /// The drawing of a page is over `maxDrawingBytes`.
+    case drawingTooLarge
 }
 
 /// Reads and writes the data. Every change is saved before the method returns.

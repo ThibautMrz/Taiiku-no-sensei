@@ -74,7 +74,9 @@ struct SessionDatesView: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: { deletion in
-            Text(deletion.day)
+            Text(
+                deletion.session.notebookPage == nil
+                    ? deletion.day : "\(deletion.day)\nSa page du carnet est supprimée aussi.")
         }
         .refusalAlert($refusal)
         .storeErrorAlert(isPresented: $saveFailed)

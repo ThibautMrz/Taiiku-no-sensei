@@ -145,9 +145,19 @@ private func sampleFile(replacing old: String, with new: String) throws -> Data 
   let text = String(decoding: try encoded(BackupContent()), as: UTF8.self)
   #expect(
     text == #"{"content":{"assessments":[],"attendances":[],"bookings":[],"breaks":[],"equipment":[],"#
-      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"library":[],"libraryUses":[],"members":[],"phases":[],"results":[],"schoolClasses":[],"#
+      + #""exemptions":[],"frameworks":[],"grades":[],"groups":[],"library":[],"libraryUses":[],"members":[],"notebookPages":[],"phases":[],"results":[],"schoolClasses":[],"#
       + #""sequences":[],"sessions":[],"students":[],"teams":[],"timeSlots":[],"weekStarts":[]},"#
-      + #""createdAt":"2026-12-27T23:00:00Z","formatVersion":3}"#)
+      + #""createdAt":"2026-12-27T23:00:00Z","formatVersion":4}"#)
+}
+
+/// Made by version 1.0 of the app: no notebook and no colour.
+@Test func aFileOfVersion3IsRead() throws {
+  var text = String(decoding: try encoded(sample), as: UTF8.self)
+  for (old, new) in [(#""formatVersion":4"#, #""formatVersion":3"#), (#""notebookPages":[],"#, "")] {
+    try #require(text.contains(old))
+    text = text.replacing(old, with: new)
+  }
+  #expect(try decodeBackup(Data(text.utf8)) == sample)
 }
 
 @Test func arrayOrderDoesNotChangeTheFile() throws {
@@ -389,16 +399,16 @@ func unreadableFileIsCorrupt(_ text: String) {
 }
 
 @Test func versionBelowOneIsCorruptEvenWithValidContent() throws {
-  let file = try sampleFile(replacing: #""formatVersion":3"#, with: #""formatVersion":0"#)
+  let file = try sampleFile(replacing: #""formatVersion":4"#, with: #""formatVersion":0"#)
   #expect(throws: BackupError.corrupt) { try decodeBackup(file) }
 }
 
 @Test(arguments: [
-  #"{"formatVersion":4}"#,
-  #"{"formatVersion":4,"createdAt":12,"content":{"videos":"new shape"}}"#,
+  #"{"formatVersion":5}"#,
+  #"{"formatVersion":5,"createdAt":12,"content":{"videos":"new shape"}}"#,
 ])
 func newerFileIsReportedWhateverItsShape(_ text: String) {
-  #expect(throws: BackupError.newerVersion(4)) { try decodeBackup(Data(text.utf8)) }
+  #expect(throws: BackupError.newerVersion(5)) { try decodeBackup(Data(text.utf8)) }
 }
 
 @Test(arguments: [
@@ -515,15 +525,15 @@ func sequenceNeedsExactlyOneOwner(damage: @Sendable (inout BackupContent) -> Voi
 /// The content sealed in an envelope has a version of its own, below that of the
 /// envelope: a newer one is not a damaged file.
 @Test func newerContentInsideAnEnvelopeIsReported() throws {
-  let newer = try sampleFile(replacing: #""formatVersion":3"#, with: #""formatVersion":4"#)
-  #expect(throws: BackupError.newerVersion(4)) { try decodeBackupFile(newer) }
+  let newer = try sampleFile(replacing: #""formatVersion":4"#, with: #""formatVersion":5"#)
+  #expect(throws: BackupError.newerVersion(5)) { try decodeBackupFile(newer) }
 }
 
 /// A date is only given for a file that can be restored.
 @Test func aFileThatCannotBeRestoredHasNoDate() throws {
   let damaged = try sampleFile(replacing: #""level":"seconde""#, with: #""level":"sixieme""#)
   #expect(throws: BackupError.corrupt) { try decodeBackupFile(damaged) }
-  #expect(throws: BackupError.newerVersion(4)) { try decodeBackupFile(Data(#"{"formatVersion":4}"#.utf8)) }
+  #expect(throws: BackupError.newerVersion(5)) { try decodeBackupFile(Data(#"{"formatVersion":5}"#.utf8)) }
 }
 
 private func due(last: Date?, now: Date, hasData: Bool = true) -> Bool {
