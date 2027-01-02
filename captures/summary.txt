@@ -1,0 +1,129 @@
+old: 1.0 1, new: 1.1 2
+com.thibautmrz.sensei: 37555
+com.thibautmrz.sensei: 39374
+com.thibautmrz.sensei: 40882
+com.thibautmrz.sensei: 43293
+com.thibautmrz.sensei: 44788
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: B43F4F15-EF95-46F9-862D-1863E8C86A78 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/work/report/iPad-maj-0-ancienne.png
+PASS 1.0 writes its backup
+-rw-r--r--  1 runner  staff  44211 Jan  2 14:43 /Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/work/old.senseibackup
+installed now: 1.1 2
+com.thibautmrz.sensei: 49314
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: B43F4F15-EF95-46F9-862D-1863E8C86A78 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/work/report/iPad-maj-1-nouvelle.png
+ok  #GROUPS: 0 -> 0 rows   
+ok  ZASSESSMENT: 1 -> 1 rows   
+ok  ZASSESSMENTFRAMEWORK: 1 -> 1 rows   
+ok  ZATTENDANCE: 60 -> 60 rows   
+ok  ZCLASSSESSION: 24 -> 24 rows   
+ok  ZCRITERIONLEVEL: 8 -> 8 rows   
+ok  ZCRITERIONRESULT: 12 -> 12 rows   
+ok  ZEQUIPMENTBOOKING: 4 -> 4 rows   
+ok  ZEQUIPMENTITEM: 4 -> 4 rows   
+ok  ZEXEMPTION: 0 -> 0 rows   
+ok  ZFRAMEWORKCRITERION: 2 -> 2 rows   
+ok  ZGRADE: 0 -> 0 rows   
+ok  ZLIBRARYITEM: 1 -> 1 rows   
+ok  ZLIBRARYUSE: 1 -> 1 rows   
+ok  ZSCHOOLBREAK: 1 -> 1 rows   
+ok  ZSCHOOLCLASS: 4 -> 4 rows   
+ok  ZSESSIONPHASE: 5 -> 5 rows   
+ok  ZSESSIONTEAM: 0 -> 0 rows   
+ok  ZSTUDENT: 24 -> 24 rows   
+ok  ZSTUDENTGROUP: 0 -> 0 rows   
+ok  ZTEACHINGSEQUENCE: 4 -> 4 rows   
+ok  ZTEAMMEMBER: 0 -> 0 rows   
+ok  ZTIMESLOT: 5 -> 5 rows   
+ok  ZWEEKLETTERSTART: 1 -> 1 rows   
+new tables: ['ZNOTEBOOKPAGE']
+162 rows compared, 0 tables differ
+PASS real database kept
+PASS 1.1 opens the database of 1.0
+PASS 1.1 restores the backup of 1.0
+com.thibautmrz.sensei: 57734
+ok  #GROUPS: 12 -> 12 rows   
+ok  ZASSESSMENT: 0 -> 0 rows   
+ok  ZASSESSMENTFRAMEWORK: 0 -> 0 rows   
+ok  ZATTENDANCE: 56 -> 56 rows   
+ok  ZCLASSSESSION: 10 -> 10 rows   
+ok  ZCRITERIONLEVEL: 0 -> 0 rows   
+ok  ZCRITERIONRESULT: 0 -> 0 rows   
+ok  ZEQUIPMENTBOOKING: 0 -> 0 rows   
+ok  ZEQUIPMENTITEM: 0 -> 0 rows   
+ok  ZEXEMPTION: 1 -> 1 rows   
+ok  ZFRAMEWORKCRITERION: 0 -> 0 rows   
+ok  ZGRADE: 0 -> 0 rows   
+ok  ZLIBRARYITEM: 0 -> 0 rows   
+ok  ZLIBRARYUSE: 0 -> 0 rows   
+ok  ZSCHOOLBREAK: 0 -> 0 rows   
+ok  ZSCHOOLCLASS: 2 -> 2 rows   
+ok  ZSESSIONPHASE: 0 -> 0 rows   
+ok  ZSESSIONTEAM: 0 -> 0 rows   
+ok  ZSTUDENT: 36 -> 36 rows   
+ok  ZSTUDENTGROUP: 1 -> 1 rows   
+ok  ZTEACHINGSEQUENCE: 2 -> 2 rows   
+ok  ZTEAMMEMBER: 0 -> 0 rows   
+ok  ZTIMESLOT: 0 -> 0 rows   
+ok  ZWEEKLETTERSTART: 0 -> 0 rows   
+new tables: ['ZNOTEBOOKPAGE']
+120 rows compared, 0 tables differ
+PASS demo kept
+com.thibautmrz.sensei: 59674
+ok  #GROUPS: 12 -> 12 rows   
+ok  ZASSESSMENT: 0 -> 0 rows   
+ok  ZASSESSMENTFRAMEWORK: 0 -> 0 rows   
+ok  ZATTENDANCE: 140 -> 140 rows   
+ok  ZCLASSSESSION: 13 -> 13 rows   
+ok  ZCRITERIONLEVEL: 0 -> 0 rows   
+ok  ZCRITERIONRESULT: 0 -> 0 rows   
+ok  ZEQUIPMENTBOOKING: 0 -> 0 rows   
+ok  ZEQUIPMENTITEM: 0 -> 0 rows   
+ok  ZEXEMPTION: 1 -> 1 rows   
+ok  ZFRAMEWORKCRITERION: 0 -> 0 rows   
+ok  ZGRADE: 0 -> 0 rows   
+ok  ZLIBRARYITEM: 0 -> 0 rows   
+ok  ZLIBRARYUSE: 0 -> 0 rows   
+ok  ZSCHOOLBREAK: 0 -> 0 rows   
+ok  ZSCHOOLCLASS: 2 -> 2 rows   
+ok  ZSESSIONPHASE: 0 -> 0 rows   
+ok  ZSESSIONTEAM: 0 -> 0 rows   
+ok  ZSTUDENT: 36 -> 36 rows   
+ok  ZSTUDENTGROUP: 1 -> 1 rows   
+ok  ZTEACHINGSEQUENCE: 3 -> 3 rows   
+ok  ZTEAMMEMBER: 0 -> 0 rows   
+ok  ZTIMESLOT: 0 -> 0 rows   
+ok  ZWEEKLETTERSTART: 0 -> 0 rows   
+new tables: ['ZNOTEBOOKPAGE']
+208 rows compared, 0 tables differ
+PASS demo-years kept
+com.thibautmrz.sensei: 61339
+ok  #GROUPS: 0 -> 0 rows   
+ok  ZASSESSMENT: 0 -> 0 rows   
+ok  ZASSESSMENTFRAMEWORK: 0 -> 0 rows   
+ok  ZATTENDANCE: 665 -> 665 rows   
+ok  ZCLASSSESSION: 30 -> 30 rows   
+ok  ZCRITERIONLEVEL: 0 -> 0 rows   
+ok  ZCRITERIONRESULT: 0 -> 0 rows   
+ok  ZEQUIPMENTBOOKING: 0 -> 0 rows   
+ok  ZEQUIPMENTITEM: 0 -> 0 rows   
+ok  ZEXEMPTION: 0 -> 0 rows   
+ok  ZFRAMEWORKCRITERION: 0 -> 0 rows   
+ok  ZGRADE: 0 -> 0 rows   
+ok  ZLIBRARYITEM: 0 -> 0 rows   
+ok  ZLIBRARYUSE: 0 -> 0 rows   
+ok  ZSCHOOLBREAK: 0 -> 0 rows   
+ok  ZSCHOOLCLASS: 1 -> 1 rows   
+ok  ZSESSIONPHASE: 0 -> 0 rows   
+ok  ZSESSIONTEAM: 0 -> 0 rows   
+ok  ZSTUDENT: 35 -> 35 rows   
+ok  ZSTUDENTGROUP: 0 -> 0 rows   
+ok  ZTEACHINGSEQUENCE: 1 -> 1 rows   
+ok  ZTEAMMEMBER: 0 -> 0 rows   
+ok  ZTIMESLOT: 0 -> 0 rows   
+ok  ZWEEKLETTERSTART: 0 -> 0 rows   
+new tables: ['ZNOTEBOOKPAGE']
+732 rows compared, 0 tables differ
+PASS demo-long kept
