@@ -1,0 +1,73 @@
+name: Taiiku device IPA
+on:
+  push:
+    branches: ['crapaud/ipa-c258e6a']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: c258e6a4e43edf917efa76f59253a0d577649b30
+          persist-credentials: false
+      - name: Install XcodeGen
+        # The app made by its author: on an Intel Mac, Homebrew builds it for 5 to 35 minutes.
+        env:
+          VERSION: 2.49.1
+          SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o xcodegen.zip \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
+          echo "$SHA256  xcodegen.zip" | shasum -a 256 -c
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+
+      - name: Release for physical iPad
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c258e6a4e43edf917efa76f59253a0d577649b30"
+          xcodebuild -version
+          xcodegen generate
+          xcodebuild build -quiet -project Sensei.xcodeproj -scheme Sensei -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64
+      - name: Validate device binary and package
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/Payload out
+          app=package/Payload/Sensei.app
+          ditto "$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/Sensei.app" "$app"
+          info="$app/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$info")" = com.thibautmrz.sensei
+          test "$(plutil -extract DTPlatformName raw "$info")" = iphoneos
+          test "$(plutil -extract MinimumOSVersion raw "$info")" = 17.0
+          plutil -extract UIDeviceFamily json -o - "$info" | grep -q 2
+          test "$(plutil -extract CFBundleShortVersionString raw "$info")" = 1.1
+          test "$(plutil -extract CFBundleVersion raw "$info")" = 2
+          exe="$app/$(plutil -extract CFBundleExecutable raw "$info")"
+          test "$(lipo -archs "$exe")" = arm64
+          xcrun vtool -show-build "$exe" | tee device.txt
+          grep -Eq 'platform[[:space:]]+IOS$' device.txt
+          cd package
+          ipa=Taiiku-1.1-c258e6a.ipa
+          zip -qry "../out/$ipa" Payload
+          cd ../out
+          unzip -tq "$ipa"
+          unzip -Z1 "$ipa" | grep -Fx 'Payload/Sensei.app/Info.plist'
+          shasum -a 256 "$ipa" > SHA256.txt
+          shasum -a 256 -c SHA256.txt
+          echo "hash=$(cut -d' ' -f1 SHA256.txt)" >> "$GITHUB_OUTPUT"
+      - name: 'Verified arm64 iOS 17 SHA256 ${{ steps.verify.outputs.hash }}'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Taiiku-iPad-c258e6a
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
