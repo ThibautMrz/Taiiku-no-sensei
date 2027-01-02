@@ -524,6 +524,7 @@ struct BackupServiceTests {
                 _ = try await readBackup(at: url, maximumSize: backup.file.count - 1)
             }
         }
+        // Nothing is drawn here: the limit is that of the whole file.
         let (content, sameKey, size) = (try service.content(), try key, backup.file.count)
         await #expect(throws: BackupError.tooLarge) {
             _ = try await prepareBackup(content, createdAt: now, key: sameKey, maximumSize: size - 1)
@@ -648,7 +649,9 @@ struct BackupServiceTests {
         #expect(BackupProblem(reading: BackupError.newerVersion(2)) == .newerVersion)
         #expect(BackupProblem(reading: BackupError.tooLarge) == .fileTooLarge)
         #expect(BackupProblem(writing: BackupError.tooLarge) == .backupTooLarge)
-        #expect(BackupProblem.backupTooLarge.message.contains("dessins du carnet"))
+        #expect(BackupProblem.backupTooLarge.message.contains("200 Mo. Aucune nouvelle sauvegarde n'a été créée."))
+        #expect(!BackupProblem.backupTooLarge.message.contains("dessin"))
+        #expect(BackupProblem(reading: BackupError.drawingTooLarge) == .drawingTooLarge)
         #expect(BackupProblem(reading: CocoaError(.fileReadNoPermission)) == .unreadable)
         #expect(BackupProblem(reading: BackupCipherError.damaged) == .damaged)
         for problem in BackupProblem.allCases {

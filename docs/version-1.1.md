@@ -69,7 +69,8 @@ L’écran appelle cette méthode quand on le quitte, quand l’appli passe en a
 - Une nouvelle liste `notebookPages` : `id`, `sessionID`, `text`, `drawing` (base64). Elle est vide dans un ancien fichier.
 - Le dessin est dans la sauvegarde chiffrée. Ce n’est pas le cas des documents de la bibliothèque.
 - La version 1.0 refuse une sauvegarde de plus de 50 Mo. La limite passe à 200 Mo. Claude mesure la durée et la mémoire avec une année complète : 300 pages dessinées. Si la mesure est mauvaise, les dessins sont compressés dans le fichier.
-- Une sauvegarde trop lourde a son propre message. Elle ne dit plus « fichier abîmé ».
+- Une sauvegarde trop lourde a son propre message : aucune nouvelle sauvegarde n’est créée. Elle ne dit plus « fichier abîmé ».
+- Un fichier qui contient un dessin de plus de 2 Mo est refusé avant la restauration, avec son propre message.
 - Une seule page par séance. Un fichier abîmé peut en contenir deux. L’appli garde alors les deux textes, l’un après l’autre. Un dessin identique n’est gardé qu’une fois.
 - Deux dessins différents ne se remplacent pas. L’appli garde le premier. L’écran de contrôle dit **avant la confirmation** combien de dessins seront perdus.
 - Une version 1.0 de l’appli ignore cette liste. Elle ne doit donc pas restaurer un fichier de la version 1.1 : le contenu passe en version 4, et la version 1.0 le refuse avec un message clair.

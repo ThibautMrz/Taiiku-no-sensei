@@ -59,6 +59,18 @@ private func file(_ content: BackupContent) throws -> BackupFileContent {
   #expect(lostDrawingText(1).hasPrefix("1 dessin du carnet sera perdu"))
 }
 
+/// Otherwise a page would come back that the app refuses to save. Also for a second page
+/// of a session, which would be left out.
+@Test func aDrawingOverTheLimitIsRefused() throws {
+  func page(_ number: Int, bytes: Int) -> BackupContent.NotebookPage {
+    .init(id: id(number), sessionID: id(3), text: "", drawing: Data(count: bytes))
+  }
+  #expect(try file(content([page(10, bytes: maxDrawingBytes)])).content.notebookPages.count == 1)
+  for pages in [[page(10, bytes: maxDrawingBytes + 1)], [page(10, bytes: 1), page(11, bytes: maxDrawingBytes + 1)]] {
+    #expect(throws: BackupError.drawingTooLarge) { try file(content(pages)) }
+  }
+}
+
 @Test func aPageWithoutItsSessionOrAnUnknownColorIsRefused() throws {
   #expect(throws: BackupError.corrupt) { try file(content([page(10, of: 9, "Perdue")])) }
   #expect(throws: BackupError.corrupt) { try file(content([page(10, "A"), page(10, of: 4, "B")])) }

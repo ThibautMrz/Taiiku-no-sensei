@@ -7,6 +7,8 @@ enum BackupProblem: CaseIterable {
     case newerVersion
     /// The file to restore.
     case fileTooLarge
+    /// In the file to restore.
+    case drawingTooLarge
     case unreadable
     case notWritten
     case noSpace
@@ -20,6 +22,7 @@ enum BackupProblem: CaseIterable {
         switch error {
         case BackupError.newerVersion: self = .newerVersion
         case BackupError.tooLarge: self = .fileTooLarge
+        case BackupError.drawingTooLarge: self = .drawingTooLarge
         case is BackupError, is BackupCipherError: self = .damaged
         default: self = .unreadable
         }
@@ -48,7 +51,8 @@ enum BackupProblem: CaseIterable {
         switch self {
         case .notWritten, .noSpace, .backupTooLarge: "Sauvegarde impossible"
         case .keyUnavailable: "Clé de récupération indisponible"
-        case .damaged, .newerVersion, .fileTooLarge, .unreadable, .notRestored: "Restauration impossible"
+        case .damaged, .newerVersion, .fileTooLarge, .drawingTooLarge, .unreadable, .notRestored:
+            "Restauration impossible"
         }
     }
 
@@ -60,8 +64,11 @@ enum BackupProblem: CaseIterable {
                 "Ce fichier vient d'une version plus récente de l'appli. Mets l'appli à jour, puis réessaie."
             case .fileTooLarge: "Ce fichier dépasse \(Self.limit). L'appli ne peut pas l'ouvrir."
             case .backupTooLarge:
-                "La sauvegarde dépasse \(Self.limit) à cause des dessins du carnet. Supprime d'anciens dessins, "
-                    + "puis réessaie."
+                "La sauvegarde dépasse la limite de \(Self.limit). Aucune nouvelle sauvegarde n'a été créée. "
+                    + "Garde ta dernière copie."
+            case .drawingTooLarge:
+                "Un dessin du carnet dépasse \(maxDrawingBytes / 1_000_000) Mo dans ce fichier. "
+                    + "L'appli ne peut pas le restaurer."
             case .unreadable: "Le fichier n'a pas pu être lu. Réessaie."
             case .notWritten: "Le fichier n'a pas pu être enregistré. Réessaie."
             case .noSpace:

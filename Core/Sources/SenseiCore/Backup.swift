@@ -423,8 +423,10 @@ public struct BackupContent: Codable, Equatable, Sendable {
 
 public enum BackupError: Error, Equatable {
     case corrupt
-    /// Its drawings make the file larger than the app accepts.
+    /// The file is larger than the app accepts.
     case tooLarge
+    /// A drawing is over `maxDrawingBytes`: the app could not save its page again.
+    case drawingTooLarge
     case newerVersion(Int)
 }
 
@@ -492,6 +494,9 @@ public func decodeBackupFile(_ data: Data, calendar: Calendar = .current) throws
         file.content.hasValidAssessments, file.content.hasValidPlanning, file.content.hasValidTeams, file.content.hasValidLibrary,
         file.content.hasValidNotebook
     else { throw BackupError.corrupt }
+    // All of them, before a second page of a session is left out.
+    guard file.content.notebookPages.allSatisfy({ $0.drawing?.count ?? 0 <= maxDrawingBytes })
+    else { throw BackupError.drawingTooLarge }
     return BackupFileContent(createdAt: file.createdAt, content: file.content)
 }
 
