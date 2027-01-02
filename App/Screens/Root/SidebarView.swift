@@ -7,6 +7,7 @@ struct SidebarView: View {
     /// Given again when the day changes.
     let today: Date
     /// Called after each tap on a line, even on the one already selected.
+    let showNotebook: () -> Void
     let onChoose: () -> Void
 
     @Query private var classes: [SchoolClass]
@@ -19,10 +20,11 @@ struct SidebarView: View {
     private let appName =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
-    init(selection: AppSelection, today: Date, onChoose: @escaping () -> Void) {
+    init(selection: AppSelection, today: Date, showNotebook: @escaping () -> Void, onChoose: @escaping () -> Void) {
         self.selection = selection
         self.today = today
         self.onChoose = onChoose
+        self.showNotebook = showNotebook
     }
 
     var body: some View {
@@ -38,6 +40,10 @@ struct SidebarView: View {
                     .accessibilityIdentifier(section.identifier)
                     .tag(SidebarItem.section(section))
                 }
+                Button(action: showNotebook) {
+                    Label("Carnet", systemImage: "book.closed").frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("section-notebook")
             }
             if !owners.isEmpty {
                 Section {
