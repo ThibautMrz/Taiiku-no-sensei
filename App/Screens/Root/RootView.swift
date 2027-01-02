@@ -43,6 +43,7 @@ struct RootView: View {
             FieldBar { selection.fieldSession = FieldSession(id: $0) }.id(restoreCount)
         }
         .sheet(item: $sheet) { sheetContent($0) }
+        .followsReminders(selection: selection, today: today)
         .fullScreenCover(item: $selection.fieldSession) { field in
             FieldView(sessionID: field.id, selection: selection, today: today)
         }
@@ -204,6 +205,7 @@ struct RootView: View {
         case .archives: ArchivesView()
         case .backup: BackupView(onRestore: forgetReplacedData)
         case .lock: LockView()
+        case .reminders: RemindersView()
         }
     }
 

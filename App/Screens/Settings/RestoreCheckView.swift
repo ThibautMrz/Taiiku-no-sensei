@@ -57,6 +57,11 @@ struct RestoreCheckView: View {
                         .foregroundStyle(Theme.quietText.color)
                         .accessibilityIdentifier("duplicates")
                 }
+                if backup.file.lostDrawingCount > 0 {
+                    Label(lostDrawingText(backup.file.lostDrawingCount), systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Theme.absent.text.color)
+                        .accessibilityIdentifier("lost-drawings")
+                }
             }
             Section {
                 if !typeSize.isAccessibilitySize { titles }

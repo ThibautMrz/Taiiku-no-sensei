@@ -231,6 +231,27 @@ struct AppSelectionTests {
         #expect(selection.sidebarItem == .owner(classID))
     }
 
+    @Test func activitiesSurviveTheBoardButNotRestoration() {
+        let selection = AppSelection(section: .activities)
+        let planned = UUID()
+        selection.plannedSessionID = planned
+        selection.activityFilter = .finished
+        selection.foldedActivityOwners = [otherClassID]
+        selection.activityLessonID = sessionID
+        selection.openSession(sessionID, of: sequenceID, ownerID: classID, today: today)
+        #expect(selection.section == .classes)
+        selection.choose(.section(.activities))
+        #expect(selection.activityLessonID == sessionID)
+        #expect(selection.activityFilter == .finished)
+        #expect(selection.foldedActivityOwners == [otherClassID])
+        #expect(selection.plannedSessionID == planned)
+        selection.forgetChoices()
+        #expect(selection.activityLessonID == nil)
+        #expect(selection.activityFilter == .current)
+        #expect(selection.foldedActivityOwners.isEmpty)
+        #expect(selection.plannedSessionID == nil)
+    }
+
     @Test func theAppOpensAtHomeUnlessATestAsksForTheClasses() {
         #expect(AppSection.first(for: ["Sensei"]) == .home)
         #expect(AppSection.first(for: ["Sensei", "-demo"]) == .home)

@@ -224,10 +224,10 @@ enum DemoData {
         try store.startWeeksA(on: monday.adding(days: -14))
         try store.addBreak(named: "Vacances de Noël", days: monday.adding(days: 5)...monday.adding(days: 20))
         let lessons: [(String, SchoolLevel, String, [(Int, WeekCycle, Int, Int, String)])] = [
-            ("2de 4", .seconde, "Athlétisme", [(1, .every, 510, 115, "Stade")]),
-            ("2de 2", .seconde, "Volley-ball", [(2, .every, 840, 115, "Gymnase A")]),
-            ("1re 1", .premiere, "Handball", [(2, .every, 645, 115, "Gymnase B"), (4, .a, 480, 55, "Gymnase A")]),
-            ("1re 3", .premiere, "Musculation", [(3, .every, 510, 115, "Salle 2")]),
+            ("2de 4", .seconde, "Athlétisme", [(1, .every, 510, 110, "Stade")]),
+            ("2de 2", .seconde, "Volley-ball", [(2, .every, 840, 110, "Gymnase A")]),
+            ("1re 1", .premiere, "Handball", [(2, .every, 645, 110, "Gymnase B"), (4, .a, 480, 110, "Gymnase A")]),
+            ("1re 3", .premiere, "Musculation", [(3, .every, 510, 110, "Salle 2")]),
         ]
         for (index, (name, level, activity, slots)) in lessons.enumerated() {
             let schoolClass = SchoolClass(name: name, level: level, track: .gt, schoolYear: schoolYear)
@@ -237,6 +237,14 @@ enum DemoData {
                 guard let time = LessonTime(start: start, duration: duration) else { continue }
                 try store.addSlot(
                     WeeklySlot(weekday: weekday, cycle: cycle, time: time, place: place), to: .schoolClass(schoolClass))
+            }
+            if ProcessInfo.processInfo.arguments.contains("-demo-activity-history") {
+                for offset in [-98, -56] {
+                    _ = try store.createSequence(
+                        title: "", activity: activity, objective: "",
+                        start: monday.adding(days: offset).start(in: calendar), sessionCount: 3,
+                        owner: .schoolClass(schoolClass))
+                }
             }
             let sequence = try store.createSequence(
                 title: "", activity: activity, objective: "",
@@ -280,7 +288,7 @@ enum DemoData {
     private static func prepare(_ session: ClassSession, _ store: SenseiStore) throws {
         let phases = [
             ("Échauffement collectif", 15), ("Passe et manchette", 20), ("Conserver le ballon en 3 × 3", 25),
-            ("Matchs en 6 × 6", 40), ("Bilan et rangement", 10),
+            ("Matchs en 6 × 6", 40), ("Bilan et rangement", 5),
         ]
         try store.prepare(
             session, objective: "Construire l’attaque en trois touches et appeler le ballon avant la passe.", notes: "",

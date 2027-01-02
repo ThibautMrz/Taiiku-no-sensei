@@ -58,6 +58,11 @@ struct FieldSession: Identifiable, Hashable {
     private var planningChoice: (day: SchoolDay, madeOn: SchoolDay)?
     /// The session whose preparation is open.
     var plannedSessionID: UUID?
+
+    // Window state: independent from the planning destination and the selected board.
+    var activityLessonID: UUID?
+    var activityFilter = SequenceListSnapshot.State.current
+    var foldedActivityOwners: Set<UUID> = []
     /// The session shown full screen on the field. Closing it leaves its timer going.
     var fieldSession: FieldSession?
     private var home = HomeChoice()
@@ -120,6 +125,9 @@ struct FieldSession: Identifiable, Hashable {
         home = HomeChoice()
         planningChoice = nil
         plannedSessionID = nil
+        activityLessonID = nil
+        activityFilter = .current
+        foldedActivityOwners.removeAll()
         fieldSession = nil
     }
 

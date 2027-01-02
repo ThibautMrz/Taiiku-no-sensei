@@ -7,9 +7,9 @@ import SwiftData
 // and no unique constraint. Each relationship is declared on one side only,
 // with its inverse.
 //
-// This is version 2 of the schema. It is frozen: FrozenSchemaTests fails when a stored
-// property changes. A change makes a version 3, and version 2 then goes to a file of its
-// own, as SenseiSchemaV1 is. The rules are in docs/parallel-development.md.
+// This is version 3 of the schema. It is frozen: FrozenSchemaTests fails when a stored
+// property changes. A change makes a version 4, and version 3 then goes to a file of its
+// own, as SenseiSchemaV2 is. The rules are in docs/version-1.1.md.
 //
 // A day is stored as the number of a SchoolDay. The dates of version 1 are only kept
 // to be read once, by SenseiDatabase.
@@ -21,6 +21,8 @@ import SwiftData
     var trackRaw: String = "gt"
     var schoolYear: String = ""
     var isArchived: Bool = false
+    /// From 0 to `classColorCount` - 1. Nil when the teacher chose none.
+    var colorIndex: Int?
     @Relationship(deleteRule: .cascade, inverse: \Student.schoolClass)
     var students: [Student]?
     @Relationship(deleteRule: .cascade, inverse: \TeachingSequence.schoolClass)
@@ -57,6 +59,8 @@ import SwiftData
     var name: String = ""
     var schoolYear: String = ""
     var isArchived: Bool = false
+    /// As that of a class.
+    var colorIndex: Int?
     @Relationship(deleteRule: .nullify, inverse: \Student.groups)
     var students: [Student]?
     @Relationship(deleteRule: .cascade, inverse: \TeachingSequence.group)
@@ -166,6 +170,9 @@ import SwiftData
     var members: [TeamMember]?
     @Relationship(deleteRule: .cascade, inverse: \LibraryUse.session)
     var libraryUses: [LibraryUse]?
+    /// Nil until something is written in it.
+    @Relationship(deleteRule: .cascade, inverse: \NotebookPage.session)
+    var notebookPage: NotebookPage?
 
     var day: SchoolDay {
         get { SchoolDay(number: dayNumber) ?? .unknown }
@@ -248,8 +255,8 @@ import SwiftData
     }
 }
 
-enum SenseiSchemaV2: VersionedSchema {
-    static let versionIdentifier = Schema.Version(2, 0, 0)
+enum SenseiSchemaV3: VersionedSchema {
+    static let versionIdentifier = Schema.Version(3, 0, 0)
 
     static var models: [any PersistentModel.Type] {
         [
@@ -259,7 +266,7 @@ enum SenseiSchemaV2: VersionedSchema {
             CriterionResult.self, Grade.self,
             TimeSlot.self, SchoolBreak.self, WeekLetterStart.self, SessionPhase.self,
             EquipmentItem.self, EquipmentBooking.self, SessionTeam.self, TeamMember.self,
-            LibraryItem.self, LibraryUse.self,
+            LibraryItem.self, LibraryUse.self, NotebookPage.self,
         ]
     }
 }
@@ -268,15 +275,20 @@ enum SenseiSchemaV2: VersionedSchema {
 /// has to be computed is written by `SenseiDatabase.fillDays`, which can start again
 /// after an interruption.
 enum SenseiMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SenseiSchemaV1.self, SenseiSchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] {
+        [SenseiSchemaV1.self, SenseiSchemaV2.self, SenseiSchemaV3.self]
+    }
 
     static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: SenseiSchemaV1.self, toVersion: SenseiSchemaV2.self)]
+        [
+            .lightweight(fromVersion: SenseiSchemaV1.self, toVersion: SenseiSchemaV2.self),
+            .lightweight(fromVersion: SenseiSchemaV2.self, toVersion: SenseiSchemaV3.self),
+        ]
     }
 }
 
 enum SenseiDatabase {
-    static var schema: Schema { Schema(versionedSchema: SenseiSchemaV2.self) }
+    static var schema: Schema { Schema(versionedSchema: SenseiSchemaV3.self) }
 
     /// Opens the database stored in this file, creating it when it does not exist.
     /// `calendar` gives the days of a database of version 1.

@@ -18,6 +18,8 @@ struct SequenceListSnapshot {
     struct Item: Identifiable, Equatable {
         let id: UUID
         let ownerID: UUID
+        let ownerName: String
+        let activity: String
         /// "Volley-ball · 2de 2"
         let title: String
         /// "Construire une attaque". Empty without one.
@@ -30,6 +32,25 @@ struct SequenceListSnapshot {
         var progress: Double { sessions.isEmpty ? 0 : Double(doneCount) / Double(sessions.count) }
     }
 
+    struct OwnerSection: Identifiable {
+        let id: UUID
+        let title: String
+        let sequences: [Item]
+    }
+
+    /// Keep the order of activeOwners and the dates of each owner's sequences.
+    func sections(for filter: State) -> [OwnerSection] {
+        let all = Dictionary(grouping: items, by: \.ownerID)
+        var seen = Set<UUID>()
+        return items.compactMap { item in
+            guard item.state == filter, seen.insert(item.ownerID).inserted,
+                let group = all[item.ownerID] else { return nil }
+            let current = group.first { $0.state == .current }
+            let title = current.map { "\(item.ownerName) · \($0.activity)" } ?? item.ownerName
+            return OwnerSection(id: item.ownerID, title: title, sequences: group.filter { $0.state == filter })
+        }
+    }
+
     let items: [Item]
 
     @MainActor
@@ -39,7 +60,8 @@ struct SequenceListSnapshot {
                 let sessions = (sequence.sessions ?? []).filter { !$0.isGone }.inOrder()
                 guard let first = sessions.first?.day, let last = sessions.last?.day else { return nil }
                 return Item(
-                    id: sequence.id, ownerID: owner.id, title: "\(sequence.activity) · \(owner.name)",
+                    id: sequence.id, ownerID: owner.id, ownerName: owner.name, activity: sequence.activity,
+                    title: "\(sequence.activity) · \(owner.name)",
                     subtitle: sequence.title == sequence.activity ? "" : sequence.title,
                     days: first == last ? first.weekdayTitle : periodTitle(from: first, to: last),
                     state: today < first ? .coming : last < today ? .finished : .current,

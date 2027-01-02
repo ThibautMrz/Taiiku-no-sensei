@@ -14,17 +14,20 @@ struct PreparedBackup: Sendable {
     let file: Data
 }
 
-/// Far more than years of data: a larger file is not a backup of this app.
-let maximumBackupSize = 50_000_000
+/// Far more than a year of drawn pages. Version 1.0 of the app stopped at 50 MB.
+let maximumBackupSize = 200_000_000
 
 /// Encrypts the data, then opens the result: a file that could not be restored is
 /// worse than an error.
-func prepareBackup(_ content: BackupContent, createdAt: Date, key: RecoveryKey) async throws -> PreparedBackup {
+func prepareBackup(
+    _ content: BackupContent, createdAt: Date, key: RecoveryKey, maximumSize: Int = maximumBackupSize
+) async throws -> PreparedBackup {
     let plain = try encodeBackup(content, createdAt: createdAt)
     _ = try decodeBackupFile(plain)
     let backup = PreparedBackup(
         createdAt: createdAt, key: key, plain: plain, file: try BackupCipher.seal(plain, with: key))
-    guard backup.file.count <= maximumBackupSize, try holds(backup, in: backup.file) else { throw BackupError.corrupt }
+    guard backup.file.count <= maximumSize else { throw BackupError.tooLarge }
+    guard try holds(backup, in: backup.file) else { throw BackupError.corrupt }
     return backup
 }
 
@@ -124,6 +127,6 @@ func readBackupFile(at url: URL, maximumSize: Int = maximumBackupSize) async thr
     do {
         return try await readFile(at: url, maximumSize: maximumSize)
     } catch is FileTooLarge {
-        throw BackupError.corrupt
+        throw BackupError.tooLarge
     }
 }

@@ -37,10 +37,12 @@ extension BackupContent {
         content.libraryUses = keepingOne(
             of: libraryUses, for: { [$0.itemID, $0.sequenceID, $0.sessionID] },
             { $0.id.uuidString < $1.id.uuidString })
+        content.notebookPages = onePagePerSession().pages
         return content
     }
 
-    /// Those of the lists where `withoutDuplicates` leaves something out.
+    /// Those of the lists where `withoutDuplicates` leaves something out. The pages of the
+    /// notebook are not there: their texts are kept, and their drawings counted apart.
     var recordCount: Int { attendances.count + assessments.count + results.count + grades.count + bookings.count + members.count + libraryUses.count }
 }
 

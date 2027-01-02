@@ -1,3 +1,4 @@
+import SenseiCore
 import SwiftData
 import SwiftUI
 
@@ -74,7 +75,9 @@ struct SessionDatesView: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: { deletion in
-            Text(deletion.day)
+            Text(
+                deletion.session.notebookPage == nil
+                    ? deletion.day : "\(deletion.day)\nSa page du carnet est supprimée aussi.")
         }
         .refusalAlert($refusal)
         .storeErrorAlert(isPresented: $saveFailed)
@@ -160,6 +163,14 @@ private struct SessionDateSheet: View {
                     Text(dayText(date))
                         .font(.headline)
                         .accessibilityIdentifier("chosen-date")
+                    if let usual {
+                        Text(
+                            [lessonTimeText(.newLesson(at: usual.start)), usual.place].filter { !$0.isEmpty }
+                                .joined(separator: " · ")
+                        )
+                        .foregroundStyle(Theme.quietText.color)
+                        .accessibilityIdentifier("usual-lesson")
+                    }
                     DatePicker(
                         "Date", selection: $date, displayedComponents: .date
                     )
@@ -186,6 +197,11 @@ private struct SessionDateSheet: View {
         .storeErrorAlert(isPresented: $saveFailed)
     }
 
+    /// The hours and the place of the sequence, for a new session only.
+    private var usual: (start: Int, place: String)? {
+        session == nil && !sequence.isGone ? SenseiStore(context: context).usualLesson(of: sequence) : nil
+    }
+
     private func save() {
         // The sheet takes a moment to close: another tap has nothing left to do.
         guard !isSaved else { return }
@@ -194,7 +210,8 @@ private struct SessionDateSheet: View {
             if let session {
                 try store.move(session, to: date)
             } else {
-                try store.addSession(on: date, to: sequence)
+                try store.addSession(
+                    on: date, time: usual.flatMap { .newLesson(at: $0.start) }, place: usual?.place ?? "", to: sequence)
             }
         }
         if saved {

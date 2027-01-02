@@ -20,6 +20,8 @@ struct PlanningSnapshot {
         let place: String
         let isCancelled: Bool
         let isValidated: Bool
+        /// The break that came over it, as "Vacances de Noël". Nil when it is cancelled.
+        let breakName: String?
         /// What falls at the same hours, one sentence each.
         let conflicts: [String]
 
@@ -29,7 +31,7 @@ struct PlanningSnapshot {
         var words: String {
             [
                 time, ownerName, activity, "séance \(number) sur \(count)", place.isEmpty ? nil : place,
-                isCancelled ? "annulée" : nil, isValidated ? "validée" : nil,
+                isCancelled ? "annulée" : nil, isValidated ? "validée" : nil, breakName.map { "pendant un jour sans cours : \($0)" },
             ].compactMap { $0 }.joined(separator: ", ") + conflicts.map { ". \($0)" }.joined()
         }
     }
@@ -45,7 +47,8 @@ struct PlanningSnapshot {
         let owners = activeOwners(classes: classes, groups: groups)
         hasOwner = !owners.isEmpty
         self.letters = letters
-        self.breaks = breaks.filter { !$0.isGone }.compactMap { item in item.days.map { (item.name, $0) } }
+        let pauses = breaks.filter { !$0.isGone }.compactMap { item in item.days.map { (name: item.name, days: $0) } }
+        self.breaks = pauses
 
         var lines: [SchoolDay: [Line]] = [:]
         for owner in owners {
@@ -63,14 +66,20 @@ struct PlanningSnapshot {
         entries = lines.mapValues { lines in
             let compared = lines.map(\.compared)
             let names = Dictionary(lines.map { ($0.session.id, $0.owner.name) }, uniquingKeysWith: { first, _ in first })
-            return lines.sorted { $0.isBefore($1) }.map { Entry($0, compared: compared, names: names) }
+            let pause = lines.first.flatMap { Self.breakName(on: $0.session.day, in: pauses) }
+            return lines.sorted { $0.isBefore($1) }
+                .map { Entry($0, breakName: pause, compared: compared, names: names) }
         }
     }
 
     func entries(on day: SchoolDay) -> [Entry] { entries[day] ?? [] }
 
     /// "Vacances de Noël". Nil on a day of lessons.
-    func breakName(on day: SchoolDay) -> String? {
+    func breakName(on day: SchoolDay) -> String? { Self.breakName(on: day, in: breaks) }
+
+    private static func breakName(
+        on day: SchoolDay, in breaks: [(name: String, days: ClosedRange<SchoolDay>)]
+    ) -> String? {
         breaks.first { $0.days.contains(day) }.map { $0.name.isEmpty ? "Sans cours" : $0.name }
     }
 
@@ -102,7 +111,7 @@ private struct Line {
 }
 
 extension PlanningSnapshot.Entry {
-    fileprivate init(_ line: Line, compared: [TimetableEntry], names: [UUID: String]) {
+    fileprivate init(_ line: Line, breakName: String?, compared: [TimetableEntry], names: [UUID: String]) {
         id = line.session.id
         sequenceID = line.sequence.id
         ownerID = line.owner.id
@@ -116,6 +125,7 @@ extension PlanningSnapshot.Entry {
         place = line.session.place
         isCancelled = line.session.isCancelled
         isValidated = line.session.isValidated
+        self.breakName = line.session.isCancelled ? nil : breakName
         conflicts = SenseiCore.conflicts(of: line.compared, with: compared).map { conflictText($0, names: names) }
     }
 }

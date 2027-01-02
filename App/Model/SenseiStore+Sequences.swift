@@ -8,12 +8,12 @@ import SwiftData
 extension SenseiStore {
     // MARK: Sequences
 
-    /// Creates a sequence with the sessions of `lessons(from:count:for:)`.
+    /// Creates a sequence with the sessions of `lessons(from:count:following:for:)`.
     func createSequence(
         title: String, activity: String, objective: String, start: Date, sessionCount: Int,
-        owner: SequenceOwner
+        following schedule: LessonSchedule = .slots, owner: SequenceOwner
     ) throws -> TeachingSequence {
-        let lessons = try lessons(from: day(start), count: sessionCount, for: owner)
+        let lessons = try lessons(from: day(start), count: sessionCount, following: schedule, for: owner)
         guard let firstDay = lessons.first?.day else { throw StoreError.noSessions }
         try refuseOverlap(of: lessons.map(\.day), with: owner.sequences)
 
@@ -177,7 +177,8 @@ extension SenseiStore {
             .filter { record in record.session.map { ids.contains($0.id) } ?? false }
     }
 
-    /// The phases, the equipment and the teams of these sessions, to delete before them too.
+    /// The phases, the equipment, the teams and the notebook pages of these sessions, to
+    /// delete before them too.
     func plans(of sessions: [ClassSession]) throws -> [any PersistentModel] {
         let ids = Set(sessions.map(\.id))
         func isGoing(_ session: ClassSession?) -> Bool { session.map { ids.contains($0.id) } ?? false }
@@ -186,7 +187,8 @@ extension SenseiStore {
         let members = try context.fetch(FetchDescriptor<TeamMember>()).filter { isGoing($0.session) }
         let teams = try context.fetch(FetchDescriptor<SessionTeam>()).filter { isGoing($0.session) }
         let uses = try context.fetch(FetchDescriptor<LibraryUse>()).filter { isGoing($0.session) }
-        return phases + bookings + members + teams + uses
+        let pages = try context.fetch(FetchDescriptor<NotebookPage>()).filter { isGoing($0.session) }
+        return phases + bookings + members + teams + uses + pages
     }
 
     /// The caller saves.

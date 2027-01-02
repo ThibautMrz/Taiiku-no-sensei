@@ -32,6 +32,7 @@ enum RosterSheet: Identifiable {
     case archives
     case backup
     case lock
+    case reminders
 
     var id: String {
         switch self {
@@ -61,6 +62,7 @@ enum RosterSheet: Identifiable {
         case .archives: "archives"
         case .backup: "backup"
         case .lock: "lock"
+        case .reminders: "reminders"
         }
     }
 }

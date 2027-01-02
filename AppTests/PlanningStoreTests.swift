@@ -32,8 +32,8 @@ struct PlanningStoreTests {
             "Badminton", owner: .schoolClass(classe), dates: [database.day(9, 7), database.day(9, 14)])
         session1 = badminton.sessionsByDate[0]
         session2 = badminton.sessionsByDate[1]
-        morning = try #require(LessonTime(start: 480, duration: 60))
-        afternoon = try #require(LessonTime(start: 840, duration: 115))
+        morning = try #require(LessonTime.newLesson(at: 480))
+        afternoon = try #require(LessonTime.newLesson(at: 840))
     }
 
     private struct SaveFailure: Error {}
@@ -119,19 +119,170 @@ struct PlanningStoreTests {
         #expect(sequence.startDay == (try day(10, 12)))
     }
 
-    /// A week B never comes while no week A is given.
-    @Test func withoutASlotThatComesThereIsOneSessionEachWeek() throws {
-        try store.addSlot(WeeklySlot(weekday: 4, cycle: .b, time: morning), to: .schoolClass(other))
+    // MARK: Common hours
+
+    /// The day, the hour and the place are given once. Both ends of a break are left out.
+    @Test func aNewSequenceHasTheSameHoursEveryWeek() throws {
+        try store.addBreak(named: "Pont", days: day(10, 12)...day(10, 19))
+        let slot = WeeklySlot(weekday: 1, time: morning, place: " Gymnase A ")
+        let plan = try store.plan(from: day(10, 5), count: 3, following: .weekly(slot), for: .schoolClass(other))
+        #expect(plan.skipped == [.init(day: try day(10, 12), name: "Pont"), .init(day: try day(10, 19), name: "Pont")])
+
+        let sequence = try store.createSequence(
+            title: "", activity: "Volley-ball", objective: "", start: database.day(10, 5), sessionCount: 3,
+            following: .weekly(slot), owner: .schoolClass(other))
+
+        let sessions = (sequence.sessions ?? []).inOrder()
+        #expect(sessions.map(\.day) == [try day(10, 5), try day(10, 26), try day(11, 2)])
+        #expect(sessions.allSatisfy { $0.time == morning && $0.place == "Gymnase A" })
+        #expect(other.timeSlots?.isEmpty != false)
+    }
+
+    /// Only the day asked changes, to the minute, and the usual hours stay those of the others.
+    @Test func anExceptionLeavesTheOtherWeeks() throws {
+        let slot = WeeklySlot(weekday: 1, time: morning, place: "Gymnase A")
+        let sequence = try store.createSequence(
+            title: "", activity: "Volley-ball", objective: "", start: database.day(10, 5), sessionCount: 3,
+            following: .weekly(slot), owner: .schoolClass(other))
+        let sessions = (sequence.sessions ?? []).inOrder()
+        let later = try #require(LessonTime.newLesson(at: 555))
+
+        try store.move(sessions[1], to: database.day(10, 12), time: later, place: "Stade")
+
+        #expect(sessions.map(\.time) == [morning, later, morning])
+        #expect(lessonTimeText(sessions[1].time) == "9 h 15 – 11 h 05")
+        #expect(sessions.map(\.place) == ["Gymnase A", "Stade", "Gymnase A"])
+        let usual = store.usualLesson(of: sequence)
+        #expect(usual?.start == 480 && usual?.place == "Gymnase A")
+        #expect(store.usualLesson(of: badminton) == nil)
+    }
+
+    /// A slot made before the rule of 110 minutes gives lessons of 110 minutes. The
+    /// sessions that exist keep their duration, even when they move.
+    @Test func onlyNewLessonsLast110Minutes() throws {
+        let short = try #require(LessonTime(start: 480, duration: 55))
+        let slot = TimeSlot(WeeklySlot(weekday: 1, time: short))
+        context.insert(slot)
+        slot.schoolClass = other
+        try store.move(session1, to: database.day(9, 7), time: short, place: "")
+        let sequence = try store.createSequence(
+            title: "", activity: "Volley-ball", objective: "", start: database.day(10, 5), sessionCount: 1,
+            owner: .schoolClass(other))
+        #expect(sequence.sessions?.first?.time == morning)
+        #expect(session1.time == short)
+        #expect(slot.durationMinutes == 55)
+    }
+
+    // MARK: What to check
+
+    @Test func whatIsAlreadyTakenIsTold() throws {
+        try store.move(session1, to: database.day(9, 7), time: morning, place: "Gymnase A")
+        try store.addBreak(named: "Pont", days: day(9, 14)...day(9, 14))
+        let owner = SequenceOwner.schoolClass(other)
+        let lessons = [
+            Lesson(day: try day(9, 7), time: morning, place: "gymnase a"),
+            Lesson(day: try day(9, 7), time: afternoon, place: "Gymnase A"), Lesson(day: try day(9, 14), time: morning),
+        ]
+        #expect(
+            try store.warnings(for: lessons, of: owner)
+                == [["Même lieu que 2de 4"], [], ["Ce jour est sans cours : Pont."]])
+        // A session that moves is not in its own way.
+        let same = [Lesson(day: try day(9, 7), time: morning, place: "Gymnase A")]
+        #expect(try store.warnings(for: same, of: .schoolClass(classe), replacing: [session1]) == [[]])
+        try store.setCancelled(true, for: session1)
+        #expect(try store.warnings(for: [lessons[0]], of: owner) == [[]])
+        #expect(try store.warnings(for: [], of: owner).isEmpty)
+    }
+
+    @Test func aBreakAddedLaterChangesNoSession() throws {
+        try store.setMark(AttendanceMark(status: .absent), for: eleveA, in: session1)
+        try store.prepare(session1, objective: "Servir", notes: "", phases: [])
+        let days = try day(9, 7)...day(9, 13)
+        try store.addBreak(named: "Fermeture", days: days)
+
+        #expect(try store.sessions(during: days).map(\.id) == [session1.id])
+        #expect(session1.day == (try day(9, 7)) && session1.objective == "Servir" && !session1.isCancelled)
+        #expect(session1.attendances?.count == 1)
+        let snapshot = PlanningSnapshot(
+            classes: [classe], groups: [], breaks: try context.fetch(FetchDescriptor<SchoolBreak>()),
+            letters: WeekLetters(firstWeeks: []))
+        #expect(snapshot.entries(on: try day(9, 7)).map(\.breakName) == ["Fermeture"])
+        #expect(snapshot.entries(on: try day(9, 14)).map(\.breakName) == [nil])
+
+        try store.setCancelled(true, for: session1)
+        #expect(try store.sessions(during: days).isEmpty)
+    }
+
+    @Test func withoutAnySlotThereIsOneSessionEachWeek() throws {
         try store.addBreak(named: "Pont", days: try day(9, 14)...day(9, 14))
-        let lessons = try store.lessons(from: day(9, 7), count: 3, for: .schoolClass(other))
+        let lessons = try store.plan(from: day(9, 7), count: 3, for: .schoolClass(other)).lessons
         #expect(lessons == [Lesson(day: try day(9, 7)), Lesson(day: try day(9, 21)), Lesson(day: try day(9, 28))])
-        #expect(try store.lessons(from: day(9, 7), count: 0, for: .schoolClass(other)).isEmpty)
+        #expect(try store.plan(from: day(9, 7), count: 0, for: .schoolClass(other)).lessons.isEmpty)
+    }
+
+    private func sequenceCount() throws -> Int { try context.fetchCount(FetchDescriptor<TeachingSequence>()) }
+
+    /// A week A never comes while none is given: no lesson on another day instead.
+    @Test func aSlotThatNeverComesCreatesNothing() throws {
+        let owner = SequenceOwner.schoolClass(other)
+        try store.addSlot(WeeklySlot(weekday: 4, cycle: .a, time: morning), to: owner)
+        #expect(try store.plan(from: day(9, 7), count: 2, for: owner).lessons.isEmpty)
+        #expect(throws: StoreError.tooFewLessons(found: 0, asked: 2)) {
+            try store.copy(badminton, to: owner, from: day(9, 7))
+        }
+        #expect(throws: StoreError.tooFewLessons(found: 0, asked: 6)) {
+            try store.createSequence(
+                title: "", activity: "Danse", objective: "", start: database.day(9, 7), sessionCount: 6, owner: owner)
+        }
+        #expect(try sequenceCount() == 1 && !context.hasChanges)
+
+        try store.startWeeksA(on: try day(9, 7))
+        let copy = try store.copy(badminton, to: owner, from: day(9, 7))
+        #expect((copy.sessions ?? []).inOrder().map(\.day) == [try day(9, 10), try day(9, 24)])
+    }
+
+    /// Two weeks are left before a closure of more than two years.
+    @Test func aCopyIsNeverShortened() throws {
+        try store.addSession(on: database.day(9, 21), to: badminton)
+        let end = store.day(try database.day(12, 31, year: 2028))
+        try store.addBreak(named: "Travaux", days: try day(10, 19)...end)
+        let weekly = LessonSchedule.weekly(WeeklySlot(weekday: 1, time: morning))
+        for schedule in [weekly, .slots] {
+            #expect(throws: StoreError.tooFewLessons(found: 2, asked: 3)) {
+                try store.copy(badminton, to: .schoolClass(other), from: day(10, 5), following: schedule)
+            }
+        }
+        #expect(try sequenceCount() == 1 && !context.hasChanges)
+        let text = refusalText(.tooFewLessons(found: 2, asked: 3), owner: nil)
+        #expect(text.hasPrefix("Seulement 2 dates trouvées sur 3"))
+    }
+
+    /// Both are older than the rule of 110 minutes. They stay as they are.
+    @Test func anOldSlotTooLateGivesNoNewLesson() throws {
+        let owner = SequenceOwner.schoolClass(other)
+        let slot = TimeSlot(WeeklySlot(weekday: 1, time: try #require(LessonTime(start: 1330, duration: 55))))
+        context.insert(slot)
+        slot.schoolClass = other
+        #expect(try store.plan(from: day(9, 7), count: 1, for: owner).lessons.first?.time?.end == 1440)
+
+        slot.startMinute = 1350
+        try context.save()
+        #expect(throws: StoreError.lateSlot(weekday: 1, start: 1350)) {
+            try store.copy(badminton, to: owner, from: day(9, 7))
+        }
+        #expect(slot.durationMinutes == 55)
+        #expect(try sequenceCount() == 1 && !context.hasChanges)
+        #expect(refusalText(.lateSlot(weekday: 1, start: 1350), owner: nil).contains("lundi à 22 h 30"))
+        // Another slot can still be added, and this one corrected.
+        try store.addSlot(WeeklySlot(weekday: 2, time: morning), to: owner)
+        try store.update(slot, to: WeeklySlot(weekday: 1, time: morning))
+        #expect(slot.durationMinutes == 110)
     }
 
     @Test func theSlotsOfOneClassNeverMeet() throws {
         let owner = SequenceOwner.schoolClass(other)
         let first = try store.addSlot(WeeklySlot(weekday: 1, time: morning), to: owner)
-        let later = try #require(LessonTime(start: 510, duration: 60))
+        let later = try #require(LessonTime.newLesson(at: 510))
         for time in [morning, later] {
             #expect(throws: StoreError.slotConflict(weekday: 1)) {
                 try store.addSlot(WeeklySlot(weekday: 1, time: time), to: owner)
@@ -152,7 +303,7 @@ struct PlanningStoreTests {
         #expect(!context.hasChanges)
 
         try store.startWeeksA(on: try day(9, 7))
-        let lessons = try store.lessons(from: day(9, 7), count: 4, for: owner)
+        let lessons = try store.plan(from: day(9, 7), count: 4, for: owner).lessons
         #expect(lessons.map(\.day) == [try day(9, 7), try day(9, 7), try day(9, 14), try day(9, 14)])
         #expect(lessons.map(\.time) == [morning, afternoon, morning, afternoon])
     }
