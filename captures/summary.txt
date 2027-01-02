@@ -1,0 +1,52 @@
+status: success
+commit: 354e2d7ff6805c1af62c28868258e13a2e4ccf41 (ci/crapaud/only-BannerTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/53287558782
+tests: unit tests and UI test class BannerTests only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2027-01-02 08:08:11 -0400
+clock of part-iPhone-1: 2027-01-02 08:52:45 -0300
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 370 | 0 | 0 | 8.69 | 27.94 | 1 |
+| unit | iPhone | Passed | 370 | 0 | 0 | 10.27 | 18.89 | 1 |
+| BannerTests | iPad | Passed | 5 | 0 | 0 | 26.27 | 20.05 | 4 |
+| BannerTests | iPhone | Passed | 5 | 0 | 0 | 17.61 | 7.49 | 3 |
+
+no failure
+
+FULL YEAR drawn pages, restore (main thread): 595 ms
+FULL YEAR drawn pages, read (main thread): 396 ms
+FULL YEAR drawn pages, encode, encrypt and check: 2288 ms
+FULL YEAR drawn pages, file: 108487931 bytes, limit 200000000
+FULL YEAR drawn pages, open and try: 2227 ms
+FULL YEAR drawn pages, peak memory of all the tests: 907 MB
+FULL YEAR restore on an empty device (main thread): 1837 ms
+FULL YEAR read for an export (main thread): 984 ms
+FULL YEAR encode, encrypt and check: 316 ms
+FULL YEAR file: 2741623 bytes
+FULL YEAR open the file: 116 ms
+FULL YEAR trial in memory: 2870 ms
+FULL YEAR restore over a full year (main thread): 2950 ms
+FULL YEAR board of a sequence (main thread): 51 ms
+FULL YEAR delete a session (main thread): 274 ms
+FULL YEAR delete a class (main thread): 486 ms
+FULL YEAR drawn pages, restore (main thread): 269 ms
+FULL YEAR drawn pages, read (main thread): 201 ms
+FULL YEAR drawn pages, encode, encrypt and check: 1583 ms
+FULL YEAR drawn pages, file: 108488935 bytes, limit 200000000
+FULL YEAR drawn pages, open and try: 1414 ms
+FULL YEAR drawn pages, peak memory of all the tests: 867 MB
+FULL YEAR restore on an empty device (main thread): 1006 ms
+FULL YEAR read for an export (main thread): 421 ms
+FULL YEAR encode, encrypt and check: 173 ms
+FULL YEAR file: 2741623 bytes
+FULL YEAR open the file: 72 ms
+FULL YEAR trial in memory: 1592 ms
+FULL YEAR restore over a full year (main thread): 2689 ms
+FULL YEAR board of a sequence (main thread): 46 ms
+FULL YEAR delete a session (main thread): 261 ms
+FULL YEAR delete a class (main thread): 510 ms
