@@ -302,8 +302,9 @@ struct ClassTabsView: View {
         attempt($saveFailed) {
             let erased = try SenseiStore(context: context).erasedCounts(with: owner)
             let text = erasedText(students: erased.students, sessions: erased.sessions)
+            let pages = erasedNotebookText(owner.sequences)
             deletion = Deletion(
-                owner: owner, message: [owner.name, text].compactMap { $0 }.joined(separator: "\n"))
+                owner: owner, message: [owner.name, text, pages].compactMap { $0 }.joined(separator: "\n"))
             isConfirmingDeletion = true
         }
     }
