@@ -14,6 +14,9 @@ struct SequenceListView: View {
     @Query private var allSequences: [TeachingSequence]
     // Only counted, so that the screen follows what is added and deleted elsewhere.
     @Query private var allSessions: [ClassSession]
+    // This destination belongs to Activities, not the Planning tab.
+    @State private var selectedLesson: UUID?
+    @State private var collapsedSequences: Set<UUID> = []
     @State private var state = SequenceListSnapshot.State.current
 
     init(selection: AppSelection, today: Date, open: @escaping (RosterSheet) -> Void) {
@@ -47,13 +50,18 @@ struct SequenceListView: View {
             ForEach(items) { item in
                 Section {
                     header(item)
-                    ForEach(item.sessions) { session in row(session, of: item) }
+                    if !collapsedSequences.contains(item.id) {
+                        ForEach(item.sessions) { session in row(session, of: item) }
+                    }
                 }
             }
         }
         .pageBackdrop()
         .navigationTitle("Séquences")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $selectedLesson) { id in
+            SessionPlanView(sessionID: id, selection: selection, today: today, open: open)
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 let owners = activeOwners(classes: classes, groups: groups)
@@ -87,6 +95,21 @@ struct SequenceListView: View {
                     Text(item.days).font(.subheadline).foregroundStyle(Theme.quietText.color)
                 }
                 Spacer(minLength: 0)
+                let folded = collapsedSequences.contains(item.id)
+                Button {
+                    if folded {
+                        collapsedSequences.remove(item.id)
+                    } else {
+                        collapsedSequences.insert(item.id)
+                    }
+                } label: {
+                    Image(systemName: folded ? "chevron.right" : "chevron.down")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("\(folded ? "Déplier" : "Replier") les séances de \(item.title)")
+                .accessibilityIdentifier("fold-lessons-\(item.title)")
                 Badge(text: "\(item.doneCount)/\(item.sessions.count)", colors: Theme.exempt)
                     .accessibilityLabel("\(item.doneCount) séances passées sur \(item.sessions.count)")
             }
@@ -114,11 +137,12 @@ struct SequenceListView: View {
     private func row(_ session: SequenceListSnapshot.Session, of item: SequenceListSnapshot.Item) -> some View {
         let (word, colors) = status(session)
         return Button {
-            selection.openPlan(session.id, day: session.day, today: todayDay)
+            selectedLesson = session.id
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.title).foregroundStyle(Color.primary).lineLimit(2)
+                    Text(session.title == "Séance \(session.number)" ? session.title : "Séance \(session.number) · \(session.title)")
+                        .foregroundStyle(Color.primary).lineLimit(2)
                     Text(dayText(session.day.start(in: .current)))
                         .font(.subheadline)
                         .foregroundStyle(Theme.quietText.color)
