@@ -3,6 +3,12 @@ import PencilKit
 import SenseiCore
 import SwiftUI
 
+/// Text editing and other sessions must never share undo actions with the page.
+final class NotebookCanvas: PKCanvasView {
+    private let history = UndoManager()
+    override var undoManager: UndoManager? { history }
+}
+
 /// A draft lives only as long as its editor. Reuse its canvas (including undo
 /// history) when the editor changes size. Never resample stored stroke coordinates.
 @MainActor
@@ -11,10 +17,10 @@ final class NotebookDraft: NSObject, ObservableObject, PKCanvasViewDelegate {
         case pen = "Stylo", marker = "Surligneur", eraser = "Gomme"
     }
 
-    let canvas = PKCanvasView()
+    let canvas = NotebookCanvas()
     let unreadable: Bool
     @Published var instrument = Instrument.pen { didSet { updateTool() } }
-    @Published var color = Color.primary { didSet { updateTool() } }
+    @Published var color = Color.black { didSet { updateTool() } }
     @Published var text: String { didSet { changed() } }
     @Published private(set) var dirty = false
     @Published private(set) var failure: String?
@@ -35,9 +41,11 @@ final class NotebookDraft: NSObject, ObservableObject, PKCanvasViewDelegate {
             canvas.drawing = restored
             hasInk = !restored.strokes.isEmpty
         }
-        canvas.drawingPolicy = .anyInput
+        canvas.overrideUserInterfaceStyle = .light
+        canvas.drawingPolicy = UIDevice.current.userInterfaceIdiom == .pad ? .pencilOnly : .anyInput
         canvas.isScrollEnabled = false
-        canvas.backgroundColor = .systemBackground
+        canvas.backgroundColor = .white
+        canvas.isAccessibilityElement = true
         canvas.accessibilityLabel = "Schéma de la séance"
         canvas.accessibilityIdentifier = "notebook-canvas"
         updateTool()

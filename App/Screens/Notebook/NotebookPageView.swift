@@ -73,6 +73,7 @@ private struct NotebookEditor: View {
 private struct NotebookFields: View {
     @ObservedObject var draft: NotebookDraft
     @FocusState private var editing: Bool
+    @AppStorage("notebook.drawWithFinger") private var drawWithFinger = false
 
     var body: some View {
         Text("Notes").font(.headline)
@@ -112,6 +113,14 @@ private struct NotebookFields: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                Toggle("Dessiner au doigt", isOn: $drawWithFinger)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("notebook-finger")
+                    .onChange(of: drawWithFinger, initial: true) { _, allow in
+                        draft.canvas.drawingPolicy = allow ? .anyInput : .pencilOnly
+                    }
+            }
             Picker("Outil", selection: $draft.instrument) {
                 ForEach(NotebookDraft.Instrument.allCases, id: \.self) { tool in
                     Text(tool.rawValue).tag(tool)
