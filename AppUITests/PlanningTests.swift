@@ -162,8 +162,10 @@ final class PlanningTests: UITestCase {
         capture("sequences")
         scroll(to: app.buttons["edit-sequence-Musculation · 1re 3"], in: app)
         XCTAssertTrue(app.buttons["edit-sequence-Musculation · 1re 3"].exists)
-        if !isPad { for _ in 0..<2 { app.swipeDown() } }
-        tap(app.buttons["sequences-coming"])
+        // The list went down to the last class: the choice is at its top.
+        let coming = app.buttons["sequences-coming"]
+        for _ in 0..<8 where !(coming.exists && coming.isHittable) { app.swipeDown() }
+        tap(coming)
         XCTAssertTrue(element("no-sequence", in: app).waitForExistence(timeout: 10))
     }
 
