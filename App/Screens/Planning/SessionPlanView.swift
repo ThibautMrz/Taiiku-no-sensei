@@ -19,6 +19,7 @@ struct SessionPlanView: View {
     @Query private var breaks: [SchoolBreak]
     @State private var part = Part.plan
     @State private var saveFailed = false
+    @State private var showsNotebook = false
 
     init(sessionID: UUID, selection: AppSelection, today: Date, open: @escaping (RosterSheet) -> Void) {
         self.sessionID = sessionID
@@ -46,6 +47,12 @@ struct SessionPlanView: View {
         return List {
             Section {
                 header(session, sequence, owner, entry)
+                Button { showsNotebook = true } label: {
+                    Label("Carnet de la séance", systemImage: "book.closed")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .foregroundStyle(Theme.link.text.color)
+                .accessibilityIdentifier("session-notebook")
                 ChoiceButtons(
                     [
                         Choice(value: .plan, title: "Séance", id: "plan-session"),
@@ -106,6 +113,7 @@ struct SessionPlanView: View {
                 .accessibilityIdentifier("edit-plan")
             }
         }
+        .fullScreenCover(isPresented: $showsNotebook) { NotebookPageView(sessionID: sessionID) }
         .storeErrorAlert(isPresented: $saveFailed)
     }
 

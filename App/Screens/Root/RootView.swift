@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var columns: NavigationSplitViewVisibility
     /// Of a wide window, once it is known.
     @State private var windowSize = CGSize.zero
+    @State private var showsNotebook = false
     @State private var sheet: RosterSheet?
     /// What a second tap on "Absent" gives back. Kept above the boards: they are
     /// made again each time another class, sequence or section is shown.
@@ -42,6 +43,7 @@ struct RootView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             FieldBar { selection.fieldSession = FieldSession(id: $0) }.id(restoreCount)
         }
+        .fullScreenCover(isPresented: $showsNotebook) { NotebookIndexView() }
         .sheet(item: $sheet) { sheetContent($0) }
         .followsReminders(selection: selection, today: today)
         .fullScreenCover(item: $selection.fieldSession) { field in
@@ -77,7 +79,10 @@ struct RootView: View {
 
     private var wide: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SidebarView(selection: selection, today: today, onChoose: { closeCoveringSidebar() })
+            SidebarView(
+                selection: selection, today: today, showNotebook: { showsNotebook = true },
+                onChoose: { closeCoveringSidebar() }
+            )
                 .id(restoreCount)
                 .navigationSplitViewColumnWidth(280)
         } detail: {
@@ -166,6 +171,14 @@ struct RootView: View {
                 .id(restoreCount)
         case .more:
             MoreView { sheet = $0 }
+                .toolbar {
+                    if sizeClass != .regular {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Carnet") { showsNotebook = true }
+                                .accessibilityIdentifier("section-notebook")
+                        }
+                    }
+                }
                 .navigationTitle(section.title)
                 .navigationBarTitleDisplayMode(.inline)
         }
