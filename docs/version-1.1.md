@@ -52,7 +52,7 @@ var notebookPage: NotebookPage?
 
 1. Le dessin est enregistré sous la forme native de PencilKit. Les traits restent modifiables.
 2. Le canevas a une largeur logique fixe : `notebookPageWidth = 768` points. Un écran plus étroit réduit l’affichage. Il ne change jamais les traits.
-3. Un dessin fait 10 Mo au plus (`maxDrawingBytes`). `SenseiStore` refuse le reste avec `StoreError.drawingTooLarge`. La saisie reste à l’écran.
+3. Un dessin fait 2 Mo au plus (`maxDrawingBytes`). Une page ordinaire fait beaucoup moins. `SenseiStore` refuse le reste avec `StoreError.drawingTooLarge`. La saisie reste à l’écran.
 4. Si `PKDrawing(data:)` échoue, l’écran affiche « Dessin illisible ». Il n’enregistre rien par-dessus.
 
 ### Méthodes de `SenseiStore`
@@ -68,6 +68,8 @@ L’écran appelle cette méthode quand on le quitte, quand l’appli passe en a
 
 - Une nouvelle liste `notebookPages` : `id`, `sessionID`, `text`, `drawing` (base64). Elle est vide dans un ancien fichier.
 - Le dessin est dans la sauvegarde chiffrée. Ce n’est pas le cas des documents de la bibliothèque.
+- La version 1.0 refuse une sauvegarde de plus de 50 Mo. La limite passe à 200 Mo. Claude mesure la durée et la mémoire avec une année complète : 300 pages dessinées. Si la mesure est mauvaise, les dessins sont compressés dans le fichier.
+- Une sauvegarde trop lourde a son propre message. Elle ne dit plus « fichier abîmé ».
 - Une seule page par séance. En cas de doublon, l’appli garde celle qui a un dessin, puis le texte le plus long. L’écran de contrôle compte les doublons.
 - Une version 1.0 de l’appli ignore cette liste. Elle ne doit donc pas restaurer un fichier de la version 1.1 : le contenu passe en version 4, et la version 1.0 le refuse avec un message clair.
 
