@@ -8,12 +8,12 @@ import SwiftData
 extension SenseiStore {
     // MARK: Sequences
 
-    /// Creates a sequence with the sessions of `plan(from:count:following:for:)`.
+    /// Creates a sequence with the sessions of `lessons(from:count:following:for:)`.
     func createSequence(
         title: String, activity: String, objective: String, start: Date, sessionCount: Int,
         following schedule: LessonSchedule = .slots, owner: SequenceOwner
     ) throws -> TeachingSequence {
-        let lessons = try plan(from: day(start), count: sessionCount, following: schedule, for: owner).lessons
+        let lessons = try lessons(from: day(start), count: sessionCount, following: schedule, for: owner)
         guard let firstDay = lessons.first?.day else { throw StoreError.noSessions }
         try refuseOverlap(of: lessons.map(\.day), with: owner.sequences)
 

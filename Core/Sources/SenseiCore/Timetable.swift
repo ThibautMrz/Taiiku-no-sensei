@@ -69,11 +69,13 @@ public struct WeeklySlot: Equatable, Sendable {
     }
 
     /// The same with the duration of the new lessons, as a slot can be older than this
-    /// rule. One that would go past midnight stays as it is.
-    public var forNewLessons: WeeklySlot {
-        var slot = self
-        slot.time = LessonTime.newLesson(at: time.start) ?? time
-        return slot
+    /// rule. Nil when such a lesson would go past midnight: it can give no new lesson.
+    public var forNewLessons: WeeklySlot? {
+        LessonTime.newLesson(at: time.start).map { time in
+            var slot = self
+            slot.time = time
+            return slot
+        }
     }
 
     public func isHeld(on day: SchoolDay, letters: WeekLetters) -> Bool {

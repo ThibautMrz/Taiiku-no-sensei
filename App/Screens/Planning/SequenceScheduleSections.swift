@@ -75,10 +75,15 @@ struct SequenceScheduleSections: View {
 
     @ViewBuilder
     private func dates(_ store: SenseiStore) -> some View {
-        let rows = rows(store)
+        let (rows, refusal) = preview(store)
         let skipped = rows.count { $0.number == nil }
         Section {
             ForEach(rows) { row in line(row) }
+            if let refusal {
+                Label(refusal, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.forgottenKit.text.color)
+                    .accessibilityIdentifier("schedule-refusal")
+            }
         } header: {
             SectionTitle("Dates des séances")
         } footer: {
@@ -116,11 +121,18 @@ struct SequenceScheduleSections: View {
         .foregroundStyle(row.number == nil ? Theme.quietText.color : Color.primary)
     }
 
-    /// The dates that the save creates, and those it leaves out, in order.
-    private func rows(_ store: SenseiStore) -> [Row] {
-        guard let schedule = draft.schedule(from: start, for: owner),
-            let plan = try? store.plan(from: start, count: count, following: schedule, for: owner)
-        else { return [] }
+    /// The dates that the save creates, and those it leaves out, in order. Then why the
+    /// save would be refused.
+    private func preview(_ store: SenseiStore) -> (rows: [Row], refusal: String?) {
+        guard let schedule = draft.schedule(from: start, for: owner) else { return ([], nil) }
+        let plan: SequencePlan
+        do {
+            plan = try store.plan(from: start, count: count, following: schedule, for: owner)
+        } catch {
+            return ([], (error as? StoreError).map { refusalText($0, owner: owner) })
+        }
+        let found = plan.lessons.count
+        let refusal = found < count ? refusalText(.tooFewLessons(found: found, asked: count), owner: owner) : nil
         let warnings = (try? store.warnings(for: plan.lessons, of: owner)) ?? []
         let kept = plan.lessons.enumerated().map { index, lesson in
             Row(
@@ -128,6 +140,6 @@ struct SequenceScheduleSections: View {
                 warnings: warnings.indices.contains(index) ? warnings[index] : [])
         }
         let skipped = plan.skipped.map { Row(number: nil, day: $0.day, detail: $0.name) }
-        return (kept + skipped).sorted { ($0.day, $0.number ?? 0) < ($1.day, $1.number ?? 0) }
+        return ((kept + skipped).sorted { ($0.day, $0.number ?? 0) < ($1.day, $1.number ?? 0) }, refusal)
     }
 }

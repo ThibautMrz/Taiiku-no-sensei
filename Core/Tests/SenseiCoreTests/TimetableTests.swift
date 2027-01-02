@@ -113,8 +113,9 @@ private let afternoon = time(14 * 60, 115)
   #expect(LessonTime.newLesson(at: 1330)?.end == 1440 && LessonTime.newLesson(at: 1331) == nil)
   let short = WeeklySlot(weekday: 2, cycle: .b, time: time(480, 55), place: "Stade")
   #expect(short.forNewLessons == WeeklySlot(weekday: 2, cycle: .b, time: time(480, 110), place: "Stade"))
-  let late = WeeklySlot(weekday: 2, time: time(1380, 55))
-  #expect(late.forNewLessons == late)
+  // 22 h 10 ends at midnight, and 22 h 30 would go past it.
+  #expect(WeeklySlot(weekday: 2, time: time(1330, 55)).forNewLessons?.time == time(1330, 110))
+  #expect(WeeklySlot(weekday: 2, time: time(1350, 55)).forNewLessons == nil)
 }
 
 private let owner = UUID(), pupil = UUID()
