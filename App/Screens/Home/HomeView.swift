@@ -18,6 +18,10 @@ struct HomeView: View {
     @Query private var allSequences: [TeachingSequence]
     @Query private var allSessions: [ClassSession]
 
+    @State private var showsAppearance = false
+    @AppStorage("home.palette") private var palette = HomePalette.lagoon
+    @Query private var schoolBreaks: [SchoolBreak]
+
     /// The late sessions shown before "Tout afficher".
     private let shortLateCount = 3
 
@@ -37,19 +41,34 @@ struct HomeView: View {
                     activity: home.bannerActivity(
                         on: home.day(picked: selection.homeDay(on: today, calendar: .current))))
                 BackupReminderLine(today: today, hasData: home.hasData, isCard: true) { open(.backup) }
-                tiles
                 if home.hasOwner {
+                    if home.days.contains(where: { !$0.sessions.isEmpty }) {
+                        HomeSchedule(
+                            days: home.days, breaks: schoolBreaks, palette: palette,
+                            selection: selection, today: today, open: open)
+                    }
+                    tiles
                     week(home)
                     if !home.late.isEmpty { late(home.late) }
                 } else {
+                    tiles
                     firstClass(hasArchives: home.hasData)
                 }
             }
             .padding(Theme.margin)
-            .frame(maxWidth: 860)
+            .frame(maxWidth: 1120)
             .frame(maxWidth: .infinity)
         }
         .pageBackdrop()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Personnaliser l’accueil", systemImage: "paintpalette") { showsAppearance = true }
+                    .accessibilityIdentifier("home-style")
+            }
+        }
+        .sheet(isPresented: $showsAppearance) {
+            HomeAppearance(owners: activeOwners(classes: classes, groups: groups))
+        }
     }
 
     // MARK: Tiles
@@ -63,7 +82,7 @@ struct HomeView: View {
             tile("Classes et élèves", image: "person.2", colors: Theme.present, id: "tile-classes") {
                 selection.showClassList()
             }
-            tile("Sauvegarde", image: "externaldrive", colors: Theme.link, id: "tile-backup") {
+            tile("Sauvegarde", image: "externaldrive", colors: palette.accent, id: "tile-backup") {
                 open(.backup)
             }
         }
@@ -92,7 +111,7 @@ struct HomeView: View {
             .background(colors.tint.color, in: shape)
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HomePress())
         .accessibilityIdentifier(id)
     }
 
@@ -102,7 +121,7 @@ struct HomeView: View {
     private func week(_ home: HomeSnapshot) -> some View {
         let shown = home.day(picked: selection.homeDay(on: today, calendar: .current))
         VStack(alignment: .leading, spacing: 12) {
-            title("Ma semaine", image: "calendar")
+            title("Suivi par jour", image: "calendar")
             let layout =
                 typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
@@ -145,24 +164,24 @@ struct HomeView: View {
                 Text(day.weekday).font(.subheadline)
                 Text(day.number).font(.headline)
                 Circle()
-                    .fill(day.sessions.isEmpty ? Color.clear : Theme.link.text.color)
+                    .fill(day.sessions.isEmpty ? Color.clear : palette.accent.text.color)
                     .frame(width: 6, height: 6)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .fontWeight(day.isToday ? .bold : nil)
-            .foregroundStyle(isSelected || day.isToday ? Theme.link.text.color : Color.primary)
+            .foregroundStyle(isSelected || day.isToday ? palette.accent.text.color : Color.primary)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(
-                isSelected ? Theme.link.tint.color : Color(uiColor: .secondarySystemGroupedBackground),
+                isSelected ? palette.accent.tint.color : Color(uiColor: .secondarySystemGroupedBackground),
                 in: shape)
             .overlay {
-                if isSelected { shape.strokeBorder(Theme.link.text.color, lineWidth: 1.5) }
+                if isSelected { shape.strokeBorder(palette.accent.text.color, lineWidth: 1.5) }
             }
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HomePress())
         .accessibilityLabel(day.words)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("week-day-\(day.number)")
@@ -182,7 +201,7 @@ struct HomeView: View {
                     selection.showAllLate(today: today)
                 } label: {
                     Text("Tout afficher")
-                        .foregroundStyle(Theme.link.text.color)
+                        .foregroundStyle(palette.accent.text.color)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -283,7 +302,7 @@ struct HomeView: View {
         Label {
             Text(text).foregroundStyle(Color.primary)
         } icon: {
-            Image(systemName: image).foregroundStyle(Theme.link.text.color)
+            Image(systemName: image).foregroundStyle(palette.accent.text.color)
         }
         .font(.title3.weight(.semibold))
         .accessibilityAddTraits(.isHeader)

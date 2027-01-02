@@ -22,6 +22,9 @@ struct HomeSnapshot: Equatable, Sendable {
         let spokenDay: String
         /// "14 h – 15 h 55 · Gymnase A". Nil until the hours are known.
         let hours: String?
+        let time: LessonTime?
+        let venue: String
+        let colorSlot: Int
         let isCancelled: Bool
         let isValidated: Bool
         /// Past and not validated.
@@ -146,11 +149,29 @@ extension HomeSnapshot.Session {
         let date = place.session.day.start(in: calendar)
         day = shortDayText(date, today: today, calendar: calendar)
         spokenDay = spokenDayText(date, calendar: calendar)
+        time = place.session.time
+        venue = place.session.place
+        colorSlot = place.owner.homeSlot
         hours = place.session.time.map { time in
             [lessonTimeText(time), place.session.place].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         isCancelled = place.session.isCancelled
         isValidated = place.session.isValidated
         self.isLate = isLate
+    }
+}
+
+extension SequenceOwner {
+    var homeColorChoice: Int? {
+        switch self {
+        case .schoolClass(let item): item.colorIndex
+        case .group(let item): item.colorIndex
+        }
+    }
+
+    var homeSlot: Int {
+        if let choice = homeColorChoice, (0..<8).contains(choice) { return choice }
+        // Unlike hashValue this is stable across launches.
+        return Int(id.uuid.0) % 8
     }
 }

@@ -9,6 +9,19 @@ struct HomeBanner: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
+        HStack(spacing: 16) {
+            HomeLogo()
+            heading
+        }
+        .bannerText()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .frame(minHeight: height)
+        .bannerBackground(activity, cornerRadius: Theme.tileRadius)
+    }
+
+    private var heading: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("EPS Lycée")
                 .font(.title.bold())
@@ -18,12 +31,6 @@ struct HomeBanner: View {
             Text("Classes\u{00A0}• Suivi\u{00A0}• Sauvegarde")
                 .font(.subheadline.weight(.medium))
         }
-        .bannerText()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .frame(minHeight: height)
-        .bannerBackground(activity, cornerRadius: Theme.tileRadius)
     }
 
     private var height: CGFloat {
