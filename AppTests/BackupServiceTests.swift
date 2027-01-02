@@ -524,7 +524,7 @@ struct BackupServiceTests {
                 _ = try await readBackup(at: url, maximumSize: backup.file.count - 1)
             }
         }
-        let (content, sameKey, size) = (try service.content(), key, backup.file.count)
+        let (content, sameKey, size) = (try service.content(), try key, backup.file.count)
         await #expect(throws: BackupError.tooLarge) {
             _ = try await prepareBackup(content, createdAt: now, key: sameKey, maximumSize: size - 1)
         }
