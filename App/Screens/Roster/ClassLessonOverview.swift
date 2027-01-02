@@ -5,6 +5,7 @@ import SwiftUI
 struct ClassLessonOverview: View {
     let sequence: TeachingSequence
     let showBoard: () -> Void
+    @State private var notebookLesson: FieldSession?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -38,6 +39,15 @@ struct ClassLessonOverview: View {
                                     }
                                     Text(session.objective.isEmpty ? "Objectif à préciser" : session.objective)
                                         .accessibilityIdentifier("lesson-goal-\(index + 1)")
+                                    Button {
+                                        notebookLesson = FieldSession(id: session.id)
+                                    } label: {
+                                        Label("Carnet de la séance", systemImage: "pencil.and.list.clipboard")
+                                            .frame(minHeight: 44)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel("Carnet de la leçon \(index + 1)")
+                                    .accessibilityIdentifier("lesson-notebook-\(index + 1)")
                                 }
                                 .padding(.vertical, 4)
                             }
@@ -53,6 +63,9 @@ struct ClassLessonOverview: View {
                         .accessibilityIdentifier("close-class-lessons")
                 }
             }
+        }
+        .fullScreenCover(item: $notebookLesson) { lesson in
+            NotebookPageView(sessionID: lesson.id)
         }
     }
 }
