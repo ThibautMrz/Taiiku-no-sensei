@@ -1,0 +1,16 @@
+Failed to get matching snapshot: No matches found for Elements matching predicate '"more-lock" IN identifiers' from input {(
+    Button, identifier: 'house', label: 'Accueil',
+    Button, identifier: 'calendar', label: 'Planning',
+    Button, identifier: 'person.2', label: 'Classes',
+    Button, identifier: 'figure.run', label: 'Activités',
+    Button, identifier: 'ellipsis.circle', label: 'Plus', Selected,
+    Button, identifier: 'section-notebook', label: 'Carnet',
+    Button, identifier: 'more-timetable', label: 'Emploi du temps, Créneaux, vacances, semaines A et B',
+    Button, identifier: 'more-reminders', label: 'Rappels, Désactivés',
+    Button, identifier: 'more-equipment', label: 'Matériel, Inventaire',
+    Button, identifier: 'more-library', label: 'Bibliothèque, Documents, vidéos et liens',
+    Button, identifier: 'more-frameworks', label: 'Référentiels, Critères et barèmes',
+    Button, identifier: 'more-excel', label: 'Exporter en Excel, Liste des élèves et notes simples',
+    Button, identifier: 'more-archives', label: 'Archives, Classes, groupes et élèves',
+    Button, identifier: 'more-backup', label: 'Sauvegarde, Copie du mardi 15 décembre 2026 · Non vérifiée'
+)}

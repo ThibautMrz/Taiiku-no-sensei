@@ -1,0 +1,303 @@
+Application, 0x108be4140, pid: 80746, label: 'Taiiku no Sensei' <App element pid: 80746>
+  Window (Main), 0x108be4280, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4442834944.4>
+    Other, 0x108be43c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444934144.5>
+      Other, 0x108be4500, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444601344.6>
+        Other, 0x108be4640, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444917696.7>
+          Other, 0x108be4780, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4442833920.8>
+            Other, 0x108be48c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444363776.9>
+              Other, 0x108be4a00, {{0.0, 32.0}, {1376.0, 980.0}} <AX element pid: 80746, elementOrHash.elementID: 4443589248.10>
+              Other, 0x108be4b40, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444928000.11>
+                Other, 0x108be4c80, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444928448.12>
+                  Other, 0x108be4dc0, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4463035648.14>
+                    Other, 0x108be4f00, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4443660160.17>
+                      Other, 0x108be5040, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4443800000.20>
+                        NavigationBar, 0x108be5180, {{10.0, 32.0}, {280.0, 54.0}}, identifier: 'Taiiku no Sensei' <AX element pid: 80746, elementOrHash.elementID: 4463165440.25>
+                          StaticText, 0x108be52c0, {{92.0, 43.5}, {127.5, 21.0}}, label: 'Taiiku no Sensei' <AX element pid: 80746, elementOrHash.elementID: 4442824576.33>
+                          Button, 0x108be5400, {{231.5, 36.0}, {54.5, 36.0}}, label: 'Masquer la barre latérale' <AX element pid: 80746, elementOrHash.elementID: 4466841216.34>
+                        Other, 0x108be5540, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4443800896.26>
+                          Other, 0x108be7340, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444256704.35>
+                            Other, 0x108be7480, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4442819200.40>
+                              Other, 0x108be6bc0, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444454912.44>
+                                CollectionView, 0x108be6d00, {{10.0, 32.0}, {280.0, 990.0}}, label: 'Barre latérale' <AX element pid: 80746, elementOrHash.elementID: 4462837760.47>
+                                  Other, 0x108be6e40, {{-6.0, -1894.0}, {312.0, 2386.0}} <AX element pid: 80746, elementOrHash.elementID: 4663910400.52>
+                                  Other, 0x108be6f80, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4443595520.53>
+                                    Other, 0x108be70c0, {{10.0, 32.0}, {280.0, 108.8}} <AX element pid: 80746, elementOrHash.elementID: 4443653440.99>
+                                  Other, 0x108be7200, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4443594176.54>
+                                  Cell, 0x108be75c0, {{26.0, 86.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442728448.55>
+                                    Other, 0x108be5680, {{26.0, 86.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662123008.100>
+                                    Other, 0x108be5900, {{26.0, 86.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444262336.101>
+                                      Other, 0x108be5a40, {{26.0, 86.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442801664.166>
+                                        Other, 0x108be5b80, {{26.0, 86.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444457600.178>
+                                          Button, 0x108be5cc0, {{26.0, 86.0}, {248.0, 66.0}}, identifier: 'section-home', label: 'Accueil' <AX element pid: 80746, elementOrHash.elementID: 4444457152.189>
+                                            Image, 0x108be5e00, {{41.5, 108.0}, {25.5, 22.5}}, identifier: 'house', label: 'Accueil' <AX element pid: 80746, elementOrHash.elementID: 4444455360.200>
+                                            StaticText, 0x108be5f40, {{42.0, 97.0}, {216.0, 44.0}}, label: 'Accueil' <AX element pid: 80746, elementOrHash.elementID: 4444456256.201>
+                                  Cell, 0x108be6080, {{26.0, 152.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442729728.56>
+                                    Other, 0x108be61c0, {{26.0, 152.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662124032.102>
+                                    Other, 0x108be6300, {{26.0, 152.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444264128.103>
+                                      Other, 0x108be6440, {{26.0, 152.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442803200.167>
+                                        Other, 0x108be6580, {{26.0, 152.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444459840.179>
+                                          Button, 0x108be66c0, {{26.0, 152.0}, {248.0, 66.0}}, identifier: 'section-planning', label: 'Planning' <AX element pid: 80746, elementOrHash.elementID: 4444459392.190>
+                                            Image, 0x108be6800, {{43.5, 175.0}, {21.5, 20.0}}, identifier: 'calendar', label: 'Calendrier' <AX element pid: 80746, elementOrHash.elementID: 4444458496.202>
+                                            StaticText, 0x108be6940, {{42.0, 163.0}, {216.0, 44.0}}, label: 'Planning' <AX element pid: 80746, elementOrHash.elementID: 4444458944.203>
+                                  Cell, 0x108be6a80, {{26.0, 218.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442731008.57>
+                                    Other, 0x108be7700, {{26.0, 218.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662125568.104>
+                                    Other, 0x108be7840, {{26.0, 218.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444264576.105>
+                                      Other, 0x108be7980, {{26.0, 218.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442804736.168>
+                                        Other, 0x108be7ac0, {{26.0, 218.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444462528.180>
+                                          Button, 0x108be7c00, {{26.0, 218.0}, {248.0, 66.0}}, identifier: 'section-classes', label: 'Classes' <AX element pid: 80746, elementOrHash.elementID: 4444462080.191>
+                                            Image, 0x108be7d40, {{39.0, 240.5}, {31.0, 21.0}}, identifier: 'person.2', label: 'person.2' <AX element pid: 80746, elementOrHash.elementID: 4444460288.204>
+                                            StaticText, 0x108be7e80, {{42.0, 229.0}, {216.0, 44.0}}, label: 'Classes' <AX element pid: 80746, elementOrHash.elementID: 4444461184.205>
+                                  Cell, 0x115c2e800, {{26.0, 284.0}, {248.0, 66.0}}, Focused, Selected <AX element pid: 80746, elementOrHash.elementID: 4442732288.58>
+                                    Other, 0x115c2e6c0, {{26.0, 284.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662127104.106>
+                                      Other, 0x115c2e940, {{26.0, 284.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444561728.338>
+                                        Other, 0x115c2ea80, {{26.0, 284.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444562176.350>
+                                    Other, 0x115c2ebc0, {{26.0, 284.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444265024.107>
+                                      Other, 0x115c2ed00, {{26.0, 284.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442806272.169>
+                                        Other, 0x115c2ee40, {{26.0, 284.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444464320.181>
+                                          Button, 0x115c2ef80, {{26.0, 284.0}, {248.0, 66.0}}, identifier: 'section-activities', label: 'Activités', Selected <AX element pid: 80746, elementOrHash.elementID: 4444463872.192>
+                                            Image, 0x115c2f200, {{45.0, 305.0}, {18.5, 24.0}}, identifier: 'figure.run', label: 'Course' <AX element pid: 80746, elementOrHash.elementID: 4444462976.206>
+                                            StaticText, 0x115c2f340, {{42.0, 295.0}, {216.0, 44.0}}, label: 'Activités' <AX element pid: 80746, elementOrHash.elementID: 4444463424.207>
+                                  Cell, 0x115c2f480, {{26.0, 350.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663492608.59>
+                                    Other, 0x115c2f5c0, {{26.0, 350.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662128640.108>
+                                    Other, 0x115c2f700, {{26.0, 350.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444265472.109>
+                                      Other, 0x115c2fc00, {{26.0, 350.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442807808.170>
+                                        Other, 0x115c2fd40, {{26.0, 350.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444466112.182>
+                                          Button, 0x115c2fe80, {{26.0, 350.0}, {248.0, 66.0}}, identifier: 'section-more', label: 'Plus' <AX element pid: 80746, elementOrHash.elementID: 4444465664.193>
+                                            Image, 0x115c2cb40, {{43.0, 372.0}, {22.0, 22.0}}, identifier: 'ellipsis.circle', label: 'Plus' <AX element pid: 80746, elementOrHash.elementID: 4444464768.208>
+                                            StaticText, 0x115c2cc80, {{42.0, 361.0}, {216.0, 44.0}}, label: 'Plus' <AX element pid: 80746, elementOrHash.elementID: 4444465216.209>
+                                  Cell, 0x115c2df40, {{26.0, 416.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663493888.60>
+                                    Other, 0x115c2e1c0, {{26.0, 416.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662130176.110>
+                                    Other, 0x115c2e300, {{26.0, 416.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444265920.111>
+                                      Other, 0x115c2e440, {{26.0, 416.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442809344.171>
+                                        Other, 0x115c2e580, {{26.0, 416.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444468352.183>
+                                          Button, 0x115c2e080, {{26.0, 416.0}, {248.0, 66.0}}, identifier: 'section-notebook', label: 'Carnet' <AX element pid: 80746, elementOrHash.elementID: 4444467456.194>
+                                            Image, 0x115c2d2c0, {{45.0, 437.5}, {18.0, 23.0}}, identifier: 'book.closed', label: 'book.closed' <AX element pid: 80746, elementOrHash.elementID: 4444466560.210>
+                                            StaticText, 0x115c2d7c0, {{45.0, 437.5}, {82.5, 23.0}}, label: 'Carnet' <AX element pid: 80746, elementOrHash.elementID: 4444467008.211>
+                                  Other, 0x115c2d900, {{-6.0, 492.0}, {312.0, 2298.0}} <AX element pid: 80746, elementOrHash.elementID: 4663910912.61>
+                                  Cell, 0x115c2da40, {{26.0, 492.0}, {248.0, 44.0}} <AX element pid: 80746, elementOrHash.elementID: 4663500288.62>
+                                    Other, 0x115c2db80, {{26.0, 492.0}, {248.0, 44.0}} <AX element pid: 80746, elementOrHash.elementID: 4663909376.112>
+                                    Other, 0x115c2de00, {{26.0, 492.0}, {248.0, 44.0}} <AX element pid: 80746, elementOrHash.elementID: 4444268608.113>
+                                      Other, 0x115c2dcc0, {{26.0, 492.0}, {248.0, 44.0}} <AX element pid: 80746, elementOrHash.elementID: 4664247808.172>
+                                        Other, 0x115c2d400, {{26.0, 492.0}, {248.0, 44.0}} <AX element pid: 80746, elementOrHash.elementID: 4444469248.184>
+                                          StaticText, 0x115c2d540, {{26.0, 492.0}, {248.0, 44.0}}, label: 'Mes classes' <AX element pid: 80746, elementOrHash.elementID: 4444468800.195>
+                                  Cell, 0x115c2d680, {{26.0, 536.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663495168.63>
+                                    Other, 0x115c2d180, {{26.0, 536.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4662131712.114>
+                                    Other, 0x115c2cf00, {{26.0, 536.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444266368.115>
+                                      Other, 0x115c2d040, {{26.0, 536.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442810880.173>
+                                        Other, 0x115c2cdc0, {{26.0, 536.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444488576.185>
+                                          Button, 0x115c2f840, {{26.0, 536.0}, {248.0, 66.0}}, identifier: 'sidebar-1re 1', label: '1re 1, Handball' <AX element pid: 80746, elementOrHash.elementID: 4444487680.196>
+                                            StaticText, 0x115c2fac0, {{42.0, 548.8}, {36.5, 20.5}}, label: '1re 1' <AX element pid: 80746, elementOrHash.elementID: 4444469696.212>
+                                            StaticText, 0x115c2f980, {{42.0, 571.2}, {61.0, 18.0}}, label: 'Handball' <AX element pid: 80746, elementOrHash.elementID: 4444470592.213>
+                                  Cell, 0x115c2f0c0, {{26.0, 602.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663496448.64>
+                                    Other, 0x108be3ac0, {{26.0, 602.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663903232.116>
+                                    Other, 0x108be1f40, {{26.0, 602.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444266816.117>
+                                      Other, 0x108be2080, {{26.0, 602.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442812416.174>
+                                        Other, 0x108be1cc0, {{26.0, 602.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444490816.186>
+                                          Button, 0x108be1e00, {{26.0, 602.0}, {248.0, 66.0}}, identifier: 'sidebar-1re 3', label: '1re 3, Musculation' <AX element pid: 80746, elementOrHash.elementID: 4444489920.197>
+                                            StaticText, 0x108be1a40, {{42.0, 614.8}, {39.0, 20.5}}, label: '1re 3' <AX element pid: 80746, elementOrHash.elementID: 4444489024.214>
+                                            StaticText, 0x108be1b80, {{42.0, 637.2}, {83.5, 18.0}}, label: 'Musculation' <AX element pid: 80746, elementOrHash.elementID: 4444489472.215>
+                                  Cell, 0x108be17c0, {{26.0, 668.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663497728.65>
+                                    Other, 0x108be1900, {{26.0, 668.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663905280.118>
+                                    Other, 0x108be1040, {{26.0, 668.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444267264.119>
+                                      Other, 0x108be1680, {{26.0, 668.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4442813952.175>
+                                        Other, 0x108be1540, {{26.0, 668.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444492608.187>
+                                          Button, 0x108be1400, {{26.0, 668.0}, {248.0, 66.0}}, identifier: 'sidebar-2de 2', label: '2de 2, Volley-ball' <AX element pid: 80746, elementOrHash.elementID: 4444492160.198>
+                                            StaticText, 0x108be12c0, {{42.0, 680.8}, {45.0, 20.5}}, label: '2de 2' <AX element pid: 80746, elementOrHash.elementID: 4444491264.216>
+                                            StaticText, 0x108be1180, {{42.0, 703.2}, {72.0, 18.0}}, label: 'Volley-ball' <AX element pid: 80746, elementOrHash.elementID: 4444491712.217>
+                                  Cell, 0x108be08c0, {{26.0, 734.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663499008.66>
+                                    Other, 0x108be0f00, {{26.0, 734.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4663907328.120>
+                                    Other, 0x108be0dc0, {{26.0, 734.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444268160.121>
+                                      Other, 0x108be0c80, {{26.0, 734.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4664246272.176>
+                                        Other, 0x108be0b40, {{26.0, 734.0}, {248.0, 66.0}} <AX element pid: 80746, elementOrHash.elementID: 4444494848.188>
+                                          Button, 0x108be0a00, {{26.0, 734.0}, {248.0, 66.0}}, identifier: 'sidebar-2de 4', label: '2de 4, Athlétisme' <AX element pid: 80746, elementOrHash.elementID: 4444494400.199>
+                                            StaticText, 0x108be0780, {{42.0, 746.8}, {45.5, 20.5}}, label: '2de 4' <AX element pid: 80746, elementOrHash.elementID: 4444493056.218>
+                                            StaticText, 0x108be03c0, {{42.0, 769.2}, {73.0, 18.0}}, label: 'Athlétisme' <AX element pid: 80746, elementOrHash.elementID: 4444493952.219>
+                                  Other, 0x108be0640, {{257.0, 86.0}, {30.0, 914.0}}, label: 'Barre de défilement verticale, 1 page', value: 0 % <AX element pid: 80746, elementOrHash.elementID: 4661217792.67>
+                                    Other, 0x108be0500, {{284.0, 291.0}, {3.0, 706.0}} <AX element pid: 80746, elementOrHash.elementID: 4444258752.122>
+                                  Other, 0x108be0000, {{257.0, 86.0}, {30.0, 914.0}}, label: 'Barre de défilement verticale, 1 page', value: 0 % <AX element pid: 80746, elementOrHash.elementID: 4661217792.67>
+                                    Other, 0x108be0280, {{284.0, 291.0}, {3.0, 706.0}} <AX element pid: 80746, elementOrHash.elementID: 4444258752.122>
+                        Other, 0x108be0140, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444942848.27>
+                          Other, 0x108be3e80, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444944896.36>
+                    Other, 0x108be21c0, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4640897024.18>
+                      Other, 0x108be2300, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4442827264.21>
+                        Other, 0x108be2440, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444251776.28>
+                          Other, 0x108be2580, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444252224.37>
+                            Other, 0x108be26c0, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4640897536.41>
+                              Other, 0x108be2800, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444253120.45>
+                          Other, 0x108be2940, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4640898048.38>
+                            Other, 0x108be2a80, {{10.0, 32.0}, {280.0, 990.0}} <AX element pid: 80746, elementOrHash.elementID: 4444254016.42>
+                  Other, 0x108be2bc0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4463037568.15>
+                    Other, 0x108be2d00, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4443810752.19>
+                      NavigationBar, 0x108be2e40, {{0.0, 32.0}, {1376.0, 54.0}}, identifier: 'Séquences' <AX element pid: 80746, elementOrHash.elementID: 4463166208.22>
+                        StaticText, 0x108be2f80, {{793.5, 43.5}, {88.5, 21.0}}, label: 'Séquences' <AX element pid: 80746, elementOrHash.elementID: 4442826368.29>
+                        Button, 0x108be30c0, {{1326.0, 36.0}, {36.0, 36.0}}, identifier: 'add-sequence', label: 'Nouvelle séquence' <AX element pid: 80746, elementOrHash.elementID: 4666709632.265>
+                      Other, 0x108be3200, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4443811648.23>
+                        Other, 0x108be3340, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444257600.31>
+                          Other, 0x108be3480, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4442820096.39>
+                            Other, 0x108be35c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444436928.43>
+                              CollectionView, 0x108be3700, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4462844928.266>
+                                Other, 0x108be3840, {{-310.0, -465.5}, {1706.0, 722.0}} <AX element pid: 80746, elementOrHash.elementID: 4662132224.271>
+                                Cell, 0x108be3980, {{310.0, -73.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727391488.279>
+                                  Other, 0x115c3c000, {{310.0, -73.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4667154432.303>
+                                    Other, 0x115c3c140, {{310.0, -73.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444434688.326>
+                                  Other, 0x115c3c280, {{310.0, -73.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444435136.304>
+                                    Other, 0x115c3c3c0, {{310.0, -73.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4664258560.327>
+                                      Other, 0x115c3c500, {{310.0, -73.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444501120.344>
+                                        Button, 0x115c3c640, {{310.0, -73.0}, {1046.0, 78.0}}, identifier: 'sequence-session-6BE1FFAD-5051-44D1-8F66-557F393A0049-CCB5D9BB-8A72-4EB9-91F9-9EDD45689BA5-3', label: 'Séance 3, mar. 8 déc., Validée' <AX element pid: 80746, elementOrHash.elementID: 4444502016.363>
+                                          StaticText, 0x115c3c780, {{330.0, -54.2}, {71.5, 20.5}}, label: 'Séance 3' <AX element pid: 80746, elementOrHash.elementID: 4444503360.383>
+                                          StaticText, 0x115c3c8c0, {{330.0, -31.8}, {77.0, 18.0}}, label: 'mar. 8 déc.' <AX element pid: 80746, elementOrHash.elementID: 4444502912.384>
+                                          StaticText, 0x115c3ca00, {{1279.5, -42.0}, {46.5, 16.0}}, label: 'Validée' <AX element pid: 80746, elementOrHash.elementID: 4444502464.385>
+                                Other, 0x115c3cb40, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444561280.268>
+                                  Other, 0x115c3cc80, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4444428864.292>
+                                Other, 0x115c3cdc0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444560384.269>
+                                  Other, 0x115c3cf00, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4666710272.410>
+                                    Image, 0x115c3d040, {{-120.0, -136.0}, {1616.0, 272.0}}, identifier: 'AdditionalDimmingOverlay' <AX element pid: 80746, elementOrHash.elementID: 4727588864.425>
+                                    Other, 0x115c3d180, {{0.0, 0.0}, {1376.0, 76.0}} <AX element pid: 80746, elementOrHash.elementID: 4444426624.426>
+                                    Other, 0x115c3d2c0, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4661059072.427>
+                                      Other, 0x115c3d400, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4444427968.444>
+                                    Other, 0x115c3d540, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4727588352.428>
+                                      Other, 0x115c3d680, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4444423936.445>
+                                    Other, 0x115c3d7c0, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4666710912.429>
+                                      Other, 0x115c3d900, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4444427520.446>
+                                      Other, 0x115c3da40, {{0.0, 0.0}, {1376.0, 140.8}} <AX element pid: 80746, elementOrHash.elementID: 4444423488.447>
+                                Cell, 0x115c3db80, {{310.0, 5.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727392768.281>
+                                  Other, 0x115c3dcc0, {{310.0, 5.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4667159552.305>
+                                    Other, 0x115c3de00, {{310.0, 5.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444433792.328>
+                                  Other, 0x115c3df40, {{310.0, 5.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444434240.306>
+                                    Other, 0x115c3e080, {{310.0, 5.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4664260096.329>
+                                      Other, 0x115c3e1c0, {{310.0, 5.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444498432.345>
+                                        Button, 0x115c3e300, {{310.0, 5.0}, {1046.0, 78.0}}, identifier: 'sequence-session-6BE1FFAD-5051-44D1-8F66-557F393A0049-CCB5D9BB-8A72-4EB9-91F9-9EDD45689BA5-4', label: 'Séance 4, mar. 15 déc., Aujourd’hui' <AX element pid: 80746, elementOrHash.elementID: 4444499328.364>
+                                          StaticText, 0x115c3e440, {{330.0, 23.8}, {71.5, 20.5}}, label: 'Séance 4' <AX element pid: 80746, elementOrHash.elementID: 4444500672.386>
+                                          StaticText, 0x115c3e580, {{330.0, 46.2}, {83.5, 18.0}}, label: 'mar. 15 déc.' <AX element pid: 80746, elementOrHash.elementID: 4444500224.387>
+                                          StaticText, 0x115c3e6c0, {{1253.0, 36.0}, {73.0, 16.0}}, label: 'Aujourd’hui' <AX element pid: 80746, elementOrHash.elementID: 4444499776.388>
+                                Other, 0x115c3e800, {{330.0, 4.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4662119936.282>
+                                Cell, 0x115c3e940, {{310.0, 83.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727394048.283>
+                                  Other, 0x115c3ea80, {{310.0, 83.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4667162112.307>
+                                    Other, 0x115c3ebc0, {{310.0, 83.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444432448.330>
+                                  Other, 0x115c3ed00, {{310.0, 83.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444432896.308>
+                                    Other, 0x115c3ee40, {{310.0, 83.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4442800128.331>
+                                      Other, 0x115c3ef80, {{310.0, 83.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444557248.346>
+                                        Button, 0x115c3f0c0, {{310.0, 83.0}, {1046.0, 78.0}}, identifier: 'sequence-session-6BE1FFAD-5051-44D1-8F66-557F393A0049-CCB5D9BB-8A72-4EB9-91F9-9EDD45689BA5-5', label: 'Séance 5, jeu. 17 déc., Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444558592.365>
+                                          StaticText, 0x115c3f200, {{330.0, 101.8}, {71.0, 20.5}}, label: 'Séance 5' <AX element pid: 80746, elementOrHash.elementID: 4444498880.389>
+                                          StaticText, 0x115c3f340, {{330.0, 124.2}, {77.5, 18.0}}, label: 'jeu. 17 déc.' <AX element pid: 80746, elementOrHash.elementID: 4444553664.390>
+                                          StaticText, 0x115c3f480, {{1281.5, 114.0}, {44.5, 16.0}}, label: 'Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444553216.391>
+                                Other, 0x115c3f5c0, {{330.0, 82.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4662120448.284>
+                                Cell, 0x115c3f700, {{310.0, 161.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727395328.285>
+                                  Other, 0x115c3f840, {{310.0, 161.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4663907840.309>
+                                    Other, 0x115c3f980, {{310.0, 161.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444431552.332>
+                                  Other, 0x115c3fac0, {{310.0, 161.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444432000.310>
+                                    Other, 0x115c3fc00, {{310.0, 161.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727439360.333>
+                                      Other, 0x115c3fd40, {{310.0, 161.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444554560.347>
+                                        Button, 0x115c3fe80, {{310.0, 161.0}, {1046.0, 78.0}}, identifier: 'sequence-session-6BE1FFAD-5051-44D1-8F66-557F393A0049-CCB5D9BB-8A72-4EB9-91F9-9EDD45689BA5-6', label: 'Séance 6, mar. 5 janv., Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444556352.366>
+                                          StaticText, 0x108bd8000, {{330.0, 179.8}, {71.5, 20.5}}, label: 'Séance 6' <AX element pid: 80746, elementOrHash.elementID: 4444558144.392>
+                                          StaticText, 0x108bd8140, {{330.0, 202.2}, {77.5, 18.0}}, label: 'mar. 5 janv.' <AX element pid: 80746, elementOrHash.elementID: 4444557696.393>
+                                          StaticText, 0x108bd8280, {{1281.5, 192.0}, {44.5, 16.0}}, label: 'Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444556800.394>
+                                Other, 0x108bd83c0, {{330.0, 160.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4662119424.286>
+                                Other, 0x108bd8500, {{-310.0, 256.5}, {1706.0, 722.0}} <AX element pid: 80746, elementOrHash.elementID: 4727586816.287>
+                                Cell, 0x108bd8640, {{310.0, 274.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4727396608.288>
+                                  Other, 0x108bd8780, {{310.0, 274.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4663914496.311>
+                                    Other, 0x108bd88c0, {{310.0, 274.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4444430208.334>
+                                  Other, 0x108bd8a00, {{310.0, 274.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4444431104.312>
+                                    Other, 0x108bd8b40, {{310.0, 274.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4727440896.335>
+                                      Other, 0x108bd8c80, {{310.0, 274.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4444563520.348>
+                                        Button, 0x108bd8dc0, {{310.0, 274.0}, {1046.0, 74.0}}, identifier: 'fold-owner-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA', label: '1re 3 · Musculation', value: Déplié <AX element pid: 80746, elementOrHash.elementID: 4444554112.367>
+                                          StaticText, 0x108bd8f00, {{330.0, 300.8}, {149.5, 20.5}}, label: '1re 3 · Musculation' <AX element pid: 80746, elementOrHash.elementID: 4444555456.395>
+                                          Image, 0x108bd9040, {{1319.5, 307.0}, {14.5, 8.5}}, identifier: 'chevron.down', label: 'Descendre' <AX element pid: 80746, elementOrHash.elementID: 4444555008.396>
+                                Cell, 0x108bd9180, {{310.0, 348.0}, {1046.0, 145.0}} <AX element pid: 80746, elementOrHash.elementID: 4727397888.289>
+                                  Other, 0x108bd92c0, {{310.0, 348.0}, {1046.0, 145.0}} <AX element pid: 80746, elementOrHash.elementID: 4640895488.313>
+                                    Other, 0x108bd9400, {{310.0, 348.0}, {1046.0, 145.0}} <AX element pid: 80746, elementOrHash.elementID: 4444429312.336>
+                                  Other, 0x108bd9540, {{310.0, 348.0}, {1046.0, 145.0}} <AX element pid: 80746, elementOrHash.elementID: 4444429760.314>
+                                    Other, 0x108bd9680, {{310.0, 348.0}, {1046.0, 145.0}} <AX element pid: 80746, elementOrHash.elementID: 4727442432.337>
+                                      Other, 0x108bd97c0, {{310.0, 348.0}, {1046.0, 145.0}} <AX element pid: 80746, elementOrHash.elementID: 4444402368.349>
+                                        StaticText, 0x108bd9900, {{330.0, 369.5}, {149.5, 20.5}}, label: 'Musculation · 1re 3' <AX element pid: 80746, elementOrHash.elementID: 4444559040.368>
+                                        StaticText, 0x108bd9a40, {{330.0, 392.0}, {245.0, 18.0}}, label: '2 décembre 2026 – 20 janvier 2027' <AX element pid: 80746, elementOrHash.elementID: 4444559936.369>
+                                        StaticText, 0x108bd9b80, {{1295.0, 367.0}, {41.0, 28.0}}, label: '2 séances passées sur 6' <AX element pid: 80746, elementOrHash.elementID: 4444404160.370>
+                                        ProgressIndicator, 0x108bd9cc0, {{330.0, 418.0}, {1006.0, 4.0}}, value: 33 % <AX element pid: 80746, elementOrHash.elementID: 4444404608.371>
+                                          ProgressIndicator, 0x108bd9e00, {{330.0, 408.0}, {1006.0, 24.0}}, value: 33 % <AX element pid: 80746, elementOrHash.elementID: 4640891904.397>
+                                        Button, 0x108bd9f40, {{330.0, 442.0}, {63.0, 20.5}}, identifier: 'edit-sequence-Musculation · 1re 3', label: 'Modifier Musculation · 1re 3' <AX element pid: 80746, elementOrHash.elementID: 4444403264.372>
+                                        Button, 0x108bda080, {{413.0, 442.0}, {50.5, 20.5}}, identifier: 'copy-sequence-Musculation · 1re 3', label: 'Copier Musculation · 1re 3' <AX element pid: 80746, elementOrHash.elementID: 4444402816.373>
+                                Other, 0x108bda1c0, {{330.0, 347.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4727587328.290>
+                                Cell, 0x108bda300, {{310.0, 493.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727399168.400>
+                                  Other, 0x108bda440, {{310.0, 493.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727598080.411>
+                                    Other, 0x108bda580, {{310.0, 493.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444400576.430>
+                                  Other, 0x108bda6c0, {{310.0, 493.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444401024.412>
+                                    Other, 0x108bda800, {{310.0, 493.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727445504.431>
+                                      Other, 0x108bda940, {{310.0, 493.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444389824.448>
+                                        Button, 0x108bdaa80, {{310.0, 493.0}, {1046.0, 78.0}}, identifier: 'sequence-session-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA-CF882E9B-99AA-4D05-B481-67D1DCD129D4-1', label: 'Séance 1, mer. 2 déc., Validée' <AX element pid: 80746, elementOrHash.elementID: 4444390272.455>
+                                          StaticText, 0x108bdabc0, {{330.0, 511.8}, {68.5, 20.5}}, label: 'Séance 1' <AX element pid: 80746, elementOrHash.elementID: 4444392064.462>
+                                          StaticText, 0x108bdad00, {{330.0, 534.2}, {76.5, 18.0}}, label: 'mer. 2 déc.' <AX element pid: 80746, elementOrHash.elementID: 4444391616.463>
+                                          StaticText, 0x108bdae40, {{1279.5, 524.0}, {46.5, 16.0}}, label: 'Validée' <AX element pid: 80746, elementOrHash.elementID: 4444391168.464>
+                                Other, 0x108bdaf80, {{330.0, 492.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4727602688.401>
+                                Cell, 0x108bdb0c0, {{310.0, 571.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727400448.402>
+                                  Other, 0x108bdb200, {{310.0, 571.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727600640.413>
+                                    Other, 0x108bdb340, {{310.0, 571.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444399232.432>
+                                  Other, 0x108bdb480, {{310.0, 571.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444399680.414>
+                                    Other, 0x108bdb5c0, {{310.0, 571.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727443968.433>
+                                      Other, 0x108bdb700, {{310.0, 571.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444364224.449>
+                                        Button, 0x108bdb840, {{310.0, 571.0}, {1046.0, 78.0}}, identifier: 'sequence-session-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA-CF882E9B-99AA-4D05-B481-67D1DCD129D4-2', label: 'Séance 2, mer. 9 déc., Validée' <AX element pid: 80746, elementOrHash.elementID: 4444916352.456>
+                                          StaticText, 0x108bdb980, {{330.0, 589.8}, {71.0, 20.5}}, label: 'Séance 2' <AX element pid: 80746, elementOrHash.elementID: 4444389376.465>
+                                          StaticText, 0x108bdbac0, {{330.0, 612.2}, {77.0, 18.0}}, label: 'mer. 9 déc.' <AX element pid: 80746, elementOrHash.elementID: 4443536256.466>
+                                          StaticText, 0x108bdbc00, {{1279.5, 602.0}, {46.5, 16.0}}, label: 'Validée' <AX element pid: 80746, elementOrHash.elementID: 4444323136.467>
+                                Other, 0x108bdbd40, {{330.0, 570.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4726468608.403>
+                                Cell, 0x108bdbe80, {{310.0, 649.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727401728.404>
+                                  Other, 0x108bdc000, {{310.0, 649.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4661220864.415>
+                                    Other, 0x108bdc140, {{310.0, 649.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444398336.434>
+                                  Other, 0x108bdc280, {{310.0, 649.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444398784.416>
+                                    Other, 0x108bdc3c0, {{310.0, 649.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727447040.435>
+                                      Other, 0x108bdc500, {{310.0, 649.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444370496.450>
+                                        Button, 0x108bdc640, {{310.0, 649.0}, {1046.0, 78.0}}, identifier: 'sequence-session-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA-CF882E9B-99AA-4D05-B481-67D1DCD129D4-3', label: 'Séance 3, mer. 16 déc., Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444370944.457>
+                                          StaticText, 0x108bdc780, {{330.0, 667.8}, {71.5, 20.5}}, label: 'Séance 3' <AX element pid: 80746, elementOrHash.elementID: 4444365568.468>
+                                          StaticText, 0x108bdc8c0, {{330.0, 690.2}, {84.0, 18.0}}, label: 'mer. 16 déc.' <AX element pid: 80746, elementOrHash.elementID: 4444372288.469>
+                                          StaticText, 0x108bdca00, {{1281.5, 680.0}, {44.5, 16.0}}, label: 'Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444371392.470>
+                                Other, 0x108bdcb40, {{330.0, 648.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4662129152.274>
+                                Cell, 0x108bdcc80, {{310.0, 727.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727403008.405>
+                                  Other, 0x108bdcdc0, {{310.0, 727.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4726464000.417>
+                                    Other, 0x108bdcf00, {{310.0, 727.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444397888.436>
+                                  Other, 0x108bdd040, {{310.0, 727.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444401472.418>
+                                    Other, 0x108bdd180, {{310.0, 727.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727448576.437>
+                                      Other, 0x108bdd2c0, {{310.0, 727.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444368256.451>
+                                        Button, 0x108bdd400, {{310.0, 727.0}, {1046.0, 78.0}}, identifier: 'sequence-session-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA-CF882E9B-99AA-4D05-B481-67D1DCD129D4-4', label: 'Séance 4, mer. 6 janv., Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444368704.458>
+                                          StaticText, 0x108bdd540, {{330.0, 745.8}, {71.5, 20.5}}, label: 'Séance 4' <AX element pid: 80746, elementOrHash.elementID: 4444370048.471>
+                                          StaticText, 0x108bdd680, {{330.0, 768.2}, {78.0, 18.0}}, label: 'mer. 6 janv.' <AX element pid: 80746, elementOrHash.elementID: 4444369600.472>
+                                          StaticText, 0x108bdd7c0, {{1281.5, 758.0}, {44.5, 16.0}}, label: 'Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444369152.473>
+                                Other, 0x108bdd900, {{330.0, 726.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4667153408.406>
+                                Cell, 0x108bdda40, {{310.0, 805.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727404288.407>
+                                  Other, 0x108bddb80, {{310.0, 805.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4726469632.419>
+                                    Other, 0x108bddcc0, {{310.0, 805.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444396992.438>
+                                  Other, 0x108bdde00, {{310.0, 805.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444397440.420>
+                                    Other, 0x108bddf40, {{310.0, 805.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727450112.439>
+                                      Other, 0x108bde080, {{310.0, 805.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444364672.452>
+                                        Button, 0x108bde1c0, {{310.0, 805.0}, {1046.0, 78.0}}, identifier: 'sequence-session-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA-CF882E9B-99AA-4D05-B481-67D1DCD129D4-5', label: 'Séance 5, mer. 13 janv., Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444365120.459>
+                                          StaticText, 0x108bde300, {{330.0, 823.8}, {71.0, 20.5}}, label: 'Séance 5' <AX element pid: 80746, elementOrHash.elementID: 4444367360.474>
+                                          StaticText, 0x108bde440, {{330.0, 846.2}, {85.0, 18.0}}, label: 'mer. 13 janv.' <AX element pid: 80746, elementOrHash.elementID: 4444366912.475>
+                                          StaticText, 0x108bde580, {{1281.5, 836.0}, {44.5, 16.0}}, label: 'Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444366016.476>
+                                Other, 0x108bde6c0, {{330.0, 804.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4662127616.276>
+                                Cell, 0x108bde800, {{310.0, 883.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4728487936.408>
+                                  Other, 0x108bde940, {{310.0, 883.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4726472192.421>
+                                    Other, 0x108bdea80, {{310.0, 883.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444395200.440>
+                                  Other, 0x108bdebc0, {{310.0, 883.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444396096.422>
+                                    Other, 0x108bded00, {{310.0, 883.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4727451648.441>
+                                      Other, 0x108bdee40, {{310.0, 883.0}, {1046.0, 78.0}} <AX element pid: 80746, elementOrHash.elementID: 4444302720.453>
+                                        Button, 0x108bdef80, {{310.0, 883.0}, {1046.0, 78.0}}, identifier: 'sequence-session-FA88FDDA-EF12-4DE2-899B-2FD12D38AFCA-CF882E9B-99AA-4D05-B481-67D1DCD129D4-6', label: 'Séance 6, mer. 20 janv., Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444303616.460>
+                                          StaticText, 0x108bdf0c0, {{330.0, 901.8}, {71.5, 20.5}}, label: 'Séance 6' <AX element pid: 80746, elementOrHash.elementID: 4444295552.477>
+                                          StaticText, 0x108bdf200, {{330.0, 924.2}, {87.0, 18.0}}, label: 'mer. 20 janv.' <AX element pid: 80746, elementOrHash.elementID: 4444304064.478>
+                                          StaticText, 0x108bdf340, {{1281.5, 914.0}, {44.5, 16.0}}, label: 'Prévue' <AX element pid: 80746, elementOrHash.elementID: 4444302272.479>
+                                Other, 0x108bdf480, {{330.0, 882.0}, {1006.0, 1.0}} <AX element pid: 80746, elementOrHash.elementID: 4662124544.278>
+                                Other, 0x108bdf5c0, {{-310.0, 978.5}, {1706.0, 566.0}} <AX element pid: 80746, elementOrHash.elementID: 4662126080.267>
+                                Cell, 0x108bdf700, {{310.0, 996.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4728489216.409>
+                                  Other, 0x108bdf840, {{310.0, 996.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4726457344.423>
+                                    Other, 0x108bdf980, {{310.0, 996.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4444393856.442>
+                                  Other, 0x108bdfac0, {{310.0, 996.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4444394304.424>
+                                    Other, 0x108bdfc00, {{310.0, 996.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4727453184.443>
+                                      Other, 0x108bdfd40, {{310.0, 996.0}, {1046.0, 74.0}} <AX element pid: 80746, elementOrHash.elementID: 4444297344.454>
+                                        Button, 0x108bdfe80, {{310.0, 996.0}, {1046.0, 74.0}}, identifier: 'fold-owner-C01FF4AF-C2DE-4C9F-B43C-4B35932E74BF', label: '2de 2 · Volley-ball', value: Déplié <AX element pid: 80746, elementOrHash.elementID: 4444296448.461>
+                                          StaticText, 0x108bf0000, {{330.0, 1022.8}, {142.0, 20.5}}, label: '2de 2 · Volley-ball' <AX element pid: 80746, elementOrHash.elementID: 4444301824.480>
+                                          Image, 0x108bf0140, {{1319.5, 1029.0}, {14.5, 8.5}}, identifier: 'chevron.down', label: 'Descendre' <AX element pid: 80746, elementOrHash.elementID: 4444297792.481>
+                                Other, 0x108bf0280, {{1343.0, 86.0}, {30.0, 916.0}}, label: 'Barre de défilement verticale, 3 pages', value: 40 % <AX element pid: 80746, elementOrHash.elementID: 4725703168.291>
+                                  Other, 0x108bf03c0, {{1370.0, 314.5}, {3.0, 350.0}} <AX element pid: 80746, elementOrHash.elementID: 4444563968.315>
+                                Other, 0x108bf0500, {{1343.0, 86.0}, {30.0, 916.0}}, label: 'Barre de défilement verticale, 3 pages', value: 40 % <AX element pid: 80746, elementOrHash.elementID: 4725703168.291>
+                                  Other, 0x108bf0640, {{1370.0, 314.5}, {3.0, 350.0}} <AX element pid: 80746, elementOrHash.elementID: 4444563968.315>
+                      Other, 0x108bf0780, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444945920.24>
+                        Other, 0x108bf08c0, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4464624128.32>
+                Other, 0x108bf0a00, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444928896.13>
+                  Other, 0x108bf0b40, {{0.0, 0.0}, {1376.0, 1032.0}} <AX element pid: 80746, elementOrHash.elementID: 4444929344.16>

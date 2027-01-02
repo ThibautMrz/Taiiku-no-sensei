@@ -1,0 +1,98 @@
+status: failure
+commit: 45972fa4e9407557267ccbf598e351a53ef520ed (ci/app)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/53309799292
+tests: all
+plan: success, build: success, test jobs: failure
+clock of part-iPad-1: 2027-01-02 08:31:47 -0600
+clock of part-iPad-2: 2027-01-02 08:05:29 -0900
+clock of part-iPad-3: 2027-01-02 08:27:52 -0700
+clock of part-iPhone-1: 2027-01-02 08:36:50 -0600
+clock of part-iPhone-2: 2027-01-02 08:22:32 -0700
+clock of part-iPhone-3: 2027-01-02 08:05:06 -0800
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+Release app: nothing of the demo in it (6 words looked for)
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 377 | 0 | 0 | 5.74 | 17.68 | 2 |
+| unit | iPhone | Passed | 377 | 0 | 0 | 4.24 | 53.16 | 2 |
+| ActivityReturnTests | iPad | Passed | 2 | 0 | 0 | 5.90 | 5.92 | 2 |
+| ActivityReturnTests | iPhone | Passed | 2 | 0 | 0 | 8.26 | 10.53 | 2 |
+| AssessmentTests | iPad | Passed | 4 | 0 | 0 | 8.85 | 9.97 | 2 |
+| AssessmentTests | iPhone | Passed | 4 | 0 | 0 | 6.19 | 7.21 | 2 |
+| BackupTests | iPad | Passed | 12 | 0 | 0 | 14.06 | 4.93 | 14 |
+| BackupTests | iPhone | Passed | 12 | 0 | 0 | 11.43 | 5.32 | 12 |
+| BannerTests | iPad | Passed | 5 | 0 | 0 | 10.56 | 15.18 | 4 |
+| BannerTests | iPhone | Passed | 5 | 0 | 0 | 6.46 | 5.56 | 3 |
+| BoardTests | iPad | Passed | 23 | 0 | 0 | 7.72 | 3.88 | 12 |
+| BoardTests | iPhone | Passed | 23 | 0 | 0 | 7.80 | 3.76 | 10 |
+| ClassesCardsTests | iPad | Passed | 1 | 0 | 0 | 5.92 | 12.38 | 1 |
+| ClassesCardsTests | iPhone | Passed | 1 | 0 | 0 | 10.80 | 10.64 | 1 |
+| ExcelExportTests | iPad | Passed | 2 | 0 | 0 | 4.49 | 14.17 | 1 |
+| ExcelExportTests | iPhone | Passed | 2 | 0 | 0 | 4.82 | 9.95 | 1 |
+| FieldTests | iPad | Passed | 2 | 0 | 0 | 9.97 | 10.56 | 2 |
+| FieldTests | iPhone | Passed | 2 | 0 | 0 | 7.21 | 6.46 | 2 |
+| FullLessonTests | iPad | Passed | 5 | 0 | 0 | 7.27 | 9.48 | 4 |
+| FullLessonTests | iPhone | Passed | 5 | 0 | 0 | 5.32 | 5.27 | 3 |
+| HomeGridTests | iPad | Passed | 2 | 0 | 0 | 5.63 | 9.00 | 2 |
+| HomeGridTests | iPhone | Passed | 2 | 0 | 0 | 3.63 | 7.36 | 1 |
+| HomeTests | iPad | Passed | 11 | 0 | 0 | 9.71 | 7.27 | 6 |
+| HomeTests | iPhone | Failed | 10 | 1 | 0 | 6.13 | 5.32 | 4 |
+| LibraryUITests | iPad | Passed | 3 | 0 | 0 | 6.17 | 6.17 | 2 |
+| LibraryUITests | iPhone | Passed | 3 | 0 | 0 | 5.19 | 13.70 | 2 |
+| LockTests | iPad | Passed | 8 | 0 | 0 | 12.38 | 13.87 | 4 |
+| LockTests | iPhone | Passed | 8 | 0 | 0 | 10.64 | 11.71 | 4 |
+| NotebookAccessTests | iPad | Passed | 1 | 0 | 0 | 14.17 | 9.71 | 1 |
+| NotebookAccessTests | iPhone | Passed | 1 | 0 | 0 | 9.95 | 6.13 | 2 |
+| NotebookTests | iPad | Passed | 3 | 0 | 0 | 9.00 | 8.85 | 3 |
+| NotebookTests | iPhone | Passed | 3 | 0 | 0 | 7.36 | 6.38 | 3 |
+| PlanningTests | iPad | Failed | 9 | 1 | 0 | 3.88 | 4.49 | 6 |
+| PlanningTests | iPhone | Passed | 10 | 0 | 0 | 3.76 | 4.82 | 5 |
+| RosterTests | iPad | Passed | 16 | 0 | 0 | 16.43 | 6.24 | 14 |
+| RosterTests | iPhone | Passed | 16 | 0 | 0 | 48.98 | 8.26 | 14 |
+| ScreenshotTests | iPad | Passed | 3 | 0 | 0 | 9.48 | 13.29 | 1 |
+| ScreenshotTests | iPhone | Passed | 3 | 0 | 0 | 5.27 | 7.33 | 1 |
+| SequenceTests | iPad | Passed | 7 | 0 | 0 | 13.08 | 6.17 | 6 |
+| SequenceTests | iPhone | Passed | 7 | 0 | 0 | 11.71 | 5.47 | 6 |
+| StudentCardTests | iPad | Passed | 9 | 0 | 0 | 4.78 | 5.63 | 10 |
+| StudentCardTests | iPhone | Passed | 9 | 0 | 0 | 4.97 | 3.63 | 8 |
+
+FAILED iPad PlanningTests / testTheSequences(): XCTAssertTrue failed - "sequences-coming" Button is missing
+FAILED iPhone HomeTests / testMoreOpensItsThreeScreens(): Failed to get matching snapshot: No matches found for Elements matching predicate '"more-lock" IN identifiers' from input {( Button, identifier: 'house', label: 'Accueil', Button, identifier: 'calendar', label: 'Planning', Button, identifier: 'person.2', label: 'Classes', Button, identifier: 'figure.run', label: 'Activités', Button, identifier: 'ellipsis.circle', label: 'Plus', Selected, Button, identifier: 'section-notebook', label: 'Carnet', Button, identifier: 'more-timetable', label: 'Emploi
+
+/Users/runner/work/Taiiku-no-sensei/Taiiku-no-sensei/AppUITests/PlanningTests.swift:166: error: -[SenseiUITests.PlanningTests testTheSequences] : XCTAssertTrue failed - "sequences-coming" Button is missing
+<unknown>:0: error: -[SenseiUITests.HomeTests testMoreOpensItsThreeScreens] : Failed to get matching snapshot: No matches found for Elements matching predicate '"more-lock" IN identifiers' from input {(
+FULL YEAR drawn pages, restore (main thread): 478 ms
+FULL YEAR drawn pages, read (main thread): 386 ms
+FULL YEAR drawn pages, encode, encrypt and check: 2193 ms
+FULL YEAR drawn pages, file: 108488919 bytes, limit 200000000
+FULL YEAR drawn pages, open and try: 3539 ms
+FULL YEAR drawn pages, peak memory of all the tests: 887 MB
+FULL YEAR restore on an empty device (main thread): 2196 ms
+FULL YEAR read for an export (main thread): 881 ms
+FULL YEAR encode, encrypt and check: 276 ms
+FULL YEAR file: 2741623 bytes
+FULL YEAR open the file: 119 ms
+FULL YEAR trial in memory: 2957 ms
+FULL YEAR restore over a full year (main thread): 4411 ms
+FULL YEAR board of a sequence (main thread): 106 ms
+FULL YEAR delete a session (main thread): 345 ms
+FULL YEAR delete a class (main thread): 710 ms
+FULL YEAR drawn pages, restore (main thread): 700 ms
+FULL YEAR drawn pages, read (main thread): 474 ms
+FULL YEAR drawn pages, encode, encrypt and check: 3777 ms
+FULL YEAR drawn pages, file: 108487243 bytes, limit 200000000
+FULL YEAR drawn pages, open and try: 3926 ms
+FULL YEAR drawn pages, peak memory of all the tests: 893 MB
+FULL YEAR restore on an empty device (main thread): 1999 ms
+FULL YEAR read for an export (main thread): 893 ms
+FULL YEAR encode, encrypt and check: 303 ms
+FULL YEAR file: 2741623 bytes
+FULL YEAR open the file: 92 ms
+FULL YEAR trial in memory: 2717 ms
+FULL YEAR restore over a full year (main thread): 6231 ms
+FULL YEAR board of a sequence (main thread): 148 ms
+FULL YEAR delete a session (main thread): 450 ms
+FULL YEAR delete a class (main thread): 1092 ms
