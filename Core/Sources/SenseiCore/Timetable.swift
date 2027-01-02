@@ -21,6 +21,16 @@ public struct LessonTime: Hashable, Sendable {
     }
 }
 
+/// How long every new lesson lasts. A lesson that exists keeps its own duration.
+public let newLessonMinutes = 110
+
+extension LessonTime {
+    /// The hours of a new lesson. Nil when it would go past midnight.
+    public static func newLesson(at start: Int) -> LessonTime? {
+        LessonTime(start: start, duration: newLessonMinutes)
+    }
+}
+
 /// The raw values are stored: they never change.
 public enum WeekCycle: String, Codable, CaseIterable, Sendable {
     case every, a, b
@@ -58,6 +68,14 @@ public struct WeeklySlot: Equatable, Sendable {
         self.place = place
     }
 
+    /// The same with the duration of the new lessons, as a slot can be older than this
+    /// rule. One that would go past midnight stays as it is.
+    public var forNewLessons: WeeklySlot {
+        var slot = self
+        slot.time = LessonTime.newLesson(at: time.start) ?? time
+        return slot
+    }
+
     public func isHeld(on day: SchoolDay, letters: WeekLetters) -> Bool {
         day.weekday == weekday && (cycle == .every || letters.letter(of: day) == cycle)
     }
@@ -75,23 +93,32 @@ public struct PlannedLesson: Equatable, Sendable {
     public let place: String
 }
 
+public struct LessonPlan: Equatable, Sendable {
+    public let lessons: [PlannedLesson]
+    /// The days that a break takes, before the last lesson, each one once.
+    public let skipped: [SchoolDay]
+}
+
 /// The next `count` lessons of these slots from `start`, that day included, outside
 /// of `breaks`. It stops after two years: fewer lessons then mean that the slots never
 /// come, as a week B without any week A given.
-public func plannedLessons(
+public func lessonPlan(
     from start: SchoolDay, count: Int, slots: [WeeklySlot], letters: WeekLetters, breaks: [ClosedRange<SchoolDay>]
-) -> [PlannedLesson] {
+) -> LessonPlan {
     var lessons: [PlannedLesson] = []
+    var skipped: [SchoolDay] = []
     var day = start
     for _ in 0..<731 where lessons.count < count {
-        if !breaks.contains(where: { $0.contains(day) }) {
+        if breaks.contains(where: { $0.contains(day) }) {
+            if slots.contains(where: { $0.isHeld(on: day, letters: letters) }) { skipped.append(day) }
+        } else {
             lessons += slots.filter { $0.isHeld(on: day, letters: letters) }
                 .sorted { ($0.time.start, $0.time.end, $0.place) < ($1.time.start, $1.time.end, $1.place) }
                 .map { PlannedLesson(day: day, time: $0.time, place: $0.place) }
         }
         day = day.adding(days: 1)
     }
-    return Array(lessons.prefix(max(count, 0)))
+    return LessonPlan(lessons: Array(lessons.prefix(max(count, 0))), skipped: skipped)
 }
 
 /// A lesson as compared with the others.

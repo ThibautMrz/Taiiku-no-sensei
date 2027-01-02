@@ -315,6 +315,9 @@ struct PlanningEntryButton: View {
                     if isNarrow && !entry.place.isEmpty { placeBadge }
                     if entry.isCancelled { state("Annulée", "xmark.circle.fill", Theme.absent) }
                     if entry.isValidated { state("Validée", "checkmark.circle.fill", Theme.present) }
+                    if entry.breakName != nil {
+                        state("Jour sans cours", "exclamationmark.triangle.fill", Theme.forgottenKit)
+                    }
                     if !entry.conflicts.isEmpty {
                         state("Conflit d’horaire", "exclamationmark.triangle.fill", Theme.forgottenKit)
                     }
