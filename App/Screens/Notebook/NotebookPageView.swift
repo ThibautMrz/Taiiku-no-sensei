@@ -88,7 +88,13 @@ private struct NotebookFields: View {
                 .focused($editing)
                 .frame(minHeight: 128)
                 .padding(6)
-                .background(.background, in: RoundedRectangle(cornerRadius: 12))
+                .scrollContentBackground(.hidden)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Color(uiColor: .separator), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
                 .accessibilityLabel("Notes de la séance")
                 .accessibilityIdentifier("notebook-text")
             if let error = draft.failure {

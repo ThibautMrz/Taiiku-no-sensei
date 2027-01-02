@@ -18,14 +18,42 @@ final class NotebookTests: UITestCase {
         XCTAssertTrue(app.staticTexts["plan-day"].waitForExistence(timeout: 10))
         let button = app.buttons["session-notebook"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
+        scroll(to: button, in: app)
         XCTAssertTrue(button.isHittable)
+        let launch = app.buttons["launch-session"]
+        XCTAssertTrue(launch.waitForExistence(timeout: 10))
+        XCTAssertTrue(launch.isHittable)
+        XCTAssertFalse(button.frame.intersects(launch.frame))
         if compact {
-            let more = app.tabBars.buttons["Plus"]
-            XCTAssertTrue(more.isHittable)
-            XCTAssertFalse(button.frame.intersects(more.frame))
+            let tabs = app.tabBars.buttons
+            for name in ["Accueil", "Planning", "Classes", "Activités", "Plus"] {
+                let item = tabs[name]
+                XCTAssertTrue(item.isHittable)
+                XCTAssertFalse(button.frame.intersects(item.frame))
+            }
         }
         capture(dark ? "carnet-acces-sombre" : "carnet-acces")
         return compact
+    }
+
+    func testSessionCommandsRemainTouchable() {
+        let app = launch("-demo-planning", "-demo-activity-history", atHome: true)
+        let compact = showLesson(in: app)
+        if compact {
+            let tabs = app.tabBars.buttons
+            for name in ["Accueil", "Planning", "Classes", "Plus"] {
+                let item = tabs[name]
+                tap(item)
+                XCTAssertTrue(item.isSelected)
+                XCTAssertFalse(app.buttons["notebook-close"].exists)
+                tap(tabs["Activités"])
+                XCTAssertTrue(tabs["Activités"].isSelected)
+                XCTAssertTrue(app.staticTexts["plan-day"].waitForExistence(timeout: 10))
+            }
+        }
+        let launch = app.buttons["launch-session"]
+        tap(launch)
+        XCTAssertTrue(app.staticTexts["field-title"].waitForExistence(timeout: 10))
     }
 
     func testPaperInDarkMode() {
