@@ -1,0 +1,54 @@
+# Temporary, on this branch only: 1.1 installed over 1.0 with fictitious data.
+name: update
+on:
+  push:
+    branches: ["ci/claude/mise-a-jour"]
+permissions:
+  contents: write # to publish the captures branch
+defaults:
+  run:
+    shell: bash
+jobs:
+  update:
+    runs-on: macos-26
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: new, persist-credentials: false }
+      - uses: actions/checkout@v5
+        with: { path: old, ref: f818ad40a7b53b52840704f0a12db39050b33ee4, persist-credentials: false }
+      - name: Install XcodeGen
+        env:
+          VERSION: 2.49.1
+          SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
+          echo "$SHA256  xcodegen.zip" | shasum -a 256 -c
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Build both versions
+        run: |
+          mkdir -p work/report
+          udid="$(new/scripts/pick-simulator.sh iPad)"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          for v in old new; do
+            cat new/essai/Update.swift >> "$v/AppUITests/BackupTests.swift"
+            (cd "$v" && xcodegen generate -q && xcodebuild build-for-testing -project Sensei.xcodeproj -scheme Sensei \
+              -destination "id=$udid" -derivedDataPath "$GITHUB_WORKSPACE/work/$v" > "$GITHUB_WORKSPACE/work/build-$v.log" 2>&1) ||
+              { grep error: "work/build-$v.log" || tail -n 60 "work/build-$v.log"; exit 1; }
+          done
+      - name: Start the simulator
+        run: new/scripts/settle-simulator.sh "$UDID" work/report
+      - name: Update
+        run: new/essai/run.sh work/old/Build/Products work/new/Build/Products "$UDID" "$PWD/work" 2>&1 | tee work/report/summary.txt
+      - name: Publish
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          new/scripts/ci-report.sh "$PWD/work" "$PWD/work/report"
+          publish="$(mktemp -d)"; cp -R work/report "$publish/captures"; cd "$publish"
+          git init -q; git checkout -q --orphan captures/claude-mise-a-jour; git add captures
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "update test, run $GITHUB_RUN_ID"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" captures/claude-mise-a-jour
