@@ -25,6 +25,10 @@ func refusalText(_ error: StoreError, owner: SequenceOwner?) -> String {
         return "Le chronomètre est sur la phase que tu supprimes. Termine la séance ou change de phase d’abord."
     case .drawingTooLarge:
         return "Ce dessin est trop lourd. Efface une partie, puis réessaie."
+    case .lateSlot(let weekday, let start):
+        return "Le créneau du \(weekdayName(weekday).lowercased()) à \(hourText(start)) finirait après minuit : un nouveau cours dure \(newLessonMinutes) minutes. Change l’heure de ce créneau."
+    case .tooFewLessons(let found, let asked):
+        return "\(found == 0 ? "Aucune date trouvée" : "Seulement \(found) \(found > 1 ? "dates trouvées" : "date trouvée")") sur \(asked) en deux ans. Vérifie les créneaux, la première semaine A et les vacances."
     case .noSessions:
         return "Une séquence garde au moins une séance."
     }

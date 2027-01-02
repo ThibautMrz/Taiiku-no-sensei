@@ -16,6 +16,7 @@ struct SessionPlanView: View {
     @Query private var classes: [SchoolClass]
     @Query private var groups: [StudentGroup]
     @Query private var allSessions: [ClassSession]
+    @Query private var breaks: [SchoolBreak]
     @State private var part = Part.plan
     @State private var saveFailed = false
 
@@ -40,7 +41,7 @@ struct SessionPlanView: View {
         _ session: ClassSession, _ sequence: TeachingSequence, _ owner: SequenceOwner
     ) -> some View {
         let planning = PlanningSnapshot(
-            classes: classes, groups: groups, breaks: [], letters: WeekLetters(firstWeeks: []))
+            classes: classes, groups: groups, breaks: breaks, letters: WeekLetters(firstWeeks: []))
         let entry = planning.entries(on: session.day).first { $0.id == session.id }
         return List {
             Section {
@@ -124,6 +125,20 @@ struct SessionPlanView: View {
                 Spacer(minLength: 0)
                 if !session.place.isEmpty { Badge(text: session.place, colors: Theme.exempt) }
             }
+            if let name = entry?.breakName {
+                Label("Jour sans cours : \(name)", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.forgottenKit.text.color)
+                    .accessibilityIdentifier("plan-break")
+            }
+            Button {
+                open(.moveSession(session))
+            } label: {
+                Label("Modifier l’heure", systemImage: "clock").frame(minHeight: 44)
+            }
+            // Its own taps only, in a row that holds other things.
+            .buttonStyle(.borderless)
+            .foregroundStyle(Theme.link.text.color)
+            .accessibilityIdentifier("change-time")
             if session.isCancelled {
                 Label("Séance annulée", systemImage: "xmark.circle.fill")
                     .fontWeight(.semibold)
@@ -168,6 +183,13 @@ struct SessionPlanView: View {
             }
         }
         Section {
+            if !session.isCancelled, session.day >= SchoolDay(today, calendar: .current),
+                let missing = preparationGapText(session.preparationGaps)
+            {
+                Label(missing, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.forgottenKit.text.color)
+                    .accessibilityIdentifier("plan-missing")
+            }
             text(session.objective, orElse: "Aucun objectif noté.").accessibilityIdentifier("plan-objective")
         } header: {
             title("Objectif")
