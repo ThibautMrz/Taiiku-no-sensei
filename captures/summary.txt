@@ -1,0 +1,40 @@
+status: success
+commit: 288c2b39d7d1cde2e2cba9f09d0ed2b66ef245e1 (ci/claude/only-SequenceTests)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/53229502521
+tests: unit tests and UI test class SequenceTests only
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2027-01-02 08:32:12 +0700
+clock of part-iPhone-1: 2027-01-02 08:29:59 +0700
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 354 | 0 | 0 | 9.73 | 29.79 | 1 |
+| unit | iPhone | Passed | 354 | 0 | 0 | 4.87 | 31.46 | 1 |
+| SequenceTests | iPad | Passed | 7 | 0 | 0 | 27.56 | 8.52 | 6 |
+| SequenceTests | iPhone | Passed | 7 | 0 | 0 | 29.51 | 6.51 | 6 |
+
+no failure
+
+FULL YEAR restore on an empty device (main thread): 1640 ms
+FULL YEAR read for an export (main thread): 919 ms
+FULL YEAR encode, encrypt and check: 245 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 94 ms
+FULL YEAR trial in memory: 2586 ms
+FULL YEAR restore over a full year (main thread): 3498 ms
+FULL YEAR board of a sequence (main thread): 56 ms
+FULL YEAR delete a session (main thread): 277 ms
+FULL YEAR delete a class (main thread): 733 ms
+FULL YEAR restore on an empty device (main thread): 1853 ms
+FULL YEAR read for an export (main thread): 829 ms
+FULL YEAR encode, encrypt and check: 251 ms
+FULL YEAR file: 2741595 bytes
+FULL YEAR open the file: 90 ms
+FULL YEAR trial in memory: 2694 ms
+FULL YEAR restore over a full year (main thread): 4676 ms
+FULL YEAR board of a sequence (main thread): 54 ms
+FULL YEAR delete a session (main thread): 301 ms
+FULL YEAR delete a class (main thread): 670 ms
