@@ -1,0 +1,33 @@
+status: success
+commit: cdbea01294f577cad11459d8cb60f9d1d551a2fb (ci/claude/unit)
+run: https://github.com/ThibautMrz/Taiiku-no-sensei/actions/runs/53334437176
+tests: unit tests only, on the iPad only, then the Release build
+plan: success, build: success, test jobs: success
+clock of part-iPad-1: 2027-01-02 08:03:16 -1000
+macOS 26.7.3
+Xcode 26.6
+Build version 17F113
+Release app: nothing of the demo in it (6 words looked for)
+
+| Class | Device | Result | Passed | Failed | Skipped | Load before | Load after | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unit | iPad | Passed | 377 | 0 | 0 | 15.72 | 27.90 | 1 |
+
+no failure
+
+FULL YEAR drawn pages, restore (main thread): 301 ms
+FULL YEAR drawn pages, read (main thread): 210 ms
+FULL YEAR drawn pages, encode, encrypt and check: 1532 ms
+FULL YEAR drawn pages, file: 108488007 bytes, limit 200000000
+FULL YEAR drawn pages, open and try: 1477 ms
+FULL YEAR drawn pages, peak memory of all the tests: 911 MB
+FULL YEAR restore on an empty device (main thread): 926 ms
+FULL YEAR read for an export (main thread): 414 ms
+FULL YEAR encode, encrypt and check: 152 ms
+FULL YEAR file: 2741623 bytes
+FULL YEAR open the file: 59 ms
+FULL YEAR trial in memory: 1386 ms
+FULL YEAR restore over a full year (main thread): 2542 ms
+FULL YEAR board of a sequence (main thread): 44 ms
+FULL YEAR delete a session (main thread): 264 ms
+FULL YEAR delete a class (main thread): 481 ms
