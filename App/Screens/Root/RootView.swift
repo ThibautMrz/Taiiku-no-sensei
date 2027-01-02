@@ -78,6 +78,7 @@ struct RootView: View {
     // The destination is owned by the originating tab, not by the board.
     private var notebookSession: UUID? {
         switch selection.section {
+        case .home: selection.homeLessonID
         case .planning: selection.plannedSessionID
         case .activities: selection.activityLessonID
         default: nil
