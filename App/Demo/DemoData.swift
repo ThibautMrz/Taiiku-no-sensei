@@ -238,6 +238,14 @@ enum DemoData {
                 try store.addSlot(
                     WeeklySlot(weekday: weekday, cycle: cycle, time: time, place: place), to: .schoolClass(schoolClass))
             }
+            if ProcessInfo.processInfo.arguments.contains("-demo-activity-history") {
+                for offset in [-98, -56] {
+                    _ = try store.createSequence(
+                        title: "", activity: activity, objective: "",
+                        start: monday.adding(days: offset).start(in: calendar), sessionCount: 3,
+                        owner: .schoolClass(schoolClass))
+                }
+            }
             let sequence = try store.createSequence(
                 title: "", activity: activity, objective: "",
                 start: monday.adding(days: -14).start(in: calendar), sessionCount: 6, owner: .schoolClass(schoolClass))
