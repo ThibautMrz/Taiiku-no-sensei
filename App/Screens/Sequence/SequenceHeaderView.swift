@@ -16,6 +16,7 @@ struct SequenceHeaderView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var preview: TeachingSequence?
     @State private var deletion: Deletion?
     @State private var isConfirmingDeletion = false
     @State private var saveFailed = false
@@ -43,10 +44,43 @@ struct SequenceHeaderView: View {
             typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 12))
+        Group {
+            if let shown, sequences.count > 1 {
+                cards(shown: shown)
+            } else {
+                singleHeader(layout)
+            }
+        }
+        .sheet(item: $preview) { sequence in
+            ClassLessonOverview(sequence: sequence) {
+                preview = nil
+                pick(sequence.id)
+            }
+        }
+        .alert(
+            "Supprimer la séquence et son suivi ?", isPresented: $isConfirmingDeletion,
+            presenting: deletion
+        ) { deletion in
+            Button("Supprimer", role: .destructive) {
+                attemptFromAlert($saveFailed) {
+                    try SenseiStore(context: context).delete(deletion.sequence)
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: { deletion in
+            Text(deletion.name)
+        }
+        .storeErrorAlert(isPresented: $saveFailed)
+    }
+
+    private func singleHeader(_ layout: AnyLayout) -> some View {
         layout {
             if let shown {
                 summary(of: shown)
                     .bannerText()
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .overlay { openLessons(shown, index: 0) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 menu(shown: shown, others: sequences.filter { $0.id != shown.id })
                     .bannerControl(isBesideText: !typeSize.isAccessibilitySize)
@@ -75,20 +109,87 @@ struct SequenceHeaderView: View {
         .bannerBackground(shown?.activity, cornerRadius: Theme.cardRadius)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .alert(
-            "Supprimer la séquence et son suivi ?", isPresented: $isConfirmingDeletion,
-            presenting: deletion
-        ) { deletion in
-            Button("Supprimer", role: .destructive) {
-                attemptFromAlert($saveFailed) {
-                    try SenseiStore(context: context).delete(deletion.sequence)
+
+    }
+
+    /// Keep a window of three around the selected sequence. The existing
+    /// menu still reaches every sequence, including those outside the window.
+    private func cards(shown: TeachingSequence) -> some View {
+        let index = sequences.firstIndex { $0.id == shown.id } ?? 0
+        let first = min(max(0, index - 1), max(0, sequences.count - 3))
+        let visible = sequences.dropFirst(first).prefix(3)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            ForEach(visible) { sequence in
+                let selected = sequence.id == shown.id
+                let position = sequences.firstIndex { $0.id == sequence.id } ?? 0
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 3) {
+                        if selected {
+                            Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
+                        }
+                        Text(sequence.activity)
+                            .font(isLow ? .caption.bold() : .headline)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                            .accessibilityIdentifier(selected ? "sequence-activity" : "other-activity-\(position)")
+                    }
+                    if !sequence.title.isEmpty && sequence.title != sequence.activity {
+                        Text(sequence.title)
+                            .font(.caption)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                            .accessibilityIdentifier(selected ? "sequence-title" : "other-title-\(position)")
+                    }
+                    Text(span(sequence))
+                        .font(.caption.monospacedDigit())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(selected ? "sequence-dates" : "other-dates-\(position)")
+                }
+                .foregroundStyle(.white)
+                .padding(6)
+                .frame(maxWidth: .infinity, minHeight: isLow ? 54 : 80, alignment: .leading)
+                .background {
+                    SportBannerBackground(activity: sequence.activity, textEnd: nil)
+                        .overlay(Color.black.opacity(0.58))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+                .overlay {
+                    if selected {
+                        RoundedRectangle(cornerRadius: Theme.cardRadius)
+                            .strokeBorder(Theme.link.text.color, lineWidth: 3)
+                    }
+                    openLessons(sequence, index: position)
                 }
             }
-            Button("Annuler", role: .cancel) {}
-        } message: { deletion in
-            Text(deletion.name)
+            menu(shown: shown, others: sequences.filter { $0.id != shown.id })
+                .fixedSize()
         }
-        .storeErrorAlert(isPresented: $saveFailed)
+        .padding(6)
+    }
+
+    private func span(_ sequence: TeachingSequence) -> String {
+        let lessons = (sequence.sessions ?? []).filter { !$0.isGone }.inOrder()
+        guard let first = lessons.first, let last = lessons.last else { return "Sans date" }
+        let style = Date.FormatStyle(locale: Locale(identifier: "fr_FR"), calendar: Calendar(identifier: .gregorian))
+            .day(.twoDigits).month(.twoDigits)
+        let start = first.day.start(in: .current)
+        let end = last.day.start(in: .current)
+        let format = Calendar.current.isDate(start, equalTo: end, toGranularity: .year)
+            ? style : style.year(.twoDigits)
+        return start == end ? start.formatted(format) : "\(start.formatted(format)) – \(end.formatted(format))"
+    }
+
+    private func openLessons(_ sequence: TeachingSequence, index: Int) -> some View {
+        Button {
+            preview = sequence
+        } label: {
+            Color.clear.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Déroulé des leçons, \(sequence.activity), \(sequence.title), \(dates(of: sequence))")
+        .accessibilityAddTraits(sequence.id == shown?.id ? .isSelected : [])
+        .accessibilityIdentifier("class-lessons-\(index)")
     }
 
     private func summary(of sequence: TeachingSequence) -> some View {
@@ -136,7 +237,7 @@ struct SequenceHeaderView: View {
 
     /// "6 séances · du mar. 8 déc. au mar. 12 janv."
     private func dates(of sequence: TeachingSequence) -> String {
-        let days = (sequence.sessions ?? []).map { $0.day.start(in: .current) }.sorted()
+        let days = (sequence.sessions ?? []).filter { !$0.isGone }.map { $0.day.start(in: .current) }.sorted()
         guard let first = days.first, let last = days.last else { return "" }
         let span = days.count == 1 ? dayText(first) : "du \(dayText(first)) au \(dayText(last))"
         return "\(sessionCountText(days.count)) · \(span)"
@@ -199,7 +300,9 @@ struct SequenceHeaderView: View {
                 open(.editSequence(shown))
             }
             Button("Supprimer la séquence", systemImage: "trash", role: .destructive) {
-                deletion = Deletion(sequence: shown, name: shown.activity)
+                let pages = erasedNotebookText([shown])
+                deletion = Deletion(
+                    sequence: shown, name: [shown.activity, pages].compactMap { $0 }.joined(separator: "\n"))
                 isConfirmingDeletion = true
             }
         }
