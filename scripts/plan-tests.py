@@ -20,7 +20,7 @@ GROUPS = 3
 # Minutes, only to give the groups about the same work.
 MINUTES = {
     "RosterTests": 17, "BackupTests": 16, "BoardTests": 13, "StudentCardTests": 11,
-    "LockTests": 8, "SequenceTests": 8, "HomeTests": 7, "FullLessonTests": 5, "PlanningTests": 8,
+    "LockTests": 8, "SequenceTests": 8, "HomeTests": 7, "FullLessonTests": 5, "PlanningTests": 12,
     "AssessmentTests": 5, "FieldTests": 5, "LibraryUITests": 5, "BannerTests": 4, "ScreenshotTests": 2,
 }
 
